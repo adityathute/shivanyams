@@ -164,7 +164,8 @@ def audit_document(kind, data, language="en"):
     add("Links", 3, "Reference link present", "Add relevant reference links.", link_ready if reference else na)
     add("Links", 3, "Official source credibility", "Verify source authority and relevance.", unknown if reference else na)
     add("Links", 2, "Link health", "Verify link destinations and responses.", unknown)
-    add("Media", 2, "Preview image or tool configured", "Add a relevant preview or configured tool.", (tool_ready or image_ready) if kind == "tools" else image_ready, True)
+    add("Media", 2, "Preview image or tool configured", "Add a relevant preview or configured tool where useful.",
+        (tool_ready or image_ready) if kind == "tools" else image_ready if kind == "videos" else True if image_ready else na, True)
     add("Media", 2, "Media accessibility", "Review alt text and captions.", unknown if image_ready or kind == "videos" else na)
     add("Media", 1, "Media performance", "Check media size and loading.", unknown if image_ready or kind == "videos" else na)
     add("Structured data", 4, "Applicable schema rendered", "Inspect public structured data.", unknown)
@@ -213,7 +214,7 @@ def enrich_post_rows(rows):
         if isinstance(stamp, str):
             stamp = parse_datetime(stamp)
         revision = stamp.timestamp() if stamp else ""
-        return "post-table-seo-v3:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
+        return "post-table-seo-v4:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
 
     keys = {row["id"]: key(row) for row in rows}
     if not keys:

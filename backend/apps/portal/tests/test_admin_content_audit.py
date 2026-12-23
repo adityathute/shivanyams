@@ -113,7 +113,7 @@ class AdminContentAuditTests(TestCase):
         response = self.client.get(queue)
         self.assertEqual(response.status_code, 200)
         report = response.data["report"]
-        self.assertEqual(report["audit_version"], 6)
+        self.assertEqual(report["audit_version"], 7)
         self.assertEqual([row["post_id"] for row in report["rows"]], [self.post.pk])
         self.assertTrue(report["rows"][0]["can_edit"])
         self.assertNotIn(hidden.pk, [row["post_id"] for row in report["rows"]])

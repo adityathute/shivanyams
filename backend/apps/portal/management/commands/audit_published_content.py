@@ -18,6 +18,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
 
 from apps.portal.content_audit_score import content_audit_score
 from apps.portal.editorial_quality import draft_artifact, editorial_priority
+from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
 from apps.portal.models import Post
 from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
 from apps.portal.public_content import public_post_filter
@@ -36,7 +37,9 @@ FIELDS = ("priority", "audit_score", "post_id", "category", "slug", "title", "pu
           "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
           "link_evidence", "structured_dates", "structured_documents", "tag_count", "current_tags",
           "tag_issues", "suggested_existing_tags", "issues", "seo_review_checks", "seo_unverified_checks",
-          "editorial_notes", "quality_evidence", "shared_narrative_pct_en", "shared_narrative_pct_mr", "shared_narrative_pct_hi")
+          "editorial_notes", "quality_evidence", "shared_narrative_pct_en", "shared_narrative_pct_mr", "shared_narrative_pct_hi",
+          "image_references", "invalid_image_references", "missing_image_titles", "pdf_reference_candidates",
+          "http_asset_references", "local_asset_references", "asset_evidence", "reused_image_references")
 
 
 def located_passages(value, language, field="", path=""):
@@ -80,6 +83,8 @@ def audit_rows(records, catalog=None):
     catalog = catalog if catalog is not None else {}
     rows, occurrences = [], defaultdict(set)
     examples, fingerprints, metadata = {}, [], []
+    image_posts = defaultdict(set)
+    post_images = defaultdict(set)
     narrative_words = defaultdict(Counter)
     passage_words = {}
     today = timezone.localdate()
@@ -171,6 +176,14 @@ def audit_rows(records, catalog=None):
         row["structured_dates"] = len(data.get("important_dates") or [])
         row["structured_documents"] = len(data.get("required_documents") or [])
         issues.extend(category_checks(category, data, details, today))
+        assets, asset_issues, asset_notes = asset_summary(category, data, details)
+        row.update(assets)
+        issues.extend(asset_issues)
+        notes.extend(asset_notes)
+        for _, url, _ in image_candidates(category, data, details):
+            if valid_image_reference(url):
+                image_posts[url].add(post_id)
+                post_images[post_id].add(url)
         faq_keys = set()
         for index, faq in enumerate(data.get("faqs") or [], 1):
             if not isinstance(faq, dict) or not faq.get("is_active", True):
@@ -221,6 +234,7 @@ def audit_rows(records, catalog=None):
     similar = duplicate_evidence(fingerprints)
     for row in rows:
         post_id = row["post_id"]
+        row["reused_image_references"] = sum(len(image_posts[url]) > 1 for url in post_images[post_id])
         row["repeated_passages"] = repeated[post_id]
         row["repeated_with"] = ", ".join(map(str, sorted(related[post_id])))
         row["repeated_examples"] = " | ".join(f"{lang}: {sample} ({count} posts)" for lang, sample, count in sorted(evidence[post_id], key=lambda item: (-item[2], item[0], item[1]))[:5])
@@ -276,9 +290,9 @@ def audit_post_document(post):
     return data
 
 
-def build_published_audit(max_posts=None):
-    """Shared saved-content report for CLI and explicitly requested admin audits."""
-    posts = Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
+def published_audit_posts():
+    """Read-only queryset shared by catalogue and asset inventory commands."""
+    return Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
         "category", *[item[0] for item in DETAILS.values()],
     ).prefetch_related(
         "important_links", "outgoing_relations", "faqs", "required_documents", "resources", "important_dates",
@@ -286,6 +300,12 @@ def build_published_audit(max_posts=None):
         "job_details__posts__fees", "examination_details__groups__subjects",
         "examination_details__fees",
     ).order_by("pk")
+
+
+def build_published_audit(max_posts=None):
+    """Shared saved-content report for CLI and explicitly requested admin audits."""
+    posts = published_audit_posts()
+
     def documents():
         for post in posts.iterator(chunk_size=50):
             yield post.pk, post.category.slug, audit_post_document(post)
@@ -358,4 +378,4 @@ class Command(BaseCommand):
         if tags_output:
             self.stdout.write(f"Site-wide tag inventory: {tags_output}")
         self.stdout.write(f"Report: {output}")
-        self.stdout.write("Advisory flags only. Optional SEO, tags and title similarity do not lower the V6 editorial score. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")
+        self.stdout.write("Advisory flags only. Optional SEO, tags, title similarity and image reuse do not lower the V7 editorial score. Asset references are not live health checks. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

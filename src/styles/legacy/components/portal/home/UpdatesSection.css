@@ -1721,7 +1721,7 @@
   min-width: 0;
   text-decoration: none;
 }
-.unified-post-listing .update-list > a.update-row.update-row-has-deadline {
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) {
   grid-template-columns: max-content minmax(0, 1fr) var(--secondary-date-width);
   padding-right: 5px;
 }
@@ -1735,25 +1735,26 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group {
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) > .update-deadline-group:is(.update-workflow-date, .update-deadline-group) {
   display: flex;
   flex-direction: column-reverse;
   grid-column: 3;
   grid-row: 1;
   box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  flex: 0 0 auto;
+  width: var(--secondary-date-width);
+  min-width: var(--secondary-date-width);
+  max-width: var(--secondary-date-width);
   align-items: center;
   justify-content: center;
-  justify-self: stretch;
+  justify-self: end;
   align-self: center;
   gap: 4px;
   padding: 0;
   margin: 0;
   text-align: center;
 }
-.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) > .update-deadline-group:is(.update-workflow-date, .update-deadline-group) > .update-application-deadline {
   display: block;
   flex: 0 0 auto;
   width: 100%;
@@ -1764,19 +1765,20 @@
   text-align: center;
   white-space: normal;
 }
-.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline time {
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) > .update-deadline-group:is(.update-workflow-date, .update-deadline-group) > .update-application-deadline time {
   display: inline;
   white-space: nowrap;
 }
-.unified-post-listing .update-list > a.update-row.update-row-has-deadline .update-workflow-schedule {
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) .update-workflow-schedule {
   display: block;
   width: 100%;
   margin: 0;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  text-wrap: wrap;
   text-align: center;
 }
-.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) > .update-deadline-group:is(.update-workflow-date, .update-deadline-group) > .update-deadline-extended {
   box-sizing: border-box;
   display: inline-flex;
   flex: 0 0 auto;
@@ -1803,14 +1805,14 @@
   .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .unified-post-listing .update-list > a.update-row.update-row-has-deadline:not(:has(> .utility-tool-icon)) {
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline):not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr) var(--secondary-date-width);
   }
   .unified-post-listing .update-list > a.update-row > .portal-post-category-badge { display: none; }
   .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) > .update-title { grid-column: 1; grid-row: 1; }
   .unified-post-listing .update-list > a.update-row > .update-title small { display: none; }
-  .unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group { grid-column: 2; }
-  .unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) > .update-deadline-group:is(.update-workflow-date, .update-deadline-group) { grid-column: 2; }
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) > .update-deadline-group:is(.update-workflow-date, .update-deadline-group) > .update-deadline-extended {
     padding: 2px 5px;
     font-size: 9px;
   }

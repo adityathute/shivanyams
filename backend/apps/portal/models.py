@@ -1093,6 +1093,9 @@ class VideoDetails(TimestampedModel):
         help_text="Verified original video publication date; leave blank if unknown.",
     )
 
+    upload_datetime = models.CharField(max_length=40, blank=True, default="",
+        help_text="Verified original provider timestamp in ISO 8601 with timezone; leave blank if unknown.")
+
     # Language codes for available audio/subtitle versions.
     available_languages = models.JSONField(default=list, blank=True)
 

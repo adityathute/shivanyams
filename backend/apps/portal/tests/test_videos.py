@@ -182,3 +182,22 @@ class VideoWorkflowTests(APITestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Post.objects.filter(pk=post.pk).exists())
         self.assertFalse(VideoDetails.objects.filter(post_id=post.pk).exists())
+
+
+    def test_verified_timestamp_round_trip_and_clear(self):
+        self.payload["video_details"]["upload_datetime"] = "2020-02-29T23:45:00+05:30"
+        post = self.create_video()
+        self.assertEqual(post.video_details.upload_date, date(2020, 2, 29))
+        self.assertEqual(post.video_details.upload_datetime, "2020-02-29T23:45:00+05:30")
+        response = self.client.patch(self.detail_url(post), {"video_details": {"video_url": "https://example.com/replacement.mp4"}}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(VideoDetails.objects.get(post=post).upload_datetime, "")
+
+    def test_timestamp_rejects_unknown_offset_invalid_date_and_mismatch(self):
+        for stamp in ("2020-02-29", "2020-02-29T12:30:00", "2023-02-29T12:30:00Z", "2020-02-29T12:30:00-00:00", "2999-01-01T12:30:00Z"):
+            self.payload["video_details"]["upload_datetime"] = stamp
+            response = self.client.post(self.list_url, self.payload, format="json")
+            self.assertEqual(response.status_code, 400, response.data)
+        self.payload["video_details"].update(upload_datetime="2020-02-29T12:30:00Z", upload_date="2020-02-28")
+        response = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 400, response.data)

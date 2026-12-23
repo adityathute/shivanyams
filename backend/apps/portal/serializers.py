@@ -928,6 +928,24 @@ class VideoDetailsSerializer(serializers.ModelSerializer):
     # Keep the field in the payload, but accept an empty value during draft editing.
     video_url = serializers.URLField(required=False, allow_blank=True)
     upload_date = serializers.DateField(required=False, allow_null=True, input_formats=["iso-8601"])
+    upload_datetime = serializers.CharField(required=False, allow_blank=True, max_length=40)
+
+    def validate_upload_datetime(self, value):
+        from .video_dates import verified_video_timestamp
+        if value and not verified_video_timestamp(value):
+            raise serializers.ValidationError("Enter a verified ISO 8601 timestamp with timezone, not a future or guessed time.")
+        return value
+
+    def validate(self, attrs):
+        if attrs.get("upload_datetime"):
+            from .video_dates import verified_video_timestamp
+            stamp = verified_video_timestamp(attrs["upload_datetime"])
+            if stamp is None:
+                raise serializers.ValidationError({"upload_datetime": "Invalid original publication timestamp."})
+            if attrs.get("upload_date") and attrs["upload_date"] != stamp.date():
+                raise serializers.ValidationError({"upload_date": "Date must match the provider timestamp in its supplied timezone."})
+            attrs["upload_date"] = stamp.date()
+        return attrs
 
     def validate_upload_date(self, value):
         if value is not None and value > timezone.localdate():
@@ -1837,13 +1855,16 @@ class PostWriteSerializer(serializers.ModelSerializer):
                 posts = None
 
             # A replacement video must not inherit the old video's upload date.
-            if related_name == "video_details" and "upload_date" not in detail_data:
+            if related_name == "video_details":
                 existing_video = getattr(post, "video_details", None)
                 if existing_video and any(
                     key in detail_data and detail_data[key] != getattr(existing_video, key)
                     for key in ("video_url", "embed_url", "provider")
                 ):
-                    detail_data["upload_date"] = None
+                    detail_data.setdefault("upload_date", None)
+                    detail_data.setdefault("upload_datetime", "")
+                if existing_video and "upload_date" in detail_data and detail_data["upload_date"] != existing_video.upload_date:
+                    detail_data.setdefault("upload_datetime", "")
 
             # Create or update the detail record.
             detail, _ = detail_model.objects.update_or_create(

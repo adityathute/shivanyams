@@ -35,6 +35,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -588,7 +589,19 @@ class AdminContentRevision(APIView):
         return _revision_response({"revision": digest.hexdigest()})
 
 
+class CompactPublicPagination(PageNumberPagination):
+    """Bounded opt-in batching for anonymous compact catalogue consumers."""
+    page_size_query_param = "page_size"
+    max_page_size = 50
+
+    def get_page_size(self, request):
+        if request.query_params.get("compact") == "1" and not request.user.is_authenticated:
+            return super().get_page_size(request)
+        return self.page_size
+
+
 class PublicContent(viewsets.ReadOnlyModelViewSet):
+    pagination_class = CompactPublicPagination
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
     lookup_field = "slug"

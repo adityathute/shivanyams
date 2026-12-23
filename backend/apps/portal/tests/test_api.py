@@ -225,6 +225,31 @@ class PublicLaunchAPITests(APITestCase):
             )
         )
 
+    def test_compact_public_page_size_is_opt_in_and_bounded(self):
+        for i in range(54):
+            Post.objects.create(
+                category=self.jobs, owner_auth_id="test-owner",
+                title_en=f"Batch job {i}", slug=f"batch-job-{i}",
+                status=Post.Status.PUBLISHED, published_at=timezone.now(),
+            )
+        url = self.list_url("jobs")
+        default = self.client.get(url, {"page_size": 50})
+        compact_default = self.client.get(url, {"compact": 1})
+        first = self.client.get(url, {"compact": 1, "page_size": 1000})
+        second = self.client.get(url, {"compact": 1, "page_size": 1000, "page": 2})
+        self.assertEqual(default.status_code, 200)
+        self.assertEqual(len(default.data["results"]), 20)
+        self.assertEqual(len(compact_default.data["results"]), 20)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.data["count"], 55)
+        self.assertEqual(len(first.data["results"]), 50)
+        self.assertEqual(len(second.data["results"]), 5)
+        self.assertIsNotNone(first.data["next"])
+        self.assertIsNone(second.data["next"])
+        ids = {row["id"] for row in first.data["results"]}
+        self.assertTrue(ids.isdisjoint(row["id"] for row in second.data["results"]))
+
     def test_search_suggestions_hide_nonpublic_posts(self):
         response = self.client.get(reverse("search-suggestions"), {"q": "Recruitment tutorial"})
         self.assertEqual(response.status_code, 200)

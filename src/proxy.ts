@@ -7,14 +7,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PORTAL_DATA_REQUEST_HEADER, shouldEmbedPublicPortalData } from "./lib/portal-refresh";
 
-import { splitPublicLocale, PUBLIC_LOCALE_HEADER } from "./lib/public-locale";
+import { splitPublicLocale, publicRouteLocale, PUBLIC_LOCALE_HEADER } from "./lib/public-locale";
 
 export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   const originalPath = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   const localized = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1" ? splitPublicLocale(originalPath) : null;
   requestHeaders.delete(PUBLIC_LOCALE_HEADER);
-  if (localized && localized.locale !== "en") requestHeaders.set(PUBLIC_LOCALE_HEADER, localized.locale);
+  const routeLocale = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1" ? publicRouteLocale(originalPath) : null;
+  if (routeLocale) requestHeaders.set(PUBLIC_LOCALE_HEADER, routeLocale);
   const path = localized && localized.locale !== "en" ? localized.path : originalPath;
   requestHeaders.set(PORTAL_DATA_REQUEST_HEADER,
     shouldEmbedPublicPortalData(path)

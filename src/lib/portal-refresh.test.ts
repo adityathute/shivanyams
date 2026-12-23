@@ -557,3 +557,31 @@ test("unversioned scope reads coalesce in flight but never retain completed resu
   assert.equal(await jobs, "first");
   assert.equal(await read("jobs", "unversioned", async () => "fresh", () => false), "fresh");
 });
+
+
+test("expired successful snapshot can recover a failed same-revision refresh without extending its deadline", async () => {
+  let now = 0;
+  const read = createScopedRevisionSnapshotCache<string>(100, 2, () => now, 60);
+  const valid = (value: string) => value !== "failed";
+  await read("jobs", "r1", async () => "old", valid);
+  now = 101;
+  assert.equal(await read("jobs", "r1", async () => "failed", valid), "old");
+  now = 159;
+  assert.equal(await read("jobs", "r1", async () => "failed", valid), "old");
+  now = 160;
+  assert.equal(await read("jobs", "r1", async () => "failed", valid), "failed");
+  assert.equal(await read("jobs", "r1", async () => "fresh", valid), "fresh");
+});
+
+test("same-revision recovery never uses another revision or scope", async () => {
+  let now = 0;
+  const read = createScopedRevisionSnapshotCache<string>(100, 2, () => now, 60);
+  const valid = (value: string) => value !== "failed";
+  await read("jobs", "r1", async () => "old", valid);
+  now = 101;
+  assert.equal(await read("jobs", "r2", async () => "failed", valid), "failed");
+  assert.equal(await read("schemes", "r1", async () => "failed", valid), "failed");
+  assert.equal(await read("jobs", "r2", async () => "new", valid), "new");
+  now = 202;
+  assert.equal(await read("jobs", "r1", async () => "failed", valid), "failed");
+});

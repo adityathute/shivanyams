@@ -19,6 +19,62 @@ const sourceLabels: Record<Source, string> = { website: "Website views", post: "
 const calendarPeriods = [["today","Today"],["week","This week"],["month","This month"],["year","This year"],["all","All time"]];
 const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"],["180","Last 6 months"],["365","Last year"],["all","All time"]];
 
+const interactionLabels: Record<string,string> = {views:"Post views",likes:"Post likes",dislikes:"Post dislikes",comments:"Approved comments",replies:"Approved replies",shares:"Shares",saved:"Saved posts",questions:"Active questions",reports:"Post reports"};
+const usageLabels: Record<string,string> = {tools:"Successful tool runs",guides:"Measured guide visits",guide_scroll:"Guide visits reaching 90% scroll",guide_complete:"Guide completion confirmations",videos:"Native video samples",youtube:"YouTube playback samples",scheme_click:"Scheme external link activations",search_views:"Search page views",search_history:"Retained account search entries",outbound:"Outbound link clicks"};
+function groupLabel(dimension: Dimension, value: string | number, label?: string) {
+  const key = String(value);
+  if (dimension==="language") return ({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[key] ?? (label || key || "Unknown");
+  if (dimension==="device") return ({desktop:"Desktop",mobile:"Mobile",tablet:"Tablet",unknown:"Unknown"} as Record<string,string>)[key] ?? (label || key || "Unknown");
+  return label || key || "Unknown";
+}
+function metricLabel(source: Source, group: Dimension, row: Result, trail: Step[]) {
+  if(source==="behaviour") return row.label || String(row.key);
+  if(source==="visitors") return "Resolved visitor identities";
+  if(source==="post") return "Post views";
+  if(source==="website" || source==="sources" || source==="audience" || source==="network") return "Website views";
+  if(source==="workspace") return "Workflow actions";
+  if(source==="classified") return (trail.find(step=>step.dimension==="event_scope")?.value ?? (group==="event_scope"?String(row.key):""))==="post"?"Recorded post events":(trail.find(step=>step.dimension==="event_scope")?.value ?? String(row.key))==="website"?"Recorded website events":"Classified events";
+  const dimension=source==="usage"?"usage_kind":"interaction";
+  const key=trail.find(step=>step.dimension===dimension)?.value ?? String(row.key);
+  return (source==="usage"?usageLabels:interactionLabels)[key] ?? (source==="usage"?"Recorded usage events":"Post interactions");
+}
+function metricValue(row: Result) {
+  return row.views===null?"N/A":row.unit==="percent"||row.unit==="seconds"?row.views.toLocaleString("en-IN")+(row.unit==="percent"?"%":" s"):<ResponsiveNumber value={row.views}/>;
+}
+function AggregateBreakdown({ endpoint, source, period, cutoff, trail, group, row, options }: {
+  endpoint:string;source:Source;period:string;cutoff:string;trail:Step[];group:Dimension;row:Result;options:Dimension[];
+}) {
+  const [dimension,setDimension]=useState(options[0]);
+  const [offset,setOffset]=useState(0);
+  const [state,setState]=useState<{query:string;report?:Report;error?:string}|null>(null);
+  const params=new URLSearchParams({source,period,as_of:cutoff,group:dimension??group,offset:String(offset),limit:"15"});
+  for(const step of trail)params.set(step.dimension,step.value);
+  params.set(group,String(row.key));
+  const query=params.toString();
+  useEffect(()=>{
+    if(!dimension)return;
+    const controller=new AbortController();
+    authenticatedFetch(API_URL+endpoint+"?"+query,{signal:controller.signal,cache:"no-store"}).then(async response=>{
+      if(!response.ok)throw Error("This breakdown is unavailable for the selected scope.");
+      const data:Report=await response.json();
+      if(!Array.isArray(data.results))throw Error("Invalid breakdown response.");
+      if(!controller.signal.aborted)setState({query,report:data});
+    }).catch(error=>{if(!controller.signal.aborted)setState({query,error:error instanceof Error?error.message:"Unable to load breakdown."});});
+    return()=>controller.abort();
+  },[endpoint,query,dimension]);
+  const current=state?.query===query?state:null;
+  if(!options.length)return <p className="admin-statistics-note">No further authorized breakdown is available for this group.</p>;
+  return <div className="statistics-breakdown">
+    <div className="statistics-breakdown-header"><h3>Supporting breakdown</h3><label>Group by <select value={dimension} onChange={event=>{setDimension(event.target.value as Dimension);setOffset(0);}}>{options.map(option=><option key={option} value={option}>{labels[option]}</option>)}</select></label></div>
+    <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Supporting breakdown table"><table className="statistics-table statistics-breakdown-table"><thead><tr><th scope="col">{labels[dimension]}</th><th scope="col">{metricLabel(source,group,row,trail)}</th></tr></thead><tbody>
+      {current?.report?.results.map(item=><tr key={String(item.key)}><td>{groupLabel(dimension,item.key,item.label)}</td><td>{metricValue(item)}</td></tr>)}
+      {!current?.report?.results.length&&<tr><td colSpan={2}>{!current?"Loading breakdown…":current.error??"No reportable groups."}</td></tr>}
+    </tbody></table></div>
+    {current?.report&&<div className="statistics-breakdown-pagination"><span>{current.report.total_groups.toLocaleString("en-IN")} reportable groups</span><button type="button" disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-15))}>Previous</button><button type="button" disabled={current.report.next_offset==null} onClick={()=>setOffset(current.report!.next_offset??offset)}>Next</button></div>}
+    <p className="admin-statistics-note">Same reporting cutoff and selected filters. Suppressed groups and overlapping metrics may prevent the visible rows from adding up to the selected value.</p>
+  </div>;
+}
+
 export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "" }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [period, setPeriod] = useState(initialPeriod);
@@ -148,11 +204,28 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     <div className="analytics-explorer-toolbar"><h3>{labels[group]}</h3><select aria-label="Group by" value={group} onChange={e=>{pinWindow();setGroup(e.target.value as Dimension);setOffset(0);}}>{remaining.map(d=><option key={d} value={d}>{labels[d]}</option>)}</select></div>
     <div aria-busy={!current} className="analytics-explorer-results">
       {!current?<div className="analytics-explorer-status" role="status"><span className="analytics-explorer-spinner" aria-hidden="true"/>Loading analytics…</div>:current.error?<p className="analytics-explorer-status" role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=><div className="analytics-explorer-result-item" key={String(row.key)}>
-      {source==="visitors" && staffLevel===undefined ? <Link className="analytics-explorer-row analytics-explorer-record-link" href={"/admin/statistics/records/" + (row.key==="registered"?"users":"website_visitors") + "?" + new URLSearchParams({period,as_of:report.end,...(row.key==="anonymous"?{visitor_scope:"anonymous"}:{})}).toString()}><span className="analytics-explorer-row-label">{row.label}</span><strong>{row.views === null ? "N/A" : <ResponsiveNumber value={row.views}/>}</strong><span aria-hidden="true">›</span></Link>:<button type="button" className="analytics-explorer-row" disabled={!canDrill(row)} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{row.label || String(row.key) || "Unknown"}<span className="analytics-explorer-bar" aria-hidden="true" hidden={source==="behaviour"}><span style={{width:(100*(row.views ?? 0)/max)+"%"}}/></span></span><strong>{row.views === null ? "N/A" : row.unit==="percent" || row.unit==="seconds" ? row.views.toLocaleString("en-IN")+(row.unit==="percent"?"%":" s") : <ResponsiveNumber value={row.views}/>}</strong>{canDrill(row)&&<span aria-hidden="true">›</span>}</button>}
+      {source==="visitors" && staffLevel===undefined ? <Link className="analytics-explorer-row analytics-explorer-record-link" href={"/admin/statistics/records/" + (row.key==="registered"?"users":"website_visitors") + "?" + new URLSearchParams({period,as_of:report.end,...(row.key==="anonymous"?{visitor_scope:"anonymous"}:{})}).toString()}><span className="analytics-explorer-row-label">{groupLabel(group,row.key,row.label)}</span><strong className="analytics-explorer-metric-value">{metricValue(row)}<small>{metricLabel(source,group,row,trail)}</small></strong><span aria-hidden="true">›</span></Link>:<button type="button" className="analytics-explorer-row" disabled={!canDrill(row)} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{groupLabel(group,row.key,row.label)}<span className="analytics-explorer-bar" aria-hidden="true" hidden={source==="behaviour"}><span style={{width:(100*(row.views ?? 0)/max)+"%"}}/></span></span><strong className="analytics-explorer-metric-value">{metricValue(row)}<small>{metricLabel(source,group,row,trail)}</small></strong>{canDrill(row)&&<span aria-hidden="true">›</span>}</button>}
       <button type="button" className="analytics-explorer-detail-action" aria-haspopup="dialog" onClick={()=>setSelectedAggregate({key,row})}>Details</button>
       </div>):<p className="analytics-explorer-status">No recorded groups for this selection.</p>}
     </div>
-    {selectedAggregate?.key===key && report && <StatisticsDetailDialog title={selectedAggregate.row.label || String(selectedAggregate.row.key) || "Unknown"} subtitle={sourceLabels[source]+" · Aggregate report"} metrics={[{label:selectedAggregate.row.unit==="percent"?"Rate":selectedAggregate.row.unit==="seconds"?"Duration (seconds)":"Recorded count",value:selectedAggregate.row.views===null?"N/A":selectedAggregate.row.unit==="percent"?selectedAggregate.row.views+"%":selectedAggregate.row.unit==="seconds"?selectedAggregate.row.views+" s":<ResponsiveNumber value={selectedAggregate.row.views}/>}]} sections={[{label:"Overview",fields:[{label:"Grouped by",value:labels[group]},{label:"Report",value:sourceLabels[source]},{label:"Period",value:period},{label:"Start",value:report.start?new Date(report.start).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"All history"},{label:"Cutoff",value:new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})},{label:"Small groups suppressed",value:report.small_groups_suppressed?"Yes":"No"}],extra:canDrill(selectedAggregate.row)?<button type="button" className="admin-secondary-button" onClick={()=>{drill(selectedAggregate.row);setSelectedAggregate(null);}}>Explore this group →</button>:undefined},{label:"Scope",fields:trail.map(step=>({label:labels[step.dimension],value:step.label})),extra:<p className="admin-statistics-note">{report.definition || "Recorded aggregate analytics."}{staffLevel!==undefined?" Individual visitor information is not available in Staff reports.":""}</p>}]} onDismiss={()=>setSelectedAggregate(null)}/>}
+    {selectedAggregate?.key===key && report && (() => {
+      const row=selectedAggregate.row;
+      const metric=metricLabel(source,group,row,trail);
+      const title=groupLabel(group,row.key,row.label);
+      // Use only known supported dimensions. Complex classified/network/workspace
+      // drills keep their existing navigation rather than guessing filter rules.
+      const options:Dimension[]=!canDrill(row)?[]:source==="usage"?group==="usage_kind"?(row.key==="tools"?["tool","page"]:row.key==="outbound"&&staffLevel===undefined?["page","destination"]:["page"]):[]:
+        ["website","post","sources","audience","post_engagement"].includes(source)?remaining.filter(d=>d!==group&&!(source==="post_engagement"&&d==="interaction")):[];
+      const rolling=source==="behaviour"&&(group==="retention"||group==="daily");
+      const periodText=rolling?"Metric-specific rolling window":([...periods,...calendarPeriods].find(([value])=>value===period)?.[1]??period);
+      return <StatisticsDetailDialog title={title} subtitle={sourceLabels[source]+" · Aggregate report"} initials={title.slice(0,2).toUpperCase()}
+        metrics={[{label:metric,value:metricValue(row)}]}
+        sections={[
+          {label:"Overview",fields:[{label:"Grouped by",value:labels[group]},{label:"Report",value:sourceLabels[source]},{label:"Reporting period",value:periodText},{label:"Start",value:report.start?new Date(report.start).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"All history"},{label:"Cutoff (IST)",value:new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})},{label:"Small-group protection",value:report.small_groups_suppressed?"Enabled":"Not applied"}],extra:<p className="admin-statistics-note">{report.definition || "Recorded aggregate analytics."}</p>},
+          ...(options.length?[{label:"Breakdown",fields:[],extra:<AggregateBreakdown endpoint={endpoint} source={source} period={period} cutoff={report.end} trail={trail} group={group} row={row} options={options}/>}]:[]),
+          {label:"Scope",fields:[...trail.map(step=>({label:labels[step.dimension],value:groupLabel(step.dimension,step.value,step.label)})),{label:labels[group],value:title}],extra:<>{staffLevel!==undefined&&<p className="admin-statistics-note">Staff reports contain authorized aggregates only.</p>}{canDrill(row)&&<button type="button" className="admin-secondary-button" onClick={()=>{drill(row);setSelectedAggregate(null);}}>Explore this group →</button>}</>}
+        ]} onDismiss={()=>setSelectedAggregate(null)}/>;
+    })()}
     {canOpenRecords && <Link className="analytics-explorer-record-link" href={"/admin/statistics/records/" + (source === "website" ? "website_views" : "post_views") + "?" + detailParams.toString()}>View individual records →</Link>}
     <div className="analytics-explorer-export"><span>Download displayed page</span><button type="button" disabled={!report} onClick={()=>downloadReport("json")}>Export page JSON</button><button type="button" disabled={!report} onClick={()=>downloadReport("csv")}>Export page CSV</button></div>
     {exportError&&<p role="alert">{exportError}</p>}

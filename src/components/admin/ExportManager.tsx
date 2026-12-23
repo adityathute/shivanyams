@@ -11,7 +11,7 @@ import "./export-manager.css";
 const categories = [["jobs","Jobs"],["schemes","Schemes"],["exams","Examination"],["admit-cards","Admit Cards"],["results","Results"],["guides","Guides"],["videos","Videos"],["tools","Tools"]];
 const BATCH_SIZE=20;
 type Plan = {token:string;total:number;parts:number;part_size:number};
-type DocumentBatch = {part:number;documents:{name:string;document:object}[];adsense_policy?:object};
+type DocumentBatch = {part:number;documents:{name:string;document:object}[];adsense_policy?:object;report_instructions?:string};
 type WorkerReply = {type:"progress"|"batch-done";count:number}|{type:"ready";blob:Blob}|{type:"error";message:string};
 type Stage = "idle"|"planning"|"json"|"zip"|"ready";
 type Ready = {blob:Blob;filename:string; naming:Parameters<typeof postExportFilename>[0]};
@@ -116,7 +116,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
           if (plan.total === 1) singleSlug = document.post?.slug || "";
         }
         if(!worker){worker=new Worker("/post-export/worker.mjs",{type:"module"});workerRef.current=worker;}
-        const reply=await workerRequest(worker,{type:"batch",documents:batch.documents,adsense_policy:batch.adsense_policy},"batch-done",active.signal,count=>{
+        const reply=await workerRequest(worker,{type:"batch",documents:batch.documents,adsense_policy:batch.adsense_policy,report_instructions:batch.report_instructions},"batch-done",active.signal,count=>{
           if(!active.signal.aborted)setProcessed(count);
         });
         if(reply.type!=="batch-done"||reply.count!==Math.min(part*BATCH_SIZE,plan.total))throw new Error("Unexpected prepared file count.");

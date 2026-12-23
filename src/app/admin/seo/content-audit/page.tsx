@@ -14,7 +14,7 @@ type PostRow = {
   seo_review_checks?: string; seo_unverified_checks?: string;
   image_references?:number; invalid_image_references?:number; missing_image_titles?:number; pdf_reference_candidates?:number; http_asset_references?:number; local_asset_references?:number; reused_image_references?:number; asset_evidence?:string;
   editorial_notes?:string; quality_evidence?:string; shared_narrative_pct_en?:number; shared_narrative_pct_mr?:number; shared_narrative_pct_hi?:number;
-  audit_score?: number | null; priority: Priority; post_id: number; category: string; slug: string; title: string; public_path: string;
+  audit_version?: number; audit_score?: number | null; priority: Priority; post_id: number; category: string; slug: string; title: string; public_path: string;
   words_en: number; words_mr: number; words_hi: number; source_links: number; invalid_links: number;
   repeated_passages: number; repeated_with: string; repeated_examples: string; duplicate_metadata: string;
   similar_posts: string; seo_score: number | null; seo_coverage: number; seo_failed_checks: string;
@@ -26,7 +26,7 @@ type TagRow = { normalized_tag: string; preferred_existing_label: string; varian
 type Report = { audit_version?:number; checked_at: string; compared_published_posts: number; priorities: Partial<Record<Priority, number>>;
   rows: PostRow[]; tags: TagRow[] };
 
-const postColumns: (keyof PostRow)[] = ["priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
+const postColumns: (keyof PostRow)[] = ["audit_version", "priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
   "words_en", "words_mr", "words_hi", "source_links", "invalid_links", "repeated_passages", "repeated_with",
   "repeated_examples", "duplicate_metadata", "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks",
   "government_domain_links", "link_evidence", "structured_dates", "structured_documents", "tag_count",
@@ -126,13 +126,13 @@ function ContentAudit() {
       {busy&&<p className="audit-status" role="status">Comparing saved published posts. Please avoid refreshing the page.</p>}
       {restoring&&<p className="audit-status" role="status">Loading last saved audit…</p>}
       {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
-      {report&&(report.audit_version??3)<7&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the V7 editorial and asset findings.</p>}
+      {report&&(report.audit_version??3)<8&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the V8 editorial and quality findings.</p>}
       {report&&<><div className="audit-summary">
         <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
       </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Saved report · Refresh after content changes</p></>}
-      <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. V7 separates optional SEO/tag suggestions and title-only matches from editorial flags; asset reuse is informational, and saved image and PDF references do not establish live availability. No flags means no automated editorial findings; manual verification remains required. No live link, factual or translation verification. EN/MR/HI lexical duplicate and topic candidates span categories; shared official passages may be justified. Bounded matching is advisory, not semantic verification. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
+      <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. V8 retains the existing editorial score and adds non-scoring quality advice; optional SEO/tag suggestions and title-only matches remain separate; asset reuse is informational, and saved image and PDF references do not establish live availability. No flags means no automated editorial findings; manual verification remains required. No live link, factual or translation verification. EN/MR/HI lexical duplicate and topic candidates span categories; shared official passages may be justified. Bounded matching is advisory, not semantic verification. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
     </section>
     {report&&<section className="admin-post-panel audit-panel">
       <div className="audit-tabs">

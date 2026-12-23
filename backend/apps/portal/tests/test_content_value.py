@@ -1,5 +1,5 @@
 from django.test import SimpleTestCase
-from apps.portal.content_value import value_notes
+from apps.portal.content_value import value_notes, practical_value_notes
 from apps.portal.management.commands.audit_published_content import audit_rows
 
 
@@ -30,3 +30,24 @@ class ContentValueTests(SimpleTestCase):
         row = audit_rows([(1, "guides", data)])[0]
         self.assertIn("Review guide narrative (en): repeats title or summary", row["editorial_notes"])
         self.assertNotIn("Review guide narrative (en): repeats title or summary", row["issues"])
+
+    def test_open_job_practical_prompts(self):
+        notes = practical_value_notes("jobs", {}, {"applications_open": True})
+        self.assertEqual(len(notes), 2)
+        self.assertEqual(practical_value_notes("jobs", {}, {"applications_open": False}), [])
+
+    def test_existing_steps_and_documents(self):
+        self.assertEqual(practical_value_notes("jobs", {"required_documents": [{"name_en": "Identity proof"}]},
+                         {"applications_open": True, "instructions_mr": "ऑनलाइन अर्ज करा"}), [])
+
+    def test_scheme_no_application_exemption(self):
+        self.assertEqual(practical_value_notes("schemes", {}, {"scheme_status": "open", "application_mode": "not_required"}), [])
+        self.assertEqual(len(practical_value_notes("schemes", {}, {"scheme_status": "open", "application_mode": "online"})), 1)
+
+    def test_result_and_admit_prompts_are_advisory(self):
+        self.assertEqual(len(practical_value_notes("results", {}, {})), 2)
+        self.assertEqual(practical_value_notes("admit-cards", {}, {"required_credentials_en": "Registration number",
+                         "download_instructions_en": "Download from the official portal"}), [])
+        row = audit_rows([(1, "results", {"slug": "example"})])[0]
+        self.assertIn("Review visitor next steps", row["editorial_notes"])
+        self.assertNotIn("Review visitor next steps", row["issues"])

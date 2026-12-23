@@ -58,6 +58,10 @@ def classify_traffic(request):
         for name in names:
             if name in ua:
                 return Traffic(kind, name, verify_bot_ip(name, get_client_ip(request)))
+    # Explicit HTTP client identities are automation, not browser visits.
+    # Do not infer automation from ordinary Chrome/Safari user agents.
+    if ua.strip() in ("node", "undici", "okhttp", "python-httpx", "aiohttp") or ua.strip().startswith(("undici/", "node-fetch/", "axios/", "python-httpx/", "aiohttp/", "go-http-client/", "postmanruntime/", "okhttp/")):
+        return Traffic(TrafficKind.OTHER_BOT, "generic")
     if any(marker in ua for marker in ("bot", "crawler", "spider", "headlesschrome",
                                        "python-requests", "curl/", "wget/", "scrapy")):
         return Traffic(TrafficKind.OTHER_BOT, "generic")

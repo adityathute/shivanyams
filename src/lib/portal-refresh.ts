@@ -143,6 +143,12 @@ export function getPortalRefreshScope(pathname: string | null): PortalRefreshSco
 
 /** Replace only the requested type, including deletions, and preserve all
  * other rows. A failed scoped request keeps its previous usable rows. */
+/** Exact category requests can carry only their own SSR catalogue. */
+export function publicSnapshotCategory(pathname: string | null): Exclude<PortalRefreshScope, "all" | "search"> | undefined {
+  const scope = getPortalRefreshScope(pathname);
+  return scope && scope !== "all" && scope !== "search" ? scope : undefined;
+}
+
 export function mergeScopedPortalData(current: PortalData, next: PortalData, type: ItemType): PortalData {
   const failed = Boolean(next.failedTypes?.includes(type));
   const items = failed ? current.items : [

@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -196,9 +197,9 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
               <p>All submissions are stored in the portal database.</p>
             </div>
             <div className="admin-comments-totals">
-              <div className="admin-comments-total"><strong>{formatCompactNumber(summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length)}</strong><span>Total messages</span></div>
-              <div className="admin-comments-total"><strong>{formatCompactNumber(summary?.new ?? newCount)}</strong><span>New</span></div>
-              <div className="admin-comments-total"><strong>{formatCompactNumber(summary?.replied ?? repliedCount)}</strong><span>Replied</span></div>
+              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></strong><span>Total messages</span></div>
+              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary?.new ?? newCount}/></strong><span>New</span></div>
+              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary?.replied ?? repliedCount}/></strong><span>Replied</span></div>
             </div>
           </div>
 

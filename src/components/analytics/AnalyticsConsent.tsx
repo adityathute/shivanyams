@@ -79,17 +79,18 @@ function setConsent(value: "accepted" | "rejected") {
     document.cookie = `shivanyams-consent-ui=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   } catch { /* The existing local consent preference remains authoritative. */ }
 
-  if (measurementId) {
-    // Already-loaded Google scripts stay in the SPA; disable immediately.
-    (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = value !== "accepted";
+  if (measurementId && value === "rejected") {
+    // Rejection disables immediately. Only the account-aware tracker may
+    // enable GA4 after acceptance and public-route eligibility checks.
+    (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = true;
     const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
     gtag?.("consent", "update", {
-      analytics_storage: value === "accepted" ? "granted" : "denied",
+      analytics_storage: "denied",
       ad_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
     });
-    if (value === "rejected") removeAnalyticsCookies();
+    removeAnalyticsCookies();
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }

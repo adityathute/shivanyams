@@ -25,6 +25,7 @@ import { useAuth } from "shivanya-auth";
 import Link from "next/link";
 import { formatPublicPostDate, selectPostDetailItem, groupPostRows } from "../../../lib/post-presentation";
 import Image from "next/image";
+import { getArticleImageUrl } from "../../../lib/article-image";
 import { useEffect, useMemo, useRef, useState , useLayoutEffect} from "react";
 import { usePortalData, mapPost, type ApiPost, type ImportantDate, type Item, type JobPost, type JobDetails, type PostFAQ, type RelatedPortalPost, type WorkflowUpdate, guideSectionTypes, type GuideSection, type GuideText, type GuideSectionItem } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
@@ -444,11 +445,20 @@ function guideHeading(section: GuideSection, language: CategoryLanguage) {
   return guideText(section, "title", language) || guideSectionTypes[section.type]?.[language] || "";
 }
 
+function FeaturedArticleImage({ source, title }: { source?: string; title: string }) {
+  const [failed, setFailed] = useState("");
+  const url = getArticleImageUrl(source);
+  if (!url || failed === url) return null;
+  return <Image src={url} alt={title} className="portal-post-image" width={1200} height={675}
+    style={{ width: "100%", height: "auto", maxHeight: 480, aspectRatio: "16 / 9", objectFit: "contain" }}
+    unoptimized loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)} />;
+}
+
 function GuideSectionImage({ item, language, inline = false }: {item: GuideSectionItem; language: string; inline?: boolean}) {
   const [failedUrl, setFailedUrl] = useState("");
   const url = item.image_url?.trim() || "";
   const title = guideText(item, "title", language);
-  const failed = !/^https:\/\//i.test(url) || failedUrl === url;
+  const failed = !getArticleImageUrl(url) || failedUrl === url;
   if (failed && inline) return null;
   if (failed) return <div className="portal-guide-image-unavailable">
     <ImageIcon size={24} color="current" decorative />
@@ -2893,7 +2903,8 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                         : post.guide.source_name}</span>}
                     </div>
                   )}
-                  {post.body && category !== "jobs" ? (
+                  {category !== "videos" && <FeaturedArticleImage source={post.image} title={post.title} />}
+                  {post.body?.trim() ? (
                     <div className={`portal-post-summary${category === "guides" ? " portal-guide-intro" : ""}`} id={getShortcutTargetId("content")} data-job-shortcut-target>{category === "guides" ? renderGuideText(post.body) : post.body}</div>
                   ) : null}
                   {guideSections.length > 0 && <details className="portal-guide-section-nav" open>

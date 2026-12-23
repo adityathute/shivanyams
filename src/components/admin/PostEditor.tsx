@@ -2792,7 +2792,6 @@ export default function PostEditor({
               </div>
             </div>
 
-            {!isTools && (
             <div id="audit-field-body" tabIndex={-1} className="post-editor-translation-group">
               <div className="post-editor-translation-heading">
                 <span>Full Content</span>
@@ -2827,7 +2826,6 @@ export default function PostEditor({
                 ))}
               </div>
             </div>
-            )}
 
             <div className="post-editor-grid post-editor-single-column">
               <Input

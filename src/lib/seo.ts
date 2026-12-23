@@ -403,6 +403,17 @@ function readPublicRevision(apiBase: string) {
   return publicRevisionInFlight(apiBase, () => fetchPublicRevision(apiBase), value => value !== null);
 }
 
+// Routine timing is development-only by default; explicit 1 enables diagnostics
+// in production and explicit 0 disables routine logs in development.
+function logPortalSsr(message: string, elapsedMs: number, failed: boolean, slowThresholdMs: number) {
+  if (failed || elapsedMs >= slowThresholdMs) {
+    console.warn("[portal-ssr] " + message);
+  } else if (process.env.PORTAL_SSR_TIMING === "1" ||
+    (process.env.NODE_ENV === "development" && process.env.PORTAL_SSR_TIMING !== "0")) {
+    console.info("[portal-ssr] " + message);
+  }
+}
+
 async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds, includeAdmitSchedule = false): Promise<PublicPortalSnapshot> {
   // Avoid a catalogue refresh occupying every API slot on small deployments.
   // Limit only SSR category loads; pagination and response contents stay intact.
@@ -410,9 +421,8 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds,
     const started = performance.now();
     const admitSchedule = includeAdmitSchedule && entry.kind === "admit-cards";
     const page = await fetchPublicPosts(entry.kind, admitSchedule ? 50 : entry.kind === "jobs" ? 100 : 20, admitSchedule);
-    if (process.env.PORTAL_SSR_TIMING === "1") {
-      console.info(`[portal-ssr] ${entry.kind}: ${Math.round(performance.now() - started)} ms; rows=${page?.posts.length ?? 0}; success=${page !== null}`);
-    }
+    const elapsed = performance.now() - started;
+    logPortalSsr(`${entry.kind}: ${Math.round(elapsed)} ms; rows=${page?.posts.length ?? 0}; success=${page !== null}`, elapsed, page === null, 1000);
     return { ...entry, page };
   });
 
@@ -589,9 +599,9 @@ export async function getPublicPortalData(includeAdmitSchedule = false, scope?: 
     }
   }
 
-  if (process.env.PORTAL_SSR_TIMING === "1") {
-    console.info(`[portal-ssr] revision=${Math.round(revisionMs)} ms; snapshot=${Math.round(performance.now() - started - revisionMs)} ms; total=${Math.round(performance.now() - started)} ms`);
-  }
+  const elapsed = performance.now() - started;
+  const failedTypes = snapshot.data.failedTypes ?? [];
+  logPortalSsr(`revision=${Math.round(revisionMs)} ms; snapshot=${Math.round(elapsed - revisionMs)} ms; total=${Math.round(elapsed)} ms; revision_ok=${version !== null}; failed_types=${failedTypes.join(",") || "none"}`, elapsed, !version || failedTypes.length > 0, 2000);
   const data = home ? { ...snapshot.data, items: snapshot.data.items.map(compactHomeListingItem) } : snapshot.data;
   if (!version) return data;
   return {

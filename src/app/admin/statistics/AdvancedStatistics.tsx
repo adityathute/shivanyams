@@ -1,6 +1,8 @@
 "use client";
 
 import { statisticsLabel } from "../../../lib/statistics-labels";
+import type { ReactNode } from "react";
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { AdvancedStatistics } from "./statistics-api";
@@ -10,11 +12,15 @@ type Card = {label:string;value:number|null|undefined;note:string;suffix?:string
 const title = (value:string) => value.replaceAll("_"," ").replaceAll("-"," ").replace(/\b\w/g,char=>char.toUpperCase());
 const number = (value:number|null|undefined,suffix="") => value === undefined ? "—" : value === null ? "N/A" : value.toLocaleString("en-IN",{maximumFractionDigits:2})+suffix;
 
+function count(value:number|null|undefined) {
+  return typeof value==="number"&&Number.isFinite(value)?<ResponsiveNumber value={value}/>:number(value);
+}
+
 function Cards({label,cards}:{label:string;cards:Card[]}) {
   return <StatisticsCardGrid className="statistics-metric-grid" label={label}>
     {cards.map(card=><article className="statistics-metric statistics-metric-website" key={card.label}>
       <div className="statistics-metric-body"><span className="statistics-card-label">{card.label}</span>
-      <strong className="statistics-card-value">{number(card.value,card.suffix)}</strong><small className="statistics-card-note">{card.note}</small></div>
+      <strong className="statistics-card-value">{card.suffix?number(card.value,card.suffix):count(card.value)}</strong><small className="statistics-card-note">{card.note}</small></div>
     </article>)}
   </StatisticsCardGrid>;
 }
@@ -25,7 +31,7 @@ function Chart({label,note,rows}:{label:string;note:string;rows:{id:string;label
 }
 function Note({children}:{children:string}) {return <p className="admin-statistics-note">{children}</p>;}
 function Missing() {return <p className="admin-statistics-note">Advanced statistics not available yet. Refresh after the backend is updated.</p>;}
-function Panel({label,head,rows}:{label:string;head:string[];rows:{key:string;cells:string[]}[]}) {
+function Panel({label,head,rows}:{label:string;head:string[];rows:{key:string;cells:ReactNode[]}[]}) {
   return <section className="statistics-record-panel" aria-label={label}>
     <div className="admin-panel-heading"><div><h2>{label}</h2></div></div>
     <div className="statistics-table-scroll" role="region" aria-label={label+" table"} tabIndex={0}><table className="statistics-table">
@@ -53,7 +59,7 @@ export function RetentionStatistics({data}:Props) {
     <Chart label="Daily Unique Visitors" note="Calendar dates within rolling 30-day window; first/last buckets may be partial." rows={r.daily_unique.map(row=>({id:row.day,label:row.day,value:row.visitors}))}/>
     <h2>First-recorded Visitor Cohorts</h2>
     <Cards label="Exact-day cohort retention" cards={(r.cohorts??[]).map(row=>({label:"Day "+row.day+" return rate",value:row.percentage,suffix:"%",note:number(row.returned)+" of "+number(row.eligible)+" eligible identities"}))}/>
-    <Panel label="Cohort return counts" head={["Return day","Eligible first-recorded visitors","Returned on exact day","Return rate"]} rows={(r.cohorts??[]).map(row=>({key:String(row.day),cells:["Day "+row.day,number(row.eligible),number(row.returned),number(row.percentage,"%")]}))}/>
+    <Panel label="Cohort return counts" head={["Return day","Eligible first-recorded visitors","Returned on exact day","Return rate"]} rows={(r.cohorts??[]).map(row=>({key:String(row.day),cells:["Day "+row.day,count(row.eligible),count(row.returned),number(row.percentage,"%")]}))}/>
     <Note>First-recorded cohorts in the last 60 complete local dates. A cohort enters each denominator only after its return day has fully elapsed. This is observed retention, not proof of an individual&apos;s first-ever visit.</Note>
   </>;
 }
@@ -94,8 +100,8 @@ export function AudienceExtensions({data}:Props) {
       <Chart label="Countries" note="Website events, not unique people" rows={g.countries.map(row=>({id:row.country,label:statisticsLabel(row.country,"country"),value:row.views}))}/>
       <Chart label="States / regions" note="Full geographic names where available" rows={g.regions.slice(0,20).map(row=>({id:row.region,label:row.region,value:row.views}))}/>
     </div>
-    <Panel label="All recorded geographic regions" head={["Region","Views"]} rows={g.regions.map(row=>({key:row.region,cells:[row.region,number(row.views)]}))}/>
-    <Panel label="All recorded cities" head={["City / Region / Country","Website views"]} rows={(g.cities??[]).map(row=>({key:row.city,cells:[row.city,number(row.views)]}))}/>
+    <Panel label="All recorded geographic regions" head={["Region","Views"]} rows={g.regions.map(row=>({key:row.region,cells:[row.region,count(row.views)]}))}/>
+    <Panel label="All recorded cities" head={["City / Region / Country","Website views"]} rows={(g.cities??[]).map(row=>({key:row.city,cells:[row.city,count(row.views)]}))}/>
     <Note>{g.definition}</Note>
   </>;
 }
@@ -114,7 +120,7 @@ export function CategoryActivity({data}:Props) {
   return <>
     <h2>All Eight Categories</h2>
     <Panel label="Category inventory and traffic" head={["Category","Active published","Published today","Published last 7 days","Post views","Unique post visitors","Quick use opens"]}
-      rows={a.categories.map(row=>({key:row.category,cells:[title(row.category),number(row.published),number(row.published_today),number(row.published_last_7_days),number(row.views),number(row.visitors),number(row.quick_use)]}))}/>
+      rows={a.categories.map(row=>({key:row.category,cells:[title(row.category),count(row.published),count(row.published_today),count(row.published_last_7_days),count(row.views),count(row.visitors),count(row.quick_use)]}))}/>
     <Chart label="Unique Post Visitors by Category" note="Distinct identities within each category; category totals are not additive." rows={a.categories.map(row=>({id:row.category,label:title(row.category),value:row.visitors}))}/>
     <h2>Structured Date Statistics · Current Snapshot</h2>
     <Cards label="Category date statistics" cards={Object.entries(a.schedule).map(([key,value])=>({label:scheduleLabels[key]??title(key),value,note:"Explicit structured dates only · not selected-period traffic"}))}/>
@@ -131,7 +137,7 @@ export function UsageStatistics({data}:Props) {
       {label:"Recorded Successful Tool Runs",value:a.tool_runs,note:"Optional analytics; successful output actions only"},
       {label:"Tool Types Used",value:a.tools.length,note:"Distinct tool keys with recorded successful actions"},
     ]}/>
-    <Panel label="Tool usage by type" head={["Tool","Successful output actions"]} rows={a.tools.map(row=>({key:row.tool_key,cells:[title(row.tool_key),number(row.total)]}))}/>
+    <Panel label="Tool usage by type" head={["Tool","Successful output actions"]} rows={a.tools.map(row=>({key:row.tool_key,cells:[title(row.tool_key),count(row.total)]}))}/>
     <h2>Guide Engagement</h2>
     <Cards label="Guide engagement" cards={[
       {label:"Measured Guide Visits",value:a.guide_samples,note:"Consented visits with measured time"},
@@ -140,8 +146,8 @@ export function UsageStatistics({data}:Props) {
       {label:"Guide 90% Scroll Rate",value:a.guide_scroll_90_percent,suffix:"%",note:"Among guides with measured scroll depth"},
       {label:"Guide Read Confirmations",value:a.guide_completion_confirmations,note:"Explicit consented mark-as-read actions; not verified reading"},
     ]}/>
-    <Panel label="Guide engagement by page" head={["Guide path","Measured visits","90% scroll visits"]} rows={(a.guide_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.reached_90)]}))}/>
-    <Panel label="Guide read confirmations by page" head={["Guide path","Confirmations"]} rows={(a.guide_completion_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.confirmations)]}))}/>
+    <Panel label="Guide engagement by page" head={["Guide path","Measured visits","90% scroll visits"]} rows={(a.guide_paths??[]).map(row=>({key:row.path,cells:[row.path,count(row.samples),count(row.reached_90)]}))}/>
+    <Panel label="Guide read confirmations by page" head={["Guide path","Confirmations"]} rows={(a.guide_completion_paths??[]).map(row=>({key:row.path,cells:[row.path,count(row.confirmations)]}))}/>
     <h2>Video Engagement</h2>
     <Cards label="Video usage" cards={[
       {label:"Native Video Samples",value:a.video_samples,note:"Native HTML5 playback only"},
@@ -149,11 +155,11 @@ export function UsageStatistics({data}:Props) {
       {label:"YouTube Playback Samples",value:a.youtube_samples,note:"Consented foreground playing intervals"},
       {label:"Average YouTube Playback Coverage",value:a.youtube_average_coverage,suffix:"%",note:"Sampled timeline coverage; other embedded providers unavailable"},
     ]}/>
-    <Panel label="Native video engagement by page" head={["Video path","Playback samples","Average watched"]} rows={(a.video_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.average_watched,"%")]}))}/>
-    <Panel label="YouTube playback by page" head={["Video path","Playback samples","Average coverage"]} rows={(a.youtube_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.average_watched,"%")]}))}/>
+    <Panel label="Native video engagement by page" head={["Video path","Playback samples","Average watched"]} rows={(a.video_paths??[]).map(row=>({key:row.path,cells:[row.path,count(row.samples),number(row.average_watched,"%")]}))}/>
+    <Panel label="YouTube playback by page" head={["Video path","Playback samples","Average coverage"]} rows={(a.youtube_paths??[]).map(row=>({key:row.path,cells:[row.path,count(row.samples),number(row.average_watched,"%")]}))}/>
     <h2>Scheme Engagement</h2>
     <Cards label="Scheme external links" cards={[{label:"Recorded Scheme External Clicks",value:a.scheme_external_clicks,note:"Consented external links on scheme detail pages; not completed applications"}]}/>
-    <Panel label="Scheme external clicks by page" head={["Scheme path","Recorded clicks"]} rows={(a.scheme_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.clicks)]}))}/>
+    <Panel label="Scheme external clicks by page" head={["Scheme path","Recorded clicks"]} rows={(a.scheme_paths??[]).map(row=>({key:row.path,cells:[row.path,count(row.clicks)]}))}/>
     <Note>{a.definition}</Note>
   </>;
 }

@@ -103,7 +103,7 @@ class StatisticsRecordTests(TestCase):
         self.assertTrue(report["read_only"])
         self.assertEqual(report["record_checks"], 120)
         self.assertEqual(report["review_count"], 0)
-        self.assertEqual(len(report["periods"]), 6)
+        self.assertEqual(len(report["periods"]), 8)
         for period in report["periods"]:
             self.assertEqual(len(period["record_checks"]), 20)
             self.assertEqual(period["record_review"], [])

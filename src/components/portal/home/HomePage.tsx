@@ -23,7 +23,7 @@ import type { Item, ItemType } from "../data/portal-data";
 import { usePortalData } from "../data/portal-data";
 import { PortalFooter } from "../layout/footer/PortalFooter";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
-import { useImportantLinks } from "../utils/useImportantLinks";
+import { useImportantLinks, type ImportantLink } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
 import Link from "next/link";
 import { LinkIcon, ArrowRightIcon } from "shivanya-ui";
@@ -232,13 +232,13 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
   );
 });
 
-export function HomePage() {
+export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = {}) {
   const { language: selectedLanguage } = usePortalLanguage();
   const [active, setActive] = useState<ItemType | "all">("all");
   const [search, setSearch] = useState("");
   const { data } = usePortalData();
   const tickerItems = useMemo(() => data.items.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [data.items]);
-  const { links, getLinkTitle } = useImportantLinks(true);
+  const { links, getLinkTitle } = useImportantLinks(true, true, true, initialLinks);
   const enabledCategoryCount = STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)).length;
   const sidebarCategories = enabledCategoryCount > 0 && enabledCategoryCount <= 2;
 

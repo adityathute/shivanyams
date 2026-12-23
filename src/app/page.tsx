@@ -1,4 +1,6 @@
-import { getStaticPageMetadata, SITE_URL } from "../lib/seo";
+import { getStaticPageMetadata, getServerPortalApiBase, SITE_URL } from "../lib/seo";
+import { createBoundedPublicCache } from "../lib/portal-refresh";
+import type { ImportantLink } from "../components/portal/utils/useImportantLinks";
 
 export const metadata = getStaticPageMetadata(
   "Government Jobs, Schemes & Public Updates",
@@ -19,7 +21,31 @@ export const metadata = getStaticPageMetadata(
 
 import { HomePage } from "../components/portal/home/HomePage";
 
-export default function Page() {
+// Seed only anonymous public links; the browser continues live revalidation.
+const readHomeLinks = createBoundedPublicCache<ImportantLink[] | null>(30_000, 2, 128 * 1024);
+
+async function getHomeLinks(): Promise<ImportantLink[] | null> {
+  const base = getServerPortalApiBase();
+  if (!base) return null;
+  return readHomeLinks(base, async () => {
+    try {
+      const response = await fetch(`${base}/important-links/`, {
+        credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(1500),
+      });
+      if (!response.ok) return null;
+      const payload = await response.json();
+      const rows = Array.isArray(payload) ? payload : payload?.results;
+      if (!Array.isArray(rows)) return null;
+      // Match the existing browser filtering and ordering contract.
+      return rows.filter((link: ImportantLink) => link.is_active ?? link.active ?? false);
+    } catch {
+      return null;
+    }
+  }, value => value !== null);
+}
+
+export default async function Page() {
+  const initialLinks = await getHomeLinks();
   const organization = {
     "@type": "Organization",
     "@id": SITE_URL + "/#organization",
@@ -36,6 +62,6 @@ export default function Page() {
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-    <HomePage />
+    <HomePage initialLinks={initialLinks ?? undefined} />
   </>;
 }

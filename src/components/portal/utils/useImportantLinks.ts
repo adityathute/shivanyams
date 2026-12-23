@@ -67,10 +67,10 @@ function refreshImportantLinks() {
   void fetchImportantLinks().catch(error => console.error("Important links loading failed:", error));
 }
 
-export function useImportantLinks(rankByClicks = false, enabled = true, live = true) {
+export function useImportantLinks(rankByClicks = false, enabled = true, live = true, initialLinks?: ImportantLink[]) {
   const pathname = usePathname();
-  const [links, setLinks] = useState<ImportantLink[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [links, setLinks] = useState<ImportantLink[]>(() => initialLinks ?? []);
+  const [loading, setLoading] = useState(initialLinks === undefined);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -80,7 +80,7 @@ export function useImportantLinks(rankByClicks = false, enabled = true, live = t
       if (mounted) { setLinks(nextLinks); setLoading(false); setFailed(false); }
     };
     if (live) listeners.add(receive);
-    if (memoryCache !== null) {
+    if (initialLinks === undefined && memoryCache !== null) {
       const cached = memoryCache;
       queueMicrotask(() => receive(cached));
     }
@@ -107,7 +107,7 @@ export function useImportantLinks(rankByClicks = false, enabled = true, live = t
         refreshTimer = undefined;
       }
     };
-  }, [pathname, enabled, live]);
+  }, [pathname, enabled, live, initialLinks]);
 
   function getLinkTitle(link: ImportantLink, language: Language) {
     return {

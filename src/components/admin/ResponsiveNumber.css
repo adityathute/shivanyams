@@ -1,0 +1,37 @@
+.admin-responsive-number {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: baseline;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.admin-responsive-number-full {
+  display: block;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+}
+.admin-responsive-number {
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.admin-responsive-number-compact {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: inherit;
+}
+.admin-responsive-number-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -38,3 +38,17 @@ test("public request language is independent of preferences", () => {
   assert.equal(publicRouteLocale("/mr/admin"), null);
   assert.equal(publicRouteLocale("/jobs/rss.xml"), null);
 });
+
+test("inactive navigation preserves links exactly", async () => {
+  const { publicNavigationHref } = await import("./public-locale.ts");
+  assert.equal(publicNavigationHref("/jobs/example?x=1#fees", "mr", false), "/jobs/example?x=1#fees");
+  assert.equal(publicNavigationHref("/jobs/example?x=1#fees", "mr", true), "/mr/jobs/example?x=1#fees");
+  assert.equal(publicNavigationHref("/staff/editor", "hi", true), "/staff/editor");
+});
+test("localized preview sharing preserves the stable English permalink", async () => {
+  const { publicShareHref } = await import("./public-locale.ts");
+  const url = "https://www.shivanyams.com/mr/jobs/example?ref=share#fees";
+  assert.equal(publicShareHref(url,false), "https://www.shivanyams.com/jobs/example?ref=share#fees");
+  assert.equal(publicShareHref(url,true),url);
+  assert.equal(publicShareHref("https://www.shivanyams.com/jobs/example",false),"https://www.shivanyams.com/jobs/example");
+});

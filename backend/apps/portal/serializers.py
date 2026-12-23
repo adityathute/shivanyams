@@ -76,12 +76,19 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class ContentVersionMixin:
     def get_content_version(self, obj):
+        # Use the read-only listing annotation when available. Preserve the
+        # exact legacy fallback, including formerly published versions.
+        if hasattr(obj, "public_has_version_history"):
+            if (obj.status == "published" and obj.content_major == 0 and obj.content_minor == 1
+                    and not obj.public_has_version_history):
+                return label(1, 0)
+            return label(obj.content_major, obj.content_minor)
         return post_label(obj)
 
     def get_working_version(self, obj):
         major = getattr(obj, "latest_content_major", None)
         minor = getattr(obj, "latest_content_minor", None)
-        return label(major, minor) if major is not None and minor is not None else post_label(obj)
+        return label(major, minor) if major is not None and minor is not None else self.get_content_version(obj)
 
 
 class AdminPostListingSerializer(ContentVersionMixin, serializers.ModelSerializer):

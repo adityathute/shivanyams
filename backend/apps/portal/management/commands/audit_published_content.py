@@ -19,6 +19,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
 from apps.portal.content_audit_score import content_audit_score
 from apps.portal.translation_readiness import translation_notes
 from apps.portal.proofreading_quality import proofreading_notes
+from apps.portal.fact_consistency import consistency_notes
 from apps.portal.content_value import value_notes
 from apps.portal.source_quality import source_observations
 from apps.portal.template_quality import template_repeats
@@ -234,6 +235,7 @@ def audit_rows(records, catalog=None):
             issues.append("No valid source/link candidate; verify official evidence")
         notes.extend(translation_notes(data))
         notes.extend(proofreading_notes(data))
+        notes.extend(consistency_notes(data))
         notes.extend(value_notes(category, data, details, narrative_by_language))
         row["editorial_notes"] = notes
         row["quality_evidence"] = " | ".join(quality_evidence)

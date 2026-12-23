@@ -277,7 +277,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
         </div>
         <section className="post-import-resources" aria-label="AI resources">
-          <div className="post-import-kit-copy"><h3>Prepare your JSON file</h3><p>All eight category schemas, templates and AI instructions. Upload this ZIP and your latest authorized published-post export ZIP to your AI assistant for duplicate checks and related posts.</p></div>
+          <div className="post-import-kit-copy"><h3>Prepare your JSON file</h3><p>All eight category schemas, templates and comprehensive V8 AI review instructions. Upload this kit, your latest authorized published-post export ZIP (including audit reports), and official notices to your AI assistant. Review duplicates, facts, all three languages, SEO, AdSense evidence and related posts. Validate the corrected JSON before importing.</p></div>
           <Button type="button" variant="outline" className="post-import-kit-button" disabled={busy} loading={pendingAction==="kit"} startIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download ZIP</Button>
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">

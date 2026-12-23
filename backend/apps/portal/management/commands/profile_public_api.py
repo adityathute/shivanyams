@@ -3,6 +3,8 @@ import json
 from collections import Counter
 from time import perf_counter
 
+from django.conf import settings
+from django.test.utils import override_settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from rest_framework.test import APIRequestFactory
@@ -79,7 +81,9 @@ class Command(BaseCommand):
         kinds = KINDS if options["kind"] == "all" else (options["kind"],)
         factory = APIRequestFactory()
         rows = []
-        with transaction.atomic():
+        # APIRequestFactory uses testserver for synthetic pagination URLs.
+        # Permit it only inside this management command, not deployed settings.
+        with override_settings(ALLOWED_HOSTS=[*settings.ALLOWED_HOSTS, "testserver"]), transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
                 cursor.execute("SET LOCAL statement_timeout = '15s'")

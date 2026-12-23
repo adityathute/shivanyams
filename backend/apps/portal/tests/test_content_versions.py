@@ -112,3 +112,21 @@ class ContentVersionTests(APITestCase):
         restored = save_draft(self.post, second.payload, "other-admin", new_version=True)
         self.assertEqual((restored.content_major, restored.content_minor), (0, 2))
         self.assertNotEqual(restored.pk, second.pk)
+
+
+    def test_deleted_relation_is_marked_without_changing_saved_version(self):
+        target = Post.objects.create(category=self.post.category, slug="deleted-linked-post", title_en="Target")
+        retained = Post.objects.create(category=self.post.category, slug="retained-linked-post", title_en="Retained inactive", is_active=False)
+        deleted_id = target.pk
+        version = self.post.versions.create(version_number=1, payload={"related_posts": [
+            {"target_post_id": deleted_id, "relation_type": "related"},
+            {"target_post_id": retained.pk, "relation_type": "related"},
+        ]}, created_by_auth_id="admin")
+        target.delete()
+        response = self.client.get(self.url, {"compact": "1"})
+        self.assertEqual(response.status_code, 200)
+        rows = response.data[0]["payload"]["related_posts"]
+        self.assertTrue(rows[0]["target_missing"])
+        self.assertFalse(rows[1]["target_missing"])
+        version.refresh_from_db()
+        self.assertNotIn("target_missing", version.payload["related_posts"][0])

@@ -13,6 +13,8 @@
 import { EMPTY, analyzePostSeo, seoTags, seoSiteUrl, type FormState, type ContentLanguage } from "./post-editor-seo";
 import { ContentAuditEditorPanel } from "./ContentQualityAuditButton";
 import { ArticleImageUpload } from "./ArticleImageUpload";
+import { postExportFilename } from "../../lib/post-export-filename";
+import { missingRelationIds } from "../../lib/missing-post-relations";
 import { auditAnchor, type AuditTarget } from "./content-audit-actions";
 import { PostEditorSeoAnalysis } from "./PostEditorSeoAnalysis";
 import { ImportPostButton, ExportPostButton } from "./PostTransfer";
@@ -372,7 +374,7 @@ type PostRecord = {
   is_active?: boolean;
   category?: Category;
   important_links?: LinkInput[];
-  related_posts?: { relation_type: string; sort_order?: number; target_post_id?: number; post?: { id: number; title_en?: string; slug?: string } | null; target_post?: { id: number } }[];
+  related_posts?: { relation_type: string; sort_order?: number; target_post_id?: number; target_missing?: boolean; post?: { id: number; title_en?: string; slug?: string } | null; target_post?: { id: number } }[];
   workflow_connections?: { direction: "parent" | "child"; post: { id: number; title_en: string; slug: string; category: { slug: string }; status: string } }[];
   faqs?: FAQInput[];
   required_documents?: RequiredDocumentInput[];
@@ -1271,6 +1273,8 @@ export default function PostEditor({
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
+  const [removedRelationIds, setRemovedRelationIds] = useState<number[]>([]);
+  const [invalidRelationIds, setInvalidRelationIds] = useState<number[]>([]);
   const [autosaveState, setAutosaveState] = useState<"idle" | "unsaved" | "saving" | "saved" | "error">("idle");
   const [autosaveBusy, setAutosaveBusy] = useState(false);
   const [autosaveRevision, setAutosaveRevision] = useState(0);
@@ -1499,7 +1503,10 @@ export default function PostEditor({
         });
         setTags(Array.isArray(record.meta_keywords) ? record.meta_keywords.filter(Boolean) : []);
         setTagInput("");
-        const linkedRelations = (record.related_posts || []).map(item => ({
+        const deletedIds = (record.related_posts || []).filter(item => item.target_missing === true).map(item => Number(item.target_post_id ?? item.target_post?.id ?? item.post?.id)).filter(id => Number.isSafeInteger(id) && id > 0);
+        setRemovedRelationIds([...new Set(deletedIds)]);
+        setInvalidRelationIds([]);
+        const linkedRelations = (record.related_posts || []).filter(item => item.target_missing !== true).map(item => ({
           target_post_id: Number(item.post?.id ?? item.target_post?.id ?? item.target_post_id),
           relation_type: item.relation_type,
           sort_order: Number(item.sort_order || 0),
@@ -2310,7 +2317,14 @@ export default function PostEditor({
         method: "POST", headers: { "Content-Type": "application/json", "If-Revision": String(adminRevisionRef.current) }, body: currentSnapshot,
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : Object.keys(result).length ? JSON.stringify(result) : `Unable to save post version (${response.status}).`);
+      if (!response.ok) {
+        const missing = missingRelationIds(result);
+        if (missing.length) {
+          setInvalidRelationIds(missing);
+          throw new Error("Some linked posts were deleted. Remove the unavailable references below, then save again.");
+        }
+        throw new Error(typeof result.detail === "string" ? result.detail : Object.keys(result).length ? JSON.stringify(result) : `Unable to save post version (${response.status}).`);
+      }
       if (typeof result.version_number === "number") adminRevisionRef.current = result.version_number;
       if (Array.isArray(result.versions)) setPostVersions(result.versions);
       lastSavedSnapshotRef.current = currentSnapshot;
@@ -2349,6 +2363,11 @@ export default function PostEditor({
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const missing = missingRelationIds(result);
+      if (missing.length) {
+        setInvalidRelationIds(missing);
+        throw new Error("Some linked posts were deleted. Remove the unavailable references below, then save again.");
+      }
       const formatError = (value: unknown): string => {
         if (typeof value === "string") return value;
         if (Array.isArray(value)) return value.map(formatError).filter(Boolean).join(", ");
@@ -2410,7 +2429,7 @@ export default function PostEditor({
   }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug, staffEditor, currentTitle, slugAvailable, backHref, sidebarStatus, sidebarPage]);
 
   useEffect(() => {
-    if (loading || saving || !activeCategory) return;
+    if (loading || saving || imageUploading || invalidRelationIds.length || !activeCategory) return;
     if (editing && !autosaveInitializedRef.current) {
       autosaveInitializedRef.current = true;
       lastSavedSnapshotRef.current = currentSnapshot;
@@ -2455,7 +2474,7 @@ export default function PostEditor({
       }
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [loading, saving, activeCategory, editing, editSlug, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost, staffMode]);
+  }, [loading, saving, imageUploading, invalidRelationIds.length, activeCategory, editing, editSlug, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost, staffMode]);
 
   async function previewSavedPost() {
     if (saveInFlightRef.current || saving) return;
@@ -2536,7 +2555,7 @@ export default function PostEditor({
       const document=await response.json();
       if(!response.ok) throw new Error(JSON.stringify(document));
       const url=URL.createObjectURL(new Blob([JSON.stringify(document,null,2)],{type:"application/json"}));
-      const anchor=window.document.createElement("a");anchor.href=url;anchor.download=(currentSlugRef.current||"draft")+".json";anchor.click();
+      const anchor=window.document.createElement("a");anchor.href=url;anchor.download=postExportFilename({categories:[kind.api],count:1,slug:currentSlugRef.current||"draft",scope:"submission",extension:"json"});anchor.click();
       window.setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch(error){setNotice(error instanceof Error?error.message:"Unable to export draft.");}
     finally{saveInFlightRef.current=false;setSaving(false);}
@@ -2633,11 +2652,21 @@ export default function PostEditor({
             <div className="post-editor-history-controls">
               {(editing || postCreated) && postVersions.length > 0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({displayedPostVersions.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{displayedPostVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(previewHref(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`,backHref,sidebarStatus,sidebarPage)); }}><b>v{version.content_version ?? "—"}</b><EyeIcon size={14} decorative/><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
               {staffMode && staffDraftId && staffEvents.length>0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({displayedStaffEvents.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{displayedStaffEvents.map(event=><li key={event.id}><button type="button" className="post-editor-version-preview" disabled={saving||autosaveBusy} onClick={()=>router.push(previewHref(`/staff/preview/submission/${staffDraftId}?event=${event.id}`,backHref,sidebarStatus,sidebarPage))}><b>v{event.content_version}</b><EyeIcon size={14} decorative/><span>{event.action.replaceAll("_"," ")}{event.actor_label ? " · "+event.actor_label : ""}</span><time>{new Date(event.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
-              <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
+              <button type="button" className="post-editor-preview-action" disabled={imageUploading||saving||autosaveBusy||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
             </div>
           </div>
         </header>
         {notice && <div className="post-editor-notice" role="status">{notice}</div>}
+        {removedRelationIds.length > 0 && <div className="post-editor-notice" role="status"><strong>Deleted linked posts</strong><p>Removed unavailable references {removedRelationIds.map(id => "#" + id).join(", ")} from this working copy. Existing version history is unchanged. Review linked posts and save your changes.</p></div>}
+        {invalidRelationIds.length > 0 && <div className="post-editor-notice" role="alert"><strong>Unavailable linked posts: {invalidRelationIds.map(id => "#" + id).join(", ")}</strong><p>The image and other editor changes are retained. Remove only these deleted references to continue saving.</p><button type="button" className="post-editor-remove" disabled={saving || autosaveBusy || imageUploading} onClick={() => {
+          const ids = new Set(invalidRelationIds);
+          setOtherRelations(current => current.filter(row => !ids.has(row.target_post_id)));
+          setSelectedVideoIds(current => current.filter(id => !ids.has(id)));
+          setSelectedToolIds(current => current.filter(id => !ids.has(id)));
+          setRemovedRelationIds(current => [...new Set([...current, ...ids])]);
+          setInvalidRelationIds([]);
+          setNotice("");
+        }}>Remove deleted references</button></div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
         <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
         <form className="post-editor-form" onSubmit={event => { if (imageUploading) event.preventDefault(); else void submit(event); }}>

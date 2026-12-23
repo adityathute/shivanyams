@@ -1050,6 +1050,7 @@ class AdminPostVersions(APIView):
             for version in payload_versions
             for relation in (version.payload.get("related_posts") or [])
         }
+        existing_ids = set(Post.objects.filter(pk__in=target_ids).values_list("pk", flat=True)) if target_ids else set()
         targets = {
             target.pk: RelatedPostSerializer(target, context={"request": request}).data
             for target in Post.objects.filter(public_post_filter(), pk__in=target_ids, category__is_active=True).select_related("category", "tool_details", "video_details")
@@ -1059,7 +1060,8 @@ class AdminPostVersions(APIView):
             if "related_posts" not in payload:
                 return payload
             return {**payload, "related_posts": [
-                {**relation, "post": targets.get(target_id(relation))}
+                {**relation, "post": targets.get(target_id(relation)),
+                 "target_missing": target_id(relation) not in existing_ids}
                 for relation in (payload.get("related_posts") or [])
             ]}
 

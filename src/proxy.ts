@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
   const path = localized && localized.locale !== "en" ? localized.path : originalPath;
   requestHeaders.set(PORTAL_DATA_REQUEST_HEADER,
     shouldEmbedPublicPortalData(path)
-      ? publicSnapshotCategory(path) ?? "load"
+      ? path === "/" ? "home" : publicSnapshotCategory(path) ?? "load"
       : "skip");
   if (localized && localized.locale !== "en") {
     const target = request.nextUrl.clone();

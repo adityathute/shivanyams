@@ -985,6 +985,17 @@ class AdminContent(viewsets.ModelViewSet):
             queue_google_indexing(instance, previous_google, removed=True)
 
 
+class AdminSelectedPostDelete(APIView):
+    """Delete the exact selected ID using the existing admin deletion workflow."""
+    permission_classes = (IsPortalAdmin,)
+
+    def delete(self, request, post_id):
+        with transaction.atomic():
+            post = get_object_or_404(Post.objects.select_for_update(), pk=post_id)
+            AdminContent().perform_destroy(post)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class AdminBulkPostActivity(APIView):
     """Change visibility without editing content, versions or publication status."""
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
@@ -1210,6 +1221,10 @@ class AdminPostReview(APIView):
                 Post.objects.select_for_update(),
                 pk=post_id,
             )
+            if (request.data.get("only_unpublished") is True
+                    and new_status == Post.Status.PUBLISHED
+                    and post.status == Post.Status.PUBLISHED):
+                return Response({"status": post.status, "published_at": post.published_at})
             previous_status = post.status
             previous_major = post_pair(post)[0]
             previous_path = public_post_path(post)

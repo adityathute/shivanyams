@@ -89,6 +89,7 @@ from .statistics_auth import AdminAuthAccountRecords
 from .statistics_records import AdminStatisticsRecords
 from .views import (
     AdminBulkPostActivity,
+    AdminSelectedPostDelete,
     AdminComments,
     AdminContactMessages,
     AdminContent,
@@ -304,6 +305,7 @@ urlpatterns = [
     path("admin/content/slug-availability/", AdminSlugAvailability.as_view(), name="admin-slug-availability"),
     path("admin/content/bulk-activity/", AdminBulkPostActivity.as_view(), name="admin-bulk-post-activity"),
     path("admin/content/<str:kind>/", admin_content_list, name="admin-content-list"),
+    path("admin/content/<int:post_id>/delete/", AdminSelectedPostDelete.as_view(), name="admin-selected-post-delete"),
     path("admin/content/<int:post_id>/versions/", AdminPostVersions.as_view(), name="admin-post-versions"),
     path("admin/content/<int:post_id>/versions/<int:version_id>/publish/", AdminPostVersionPublish.as_view(), name="admin-post-version-publish"),
     path("admin/content/<int:post_id>/versions/<int:version_id>/restore/", AdminPostVersionRestore.as_view(), name="admin-post-version-restore"),

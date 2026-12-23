@@ -17,6 +17,7 @@
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { runBulkPostAction, selectBulkPostRows, type BulkPostAction, type BulkPostRow } from "../../lib/admin-bulk-post-actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
@@ -343,7 +344,7 @@ function AdminSelectionSkeleton() {
     <span className="admin-post-placeholder admin-selection-placeholder-control" />
     <span className="admin-post-placeholder admin-selection-placeholder-count" />
     <div className="admin-selection-actions">
-      {Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}
+      {Array.from({ length: 6 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}
     </div>
   </div>;
 }
@@ -490,6 +491,10 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const mobileSelectionTrigger = useRef<HTMLButtonElement>(null);
   const [bulkTarget, setBulkTarget] = useState<{ ids: number[]; active: boolean } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkLifecycleTarget, setBulkLifecycleTarget] = useState<{ action: BulkPostAction; rows: BulkPostRow[] } | null>(null);
+  const [bulkProgress, setBulkProgress] = useState(0);
+  const bulkLifecycleController = useRef<AbortController | null>(null);
+  useEffect(() => () => { bulkLifecycleController.current?.abort(); }, []);
   const [bulkNotice, setBulkNotice] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [page, setPage] = useState(1);
@@ -696,12 +701,12 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     if (!isAdmin) return;
     let lastCheck = 0;
     const checkVisible = () => {
-      if (document.visibilityState !== "visible" || Date.now() - lastCheck < 1000) return;
+      if (bulkLifecycleController.current || document.visibilityState !== "visible" || Date.now() - lastCheck < 1000) return;
       lastCheck = Date.now();
       setRefreshKey((value) => value + 1);
     };
     const onMutation = () => {
-      if (document.visibilityState === "visible") {
+      if (!bulkLifecycleController.current && document.visibilityState === "visible") {
         lastCheck = Date.now();
         setRefreshKey((value) => value + 1);
       }
@@ -902,7 +907,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
 
   const selectedMatching = filteredPosts.filter((post) => selectedIds.has(post.id));
   const allPageSelected = visiblePosts.length > 0 && visiblePosts.every((post) => selectedIds.has(post.id));
-  const selectionLocked = bulkBusy || bulkTarget !== null || busyPost !== null || postsLoading || postsRefreshing;
+  const selectionLocked = bulkBusy || bulkTarget !== null || bulkLifecycleTarget !== null || busyPost !== null || postsLoading || postsRefreshing;
+  const publishSelectionCount = selectedMatching.filter(post => post.status !== "published").length;
 
   function selectPosts(rows: AdminPost[], checked: boolean) {
     setSelectedIds((current) => {
@@ -910,6 +916,52 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
       rows.forEach((post) => checked ? next.add(post.id) : next.delete(post.id));
       return next;
     });
+  }
+
+  function openBulkLifecycle(action: BulkPostAction) {
+    if (!isAdmin || selectionLocked || exportingJson) return;
+    const rows = selectBulkPostRows(selectedMatching.map(post => ({ id: post.id, status: post.status })), action);
+    if (!rows.length) return;
+    setBulkProgress(0);
+    setBulkLifecycleTarget({ action, rows });
+    setError("");
+    setBulkNotice("");
+  }
+
+  async function confirmBulkLifecycle() {
+    if (!isAdmin || !bulkLifecycleTarget || bulkBusy || bulkLifecycleController.current) return;
+    const target = bulkLifecycleTarget;
+    const controller = new AbortController();
+    bulkLifecycleController.current = controller;
+    setBulkBusy(true);
+    setError("");
+    setBulkNotice("");
+    try {
+      const result = await runBulkPostAction(target.rows, target.action, async (_row, request) => {
+        const response = await adminFetch(API_URL + request.path, { ...request.init, signal: controller.signal });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(typeof payload.detail === "string" ? payload.detail : "Request failed (" + response.status + ").");
+        }
+      }, completed => { if (!controller.signal.aborted) setBulkProgress(completed); }, controller.signal);
+      if (controller.signal.aborted) return;
+      const done = new Set(result.completed);
+      if (target.action === "delete") setPosts(current => current.filter(post => !done.has(post.id)));
+      setSelectedIds(current => new Set([...current].filter(id => !done.has(id))));
+      setPage(1);
+      setBulkNotice(result.completed.length + " of " + target.rows.length + " selected posts " + (target.action === "delete" ? "deleted." : "published or already published."));
+      if (result.failed) setError("Stopped at post #" + result.failed.id + ": " + result.failed.message + " Refresh and check its current status before retrying. Remaining posts were not processed.");
+    } catch (error) {
+      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Unable to process selection.");
+    } finally {
+      bulkLifecycleController.current = null;
+      if (!controller.signal.aborted) {
+        setBulkBusy(false);
+        setBulkLifecycleTarget(null);
+        adminRevisionRef.current = null;
+        setRefreshKey(value => value + 1);
+      }
+    }
   }
 
   async function confirmBulkActivity() {
@@ -1974,6 +2026,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => void exportJson(selectedMatching)}><DownloadIcon size={16} /> {exportingJson ? "Exporting…" : "Export JSON"}</button>
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !publishSelectionCount} onClick={() => openBulkLifecycle("publish")}>Publish selected</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => openBulkLifecycle("delete")}>Delete selected</button>
               </div>
             </div>
           )}
@@ -1998,9 +2052,9 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                     <Link href={previewHref(`/admin/preview/${kind?.slug || "jobs"}/${post.slug}`,previewBack)} onClick={()=>rememberDashboardPosition(previewBack)}>Preview</Link>
                     <Link href={previewHref(`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`,previewBack)} onClick={()=>rememberDashboardPosition(previewBack)}>Edit</Link>
                     {post.status === "published" && <Link href={`/admin/engagement/${post.id}`}>Stats</Link>}
-                    {post.status !== "published" && <button disabled={bulkBusy || bulkTarget !== null || busyPost === post.id} onClick={() => void changeStatus(post,"published")}>Publish</button>}
+                    {post.status !== "published" && <button disabled={selectionLocked} onClick={() => void changeStatus(post,"published")}>Publish</button>}
                     <button type="button" disabled={exportingJson || selectionLocked} onClick={() => void exportJson([post])}>JSON</button>
-                    <button className="danger" disabled={bulkBusy || bulkTarget !== null || busyPost === post.id} onClick={() => void deletePost(post)}>Delete</button>
+                    <button className="danger" disabled={selectionLocked} onClick={() => void deletePost(post)}>Delete</button>
                   </>,
                 };
               })}/>
@@ -3291,6 +3345,23 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         closeOnEscape={!bulkBusy}
         onCancel={() => { if (!bulkBusy) setBulkTarget(null); }}
         onConfirm={() => void confirmBulkActivity()}
+      />
+      <ConfirmDialog
+        open={bulkLifecycleTarget !== null}
+        title={bulkLifecycleTarget?.action === "delete" ? "Permanently delete selected posts?" : "Publish selected posts?"}
+        message={bulkBusy
+          ? "Processed " + bulkProgress + " / " + (bulkLifecycleTarget?.rows.length ?? 0) + ". Keep this tab open."
+          : bulkLifecycleTarget?.action === "delete"
+            ? "Permanently delete " + bulkLifecycleTarget.rows.length + " selected posts, including any published posts, their versions and associated post data? This cannot be undone. Export a backup first."
+            : "Publish " + (bulkLifecycleTarget?.rows.length ?? 0) + " selected unpublished posts using their saved content. Already published posts are excluded. Activity status is unchanged."}
+        confirmText={bulkLifecycleTarget?.action === "delete" ? "Delete selected" : "Publish selected"}
+        cancelText="Cancel"
+        variant={bulkLifecycleTarget?.action === "delete" ? "danger" : "primary"}
+        loading={bulkBusy}
+        closeOnOverlayClick={!bulkBusy}
+        closeOnEscape={!bulkBusy}
+        onCancel={() => { if (!bulkBusy) setBulkLifecycleTarget(null); }}
+        onConfirm={() => void confirmBulkLifecycle()}
       />
       <ConfirmDialog
         open={deleteTarget !== null}

@@ -1,5 +1,7 @@
 "use client";
 
+import { EngagementCardLink, type CardScope } from "./StatisticsCardDetails";
+import type { RecordKey } from "./statistics-navigation";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
@@ -39,21 +41,21 @@ function ReportChart({ title, description, data }: { title: string; description:
   );
 }
 
-function ReportCards({ title, cards }: { title: string; cards: { label: string; value: number | undefined; note: string }[] }) {
+function ReportCards({ title, cards, scope }: { title: string; cards: { label: string; value: number | undefined; note: string; metric?:RecordKey; answered?:"yes"|"no" }[]; scope?:CardScope }) {
   return (
     <StatisticsCardGrid className="admin-stats" label={title}>
       {cards.map(card => (
         <article key={card.label} className="admin-stat-card admin-stat-content">
-          <span>{card.label}</span>
+          <EngagementCardLink metric={card.metric} answered={card.answered} scope={scope} label={card.label}><span>{card.label}</span>
           <strong>{typeof card.value === "number" && Number.isFinite(card.value) ? <ResponsiveNumber value={card.value}/> : "—"}</strong>
-          <small>{card.note}</small>
+          <small>{card.note}</small></EngagementCardLink>
         </article>
       ))}
     </StatisticsCardGrid>
   );
 }
 
-export function EngagementReports({ dashboard }: { dashboard?: StatisticsV2 }) {
+export function EngagementReports({ dashboard, scope }: { dashboard?: StatisticsV2; scope?:CardScope }) {
   const [ranking, setRanking] = useState<Ranking>("most_liked_posts");
   const engagement = dashboard?.content_engagement;
   const interactions = engagement?.interactions;
@@ -62,21 +64,21 @@ export function EngagementReports({ dashboard }: { dashboard?: StatisticsV2 }) {
   const events = reports?.newsletter_events;
   const reactionTotal = (reaction: string) => interactions ? [...interactions.post_reactions, ...interactions.comment_reactions]
     .filter(row => row.reaction === reaction).reduce((sum, row) => sum + row.total, 0) : undefined;
-  const interactionCards = [
-    { label: "Likes", value: reactionTotal("like"), note: "Post and comment reactions" },
-    { label: "Dislikes", value: reactionTotal("dislike"), note: "Post and comment reactions" },
-    { label: "Comments", value: interactions?.comments, note: "Top-level comments" },
-    { label: "Replies", value: interactions?.replies, note: "Comment replies" },
-    { label: "Shares", value: interactions?.shares, note: "Recorded shares" },
-    { label: "Saved Posts", value: interactions?.saved_posts, note: "Retained save records" },
-    { label: "Questions", value: interactions?.questions.total, note: "Active questions" },
-    { label: "Answered Questions", value: interactions?.questions.answered, note: "Active questions answered" },
-    { label: "Unanswered Questions", value: interactions?.questions.unanswered, note: "Active questions unanswered" },
+  const interactionCards: {label:string;value:number|undefined;note:string;metric:RecordKey;answered?:"yes"|"no"}[] = [
+    { metric:"likes", label: "Likes", value: reactionTotal("like"), note: "Post and comment reactions" },
+    { metric:"dislikes", label: "Dislikes", value: reactionTotal("dislike"), note: "Post and comment reactions" },
+    { metric:"comments", label: "Comments", value: interactions?.comments, note: "Top-level comments" },
+    { metric:"replies", label: "Replies", value: interactions?.replies, note: "Comment replies" },
+    { metric:"shares", label: "Shares", value: interactions?.shares, note: "Recorded shares" },
+    { metric:"saved", label: "Saved Posts", value: interactions?.saved_posts, note: "Retained save records" },
+    { metric:"questions", label: "Questions", value: interactions?.questions.total, note: "Active questions" },
+    { metric:"questions",answered:"yes", label: "Answered Questions", value: interactions?.questions.answered, note: "Active questions answered" },
+    { metric:"questions",answered:"no", label: "Unanswered Questions", value: interactions?.questions.unanswered, note: "Active questions unanswered" },
   ];
   return (
     <>
       <h2>Engagement Statistics</h2>
-      <ReportCards title="Engagement metrics" cards={interactionCards} />
+      <ReportCards title="Engagement metrics" cards={interactionCards} scope={scope} />
       {engagement && interactions && reports && (
         <>
           <p className="admin-statistics-note">{engagement.definitions.interactions} {engagement.definitions.audience}</p>

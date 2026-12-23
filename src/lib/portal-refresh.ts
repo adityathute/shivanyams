@@ -248,6 +248,7 @@ export type PackedCatalogue = {
   catalogueEncoding: 1;
   shapes: string[][];
   strings: string[];
+  words?: string[];
   data: PackedCatalogueValue;
 };
 
@@ -299,7 +300,44 @@ export function packCatalogue(value: unknown): PackedCatalogue {
     }
     return [id, ...Object.values(entry).map(encode)];
   }
-  return { catalogueEncoding: 1, shapes, strings, data: encode(value) };
+  const baseline: PackedCatalogue = { catalogueEncoding: 1, shapes, strings, data: encode(value) };
+
+  // Reuse repeated Unicode words in literal strings (especially translated
+  // summaries). The original string table and all values remain lossless.
+  // Bound dictionary work and keep the baseline if total JSON bytes do not fall.
+  const wordPattern = /[\p{L}\p{M}]{3,}/gu;
+  const wordCounts = new Map<string, number>();
+  function countWords(entry: PackedCatalogueValue): void {
+    if (Array.isArray(entry)) {
+      if (entry[0] !== -2) entry.slice(1).forEach(countWords);
+    } else if (typeof entry === "string" && entry.length >= 24) {
+      for (const word of entry.match(wordPattern) || []) {
+        if (wordCounts.has(word) || wordCounts.size < 8192) wordCounts.set(word, (wordCounts.get(word) || 0) + 1);
+      }
+    }
+  }
+  countWords(baseline.data);
+  const bytes = (text: string) => encoder.encode(text).byteLength;
+  const words = [...wordCounts].map(([word, n]) => ({ word, gain: n * (bytes(word) - 4) - bytes(JSON.stringify(word)) - 1 }))
+    .filter(entry => entry.gain > 8)
+    .sort((a, b) => b.gain - a.gain || a.word.localeCompare(b.word))
+    .slice(0, 1024).map(entry => entry.word);
+  if (!words.length) return baseline;
+  const wordIds = new Map(words.map((word, index) => [word, index.toString(36)]));
+  function compact(entry: PackedCatalogueValue): PackedCatalogueValue {
+    if (Array.isArray(entry)) {
+      return entry[0] === -2 ? entry : [entry[0], ...entry.slice(1).map(compact)];
+    }
+    if (typeof entry !== "string" || entry.length < 24) return entry;
+    const encoded = entry.replace(/~/g, "~~").replace(wordPattern, word => {
+      const id = wordIds.get(word);
+      return id === undefined ? word : "~" + id + ";";
+    });
+    const tagged: PackedCatalogueValue = [-3, encoded];
+    return bytes(JSON.stringify(tagged)) < bytes(JSON.stringify(entry)) ? tagged : entry;
+  }
+  const candidate: PackedCatalogue = { ...baseline, words, data: compact(baseline.data) };
+  return bytes(JSON.stringify(candidate)) < bytes(JSON.stringify(baseline)) ? candidate : baseline;
 }
 
 export function unpackCatalogue<T>(packed: PackedCatalogue): T {
@@ -308,6 +346,12 @@ export function unpackCatalogue<T>(packed: PackedCatalogue): T {
     const tag = entry[0];
     if (tag === -1) return entry.slice(1).map(decode);
     if (tag === -2) return packed.strings[entry[1] as number];
+    if (tag === -3) return (entry[1] as string).replace(/~~|~([0-9a-z]+);/g, (token, id: string | undefined) => {
+      if (token === "~~") return "~";
+      const word = packed.words?.[Number.parseInt(id!, 36)];
+      if (word === undefined) throw new Error("Invalid catalogue word reference");
+      return word;
+    });
     if (typeof tag !== "number" || !packed.shapes[tag]) throw new Error("Invalid catalogue shape");
     return Object.fromEntries(packed.shapes[tag].map((key, index) => [key, decode(entry[index + 1])]));
   }

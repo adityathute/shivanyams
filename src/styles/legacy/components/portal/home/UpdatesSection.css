@@ -1830,3 +1830,31 @@ html:not([data-theme="dark"]) .update-row .update-workflow-date.update-workflow-
 html:not([data-theme="dark"]) .update-row .update-job-badge-closed {
   color: #526175;
 }
+
+/* Compact sorting in the header; category tabs stay in one scrollable line. */
+.updates-panel-sortable > .section-heading { gap: 8px; flex-wrap: nowrap; }
+.updates-panel-sortable > .section-heading h2 { flex: 1 1 auto; min-width: 0; }
+.updates-panel-sortable > .section-heading > .updates-total-count { flex: 0 0 auto; white-space: nowrap; }
+.updates-panel-sortable > .section-heading > .updates-view-all { flex: 0 0 auto; }
+.updates-panel-sortable > .section-heading > .updates-sort-select {
+  flex: 0 1 auto; min-width: 0; max-width: 46%; height: 32px;
+  border: 1px solid var(--border-color, #e5e7eb); border-radius: 8px;
+  background: var(--surface, #fff); color: var(--text-primary, #172033);
+  padding: 0 6px; font: inherit; font-size: 12px;
+}
+.updates-panel-sortable > .filter-row { flex-wrap: nowrap; overflow-x: auto; touch-action: auto; }
+.updates-panel-sortable > .filter-row > button { flex: 0 0 auto; }
+.updates-fresh-badge {
+  display: inline-block; vertical-align: middle; margin-inline-start: 6px;
+  padding: 1px 5px; border-radius: 6px; background: #dcfce7; color: #166534;
+  font-size: 9px; font-weight: 700; line-height: 1.4; white-space: nowrap;
+}
+[data-theme="dark"] .updates-fresh-badge { background: #14532d; color: #bbf7d0; }
+@media (max-width: 760px) {
+  .updates-panel-sortable > .section-heading { padding-inline: 10px; gap: 6px; }
+  .updates-panel-sortable > .section-heading h2 { font-size: 15px; overflow-wrap: anywhere; }
+  .updates-panel-sortable > .section-heading > .updates-sort-select { height: 29px; font-size: 10px; max-width: 44%; }
+  .updates-panel-sortable > .section-heading > .updates-view-all { font-size: 10px; gap: 2px; }
+  .updates-panel-sortable > .section-heading > .updates-view-all svg { width: 12px; }
+  .updates-panel-sortable > .section-heading > .updates-total-count { font-size: 10px; }
+}

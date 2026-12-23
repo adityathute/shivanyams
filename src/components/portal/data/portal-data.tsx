@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { publicDataPath } from "../../../lib/public-locale";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import {
   isPublicVideoAvailable,
@@ -1074,7 +1075,8 @@ export function PortalDataProvider({
   children: ReactNode;
   initialData?: PortalData | null;
 }) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = publicDataPath(rawPathname, process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1");
   const loadPublicData = shouldLoadPublicPortalData(pathname);
   const previewRoute = isPortalPreviewRoute(pathname);
   const [data, setData] = useState<PortalData>(() => initialData ?? emptyData);

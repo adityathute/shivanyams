@@ -167,11 +167,14 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = getVideoCardThumbnail(video.thumbnail, video.url, video.embed_url);
   const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
-  // The primary image is discoverable in SSR HTML. Connect directly to the
-  // provider CDN, avoiding unreliable remote optimizer requests and VPS work.
-  if (priority && thumbnail && getCanonicalYouTubeThumbnail(thumbnail)) {
-    preconnect("https://i.ytimg.com");
-  }
+  const canonical = thumbnail ? getCanonicalYouTubeThumbnail(thumbnail) : null;
+  const [failedCache, setFailedCache] = useState<string | null>(null);
+  // Opt-in after the maintenance command has populated the cache. Use it only
+  // for the priority thumbnail, leaving custom and lower-priority sources alone.
+  const cacheSource = priority && canonical && process.env.NEXT_PUBLIC_VIDEO_THUMBNAIL_CACHE === "1"
+    ? "/video-thumbnails/" + new URL(canonical).pathname.split("/")[2] + ".jpg" : null;
+  const source = cacheSource && failedCache !== cacheSource ? cacheSource : thumbnail;
+  if (priority && canonical && source === thumbnail) preconnect("https://i.ytimg.com");
   const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
@@ -204,8 +207,11 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
             {thumbnail && failedThumbnail !== thumbnail ? (
               <Image
                 className="video-library-card-image"
-                src={thumbnail}
-                onError={() => setFailedThumbnail(thumbnail)}
+                src={source || thumbnail}
+                onError={() => {
+                  if (cacheSource && source === cacheSource) setFailedCache(cacheSource);
+                  else setFailedThumbnail(thumbnail);
+                }}
                 alt=""
                 role="presentation"
                 aria-hidden="true"

@@ -2,6 +2,7 @@
 
 import { statisticsLabel } from "../../lib/statistics-labels";
 import { StatisticsDetailDialog } from "./StatisticsDetailDialog";
+import { StatisticsSkeleton } from "./StatisticsSkeleton";
 import { ResponsiveNumber } from "./ResponsiveNumber";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -65,9 +66,9 @@ function AggregateBreakdown({ endpoint, source, period, cutoff, trail, group, ro
   const share = ["website","post","sources","audience"].includes(source) && typeof row.views==="number" && row.views>0;
   return <div className="statistics-breakdown">
     <div className="statistics-breakdown-header"><h3>Supporting breakdown</h3><label>Group by <select value={dimension} onChange={event=>{setDimension(event.target.value as Dimension);setOffset(0);}}>{options.map(option=><option key={option} value={option}>{labels[option]}</option>)}</select></label></div>
-    <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Supporting breakdown table"><table className="statistics-table statistics-breakdown-table"><thead><tr><th scope="col">{labels[dimension]}</th><th scope="col">{metricLabel(source,group,row,trail)}</th>{share&&<th scope="col">Share of selection</th>}</tr></thead><tbody>
+    <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Supporting breakdown table" aria-busy={!current}><table className="statistics-table statistics-breakdown-table"><thead><tr><th scope="col">{labels[dimension]}</th><th scope="col">{metricLabel(source,group,row,trail)}</th>{share&&<th scope="col">Share of selection</th>}</tr></thead><tbody>
       {current?.report?.results.map(item=><tr key={String(item.key)}><td>{groupLabel(dimension,item.key,item.label)}</td><td>{metricValue(item)}</td>{share&&<td>{item.views==null?"—":(100*item.views/row.views!).toFixed(1)+"%"}</td>}</tr>)}
-      {!current?.report?.results.length&&<tr><td colSpan={share?3:2}>{!current?"Loading breakdown…":current.error??"No reportable groups."}</td></tr>}
+      {!current?<tr><td colSpan={share?3:2}><StatisticsSkeleton kind="rows" count={5}/></td></tr>:!current.report?.results.length&&<tr><td colSpan={share?3:2}>{current.error??"No reportable groups."}</td></tr>}
     </tbody></table></div>
     {current?.report&&(offset>0||current.report.next_offset!=null)&&<div className="statistics-breakdown-pagination"><span>{current.report.total_groups.toLocaleString("en-IN")} reportable groups</span><button type="button" disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-15))}>Previous</button><button type="button" disabled={current.report.next_offset==null} onClick={()=>setOffset(current.report!.next_offset??offset)}>Next</button></div>}
     <p className="admin-statistics-note">Same reporting cutoff and selected filters. Suppressed groups and overlapping metrics may prevent the visible rows from adding up to the selected value.</p>
@@ -210,7 +211,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     </nav>
     <div className="analytics-explorer-toolbar"><h3>{labels[group]}</h3><select aria-label="Group by" value={group} onChange={e=>{pinWindow();setGroup(e.target.value as Dimension);setOffset(0);}}>{remaining.map(d=><option key={d} value={d}>{labels[d]}</option>)}</select></div>
     <div aria-busy={!current} className="analytics-explorer-results">
-      {!current?<div className="analytics-explorer-status" role="status"><span className="analytics-explorer-spinner" aria-hidden="true"/>Loading analytics…</div>:current.error?<p className="analytics-explorer-status" role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=><div className="analytics-explorer-result-item" key={String(row.key)}>
+      {!current?<StatisticsSkeleton kind="rows" count={6}/>:current.error?<p className="analytics-explorer-status" role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=><div className="analytics-explorer-result-item" key={String(row.key)}>
       {source==="visitors" && staffLevel===undefined ? <Link className="analytics-explorer-row analytics-explorer-record-link" href={"/admin/statistics/records/" + (row.key==="registered"?"users":"website_visitors") + "?" + new URLSearchParams({period,as_of:report.end,...(row.key==="anonymous"?{visitor_scope:"anonymous"}:{})}).toString()}><span className="analytics-explorer-row-label">{groupLabel(group,row.key,row.label)}</span><strong className="analytics-explorer-metric-value">{metricValue(row)}<small>{metricLabel(source,group,row,trail)}</small></strong><span aria-hidden="true">›</span></Link>:<button type="button" className="analytics-explorer-row" disabled={!canDrill(row)} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{groupLabel(group,row.key,row.label)}<span className="analytics-explorer-bar" aria-hidden="true" hidden={source==="behaviour"}><span style={{width:(100*(row.views ?? 0)/max)+"%"}}/></span></span><strong className="analytics-explorer-metric-value">{metricValue(row)}<small>{metricLabel(source,group,row,trail)}</small></strong>{canDrill(row)&&<span aria-hidden="true">›</span>}</button>}
       <button type="button" className="analytics-explorer-detail-action" aria-haspopup="dialog" onClick={()=>setSelectedAggregate({key,row})}>Details</button>
       </div>):<p className="analytics-explorer-status">No recorded groups for this selection.</p>}

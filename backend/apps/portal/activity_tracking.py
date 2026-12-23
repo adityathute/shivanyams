@@ -41,6 +41,11 @@ def browser_name(user_agent):
         ("Microsoft Edge", ("edg/", "edga/", "edgios/", "edge/")),
         ("Opera", ("opr/", "opera", "opios/", "opt/")),
         ("Samsung Internet", ("samsungbrowser/",)),
+        ("Amazon Silk", ("silk/",)),
+        ("Huawei Browser", ("huaweibrowser/",)),
+        ("Mi Browser", ("miuibrowser/", "mibrowser/")),
+        ("Puffin", ("puffin/",)),
+        ("QQ Browser", ("mqqbrowser/", "qqbrowser/")),
         ("UC Browser", ("ucbrowser/", "ucweb/")),
         ("Vivaldi", ("vivaldi/",)),
         ("DuckDuckGo", ("duckduckgo/",)),
@@ -65,20 +70,63 @@ def browser_name(user_agent):
 
 
 def operating_system(user_agent):
-    ua = user_agent.lower()
-    if any(key in ua for key in ("iphone", "ipad", "ipod")):
-        return "iOS"
-    if "android" in ua:
-        return "Android"
-    if "cros" in ua:
-        return "ChromeOS"
-    if "windows" in ua:
-        return "Windows"
-    if "macintosh" in ua or "mac os" in ua:
-        return "macOS"
-    if "linux" in ua:
-        return "Linux"
+    """Coarse explicit UA markers; unknown or spoofed agents cannot be resolved."""
+    ua = (user_agent or "").lower()
+    for label, markers in (
+        ("Windows Phone", ("windows phone",)),
+        ("iOS", ("iphone", "ipad", "ipod")),
+        ("HarmonyOS", ("harmonyos", "openharmony")),
+        ("Fire OS", ("kindle fire", "silk/")),
+        ("Android", ("android",)),
+        ("ChromeOS", ("cros",)),
+        ("Tizen", ("tizen",)),
+        ("webOS", ("webos", "web0s")),
+        ("BlackBerry", ("blackberry", "bb10")),
+        ("KaiOS", ("kaios",)),
+        ("Symbian", ("symbian", "series60")),
+        ("PlayStation", ("playstation",)),
+        ("Xbox", ("xbox",)),
+        ("Nintendo", ("nintendo",)),
+        ("Windows", ("windows",)),
+        ("macOS", ("macintosh", "mac os")),
+        ("FreeBSD", ("freebsd",)),
+        ("OpenBSD", ("openbsd",)),
+        ("NetBSD", ("netbsd",)),
+        ("Solaris", ("sunos", "solaris")),
+        ("Linux", ("linux",)),
+    ):
+        if any(marker in ua for marker in markers):
+            return label
     return "Unknown"
+
+
+def device_type(user_agent, reported="unknown"):
+    """Use explicit device evidence, retaining the existing four-value schema."""
+    ua = (user_agent or "").lower()
+    # TV/console/wearable categories are not supported by the current model.
+    # Do not present them as ordinary desktop or mobile devices.
+    if any(marker in ua for marker in ("smart-tv", "smarttv", "hbbtv", "googletv",
+                                        "android tv", "appletv", "aft", "playstation",
+                                        "xbox", "nintendo", "watchos", "wear os")):
+        return "unknown"
+    if any(marker in ua for marker in ("ipad", "tablet", "kindle", "silk/")):
+        return "tablet"
+    if any(marker in ua for marker in ("iphone", "ipod", "windows phone", "blackberry",
+                                        "bb10", "kaios", "symbian")):
+        return "mobile"
+    if "android" in ua:
+        if "mobile" in ua:
+            return "mobile"
+        # Desktop-mode Android and tablets can share the same UA.
+        return reported if reported in ("mobile", "tablet") else "tablet"
+    if reported in ("desktop", "mobile", "tablet"):
+        return reported
+    if "mobile" in ua:
+        return "mobile"
+    if operating_system(ua) in ("Windows", "macOS", "ChromeOS", "Linux", "FreeBSD",
+                                "OpenBSD", "NetBSD", "Solaris"):
+        return "desktop"
+    return "unknown"
 
 
 def number(data, name, maximum, optional=False):

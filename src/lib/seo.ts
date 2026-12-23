@@ -531,9 +531,11 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds,
       error: "",
       failedTypes,
       searchReady: false,
+      // A capped successful listing can render; search completeness remains separate.
+      jobsComplete: results.some(({ type, page }) => type === "job" && page?.complete === true),
       jobsReady: results.some(
         ({ type, page }) =>
-          type === "job" && page?.complete === true
+          type === "job" && page !== null
       ),
     },
     complete: results.every(({ page }) => page?.complete === true),

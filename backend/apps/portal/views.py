@@ -1043,7 +1043,11 @@ class AdminPostVersions(APIView):
         # Saved drafts use target_post objects; pending revisions use target_post_id.
         # Resolve public relation targets for the editor and preview without modifying stored snapshots.
         def target_id(relation):
-            return relation.get("target_post_id") or (relation.get("target_post") or relation.get("post") or {}).get("id")
+            value = relation.get("target_post_id") or (relation.get("target_post") or relation.get("post") or {}).get("id")
+            try:
+                return int(value) if value is not None and str(value).isdigit() and int(value) > 0 else None
+            except (TypeError, ValueError):
+                return None
 
         target_ids = {
             target_id(relation)
@@ -1061,7 +1065,7 @@ class AdminPostVersions(APIView):
                 return payload
             return {**payload, "related_posts": [
                 {**relation, "post": targets.get(target_id(relation)),
-                 "target_missing": target_id(relation) not in existing_ids}
+                 "target_missing": target_id(relation) is not None and target_id(relation) not in existing_ids}
                 for relation in (payload.get("related_posts") or [])
             ]}
 

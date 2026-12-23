@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ImageIcon, CloseIcon } from "shivanya-ui";
+import "./article-image-upload.css";
 import Image from "next/image";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { getArticleImageUrl } from "../../lib/article-image";
@@ -48,6 +50,7 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [metadata, setMetadata] = useState<{url:string; width:number; height:number; bytes:number; originalBytes:number} | null>(null);
   const [failed, setFailed] = useState("");
   const controller = useRef<AbortController | null>(null);
   const preview = getArticleImageUrl(value);
@@ -80,7 +83,8 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
       if (!url) throw new Error("Image API must use HTTPS outside localhost.");
       onChange(url);
       setFailed("");
-      setNotice("Optimized WebP · " + Math.ceil(Number(result.bytes) / 1024) + " KiB · Save the post to keep this selection.");
+      setMetadata({url,width:Number(result.width),height:Number(result.height),bytes:Number(result.bytes),originalBytes:file.size});
+      setNotice("Image uploaded. Save the post to keep this selection.");
     } catch (err) {
       if (!current.signal.aborted) setError(err instanceof Error ? err.message : "Image upload failed.");
     } finally {
@@ -90,21 +94,40 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
     }
   }
 
-  return <div className="post-editor-article-image-upload" style={{ display: "grid", gap: 8, minWidth: 0 }}>
-    <strong>{label}</strong>
-    {preview && failed !== preview && <Image src={preview} alt="Selected article image" width={480} height={270}
-      unoptimized referrerPolicy="no-referrer" style={{ maxWidth: "100%", width: 320, height: "auto", maxHeight: 200, objectFit: "contain", borderRadius: 8 }}
-      onError={() => setFailed(preview)} />}
-    {value && (!preview || failed === preview) && <small>Existing image could not be previewed. Upload a replacement or remove it.</small>}
-    <label style={{ display: "grid", gap: 4 }}>
-      <span>{value ? "Replace image" : "Select image"}</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-        onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file); }} />
-    </label>
-    <small>JPEG, PNG, WebP up to 10 MiB. Automatically resized and compressed. Upload only images intended for public use.</small>
-    {value && <button type="button" className="post-editor-remove" disabled={busy} onClick={() => { onChange(""); setNotice(""); setError(""); }}>Remove image</button>}
-    {busy && <small role="status">Optimizing and uploading image…</small>}
-    {notice && <small role="status">{notice}</small>}
-    {error && <small role="alert">{error}</small>}
+  const hasPreview = Boolean(preview && failed !== preview);
+  const info = metadata?.url === preview ? metadata : null;
+  return <div className="post-editor-article-image-upload" aria-busy={busy}>
+    <div className="article-upload-heading">
+      <strong>{label}</strong><span>Auto WebP optimization</span>
+    </div>
+    <div className="article-upload-content" data-has-image={hasPreview}>
+      {hasPreview && <div className="article-upload-preview">
+        <Image src={preview} alt="Selected article image" width={480} height={270}
+          unoptimized referrerPolicy="no-referrer" onError={() => setFailed(preview)} />
+        <div className="article-upload-preview-label">{info ? "Optimized WebP" : "Current image"}</div>
+      </div>}
+      <div className="article-upload-controls">
+        {info && <div className="article-upload-metrics">
+          <div><small>File size</small><strong>{Math.ceil(info.bytes / 1024)} KiB</strong></div>
+          <div><small>Resolution</small><strong>{info.width} × {info.height}</strong></div>
+          {info.originalBytes > info.bytes && <div><small>Size saved</small><strong>{Math.round((1 - info.bytes / info.originalBytes) * 100)}%</strong></div>}
+        </div>}
+        <label className="article-upload-picker" data-disabled={busy}>
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+            aria-label={value ? "Replace " + label : "Select " + label}
+            onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file); }} />
+          <span className="article-upload-symbol"><ImageIcon size={24} decorative /></span>
+          <span className="article-upload-picker-copy"><strong>{busy ? "Optimizing and uploading…" : value ? "Replace image" : "Choose an image"}</strong><small>JPEG, PNG or WebP · Up to 10 MiB</small></span>
+          <span className="article-upload-browse">{busy ? "Processing" : "Browse"}</span>
+        </label>
+        <div className="article-upload-help"><small>Automatically resized to 1600 px or smaller and compressed to at most 256 KiB. Use public-safe images only.</small>
+          {value && <button type="button" className="article-upload-remove" disabled={busy} onClick={() => { onChange(""); setMetadata(null); setNotice(""); setError(""); }}><CloseIcon size={14} decorative /> Remove</button>}
+        </div>
+      </div>
+    </div>
+    {value && !hasPreview && <p className="article-upload-feedback" role="status">Existing image could not be previewed. Choose a replacement or remove it.</p>}
+    {busy && <progress className="article-upload-progress" aria-label="Optimizing and uploading image" />}
+    {notice && <p className="article-upload-feedback is-success" role="status">{notice}</p>}
+    {error && <p className="article-upload-feedback is-error" role="alert">{error}</p>}
   </div>;
 }

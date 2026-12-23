@@ -1,0 +1,52 @@
+.post-editor-article-image-upload {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--border-color, #dce5f0);
+  border-radius: 12px;
+  background: var(--card-bg, #fff);
+  color: var(--text-primary, #132642);
+}
+.article-upload-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.article-upload-heading > strong { font-size:14px; font-weight:700; }
+.article-upload-heading > span { font-size:11px; font-weight:600; color:#17634b; background:#e9f7f0; border-radius:5px; padding:4px 8px; }
+.article-upload-content { display:grid; gap:14px; min-width:0; }
+.article-upload-content[data-has-image="true"] { grid-template-columns:minmax(0,220px) minmax(0,1fr); align-items:start; }
+.article-upload-preview { position:relative; min-width:0; overflow:hidden; border-radius:8px; border:1px solid #dce5f0; background:#f1f5f9; }
+.article-upload-preview img { display:block; width:100%; height:auto; aspect-ratio:16/10; object-fit:contain; }
+.article-upload-preview-label { padding:7px 10px; border-top:1px solid #dce5f0; color:#405571; font-size:11px; font-weight:600; }
+.article-upload-controls { display:grid; gap:10px; min-width:0; }
+.post-editor-form .article-upload-picker {
+  display:flex; align-items:center; gap:12px; padding:14px; min-width:0; min-height:68px;
+  border:1px dashed #91acd1; border-radius:9px; background:#f5f8ff; color:#203b60; cursor:pointer; position:relative;
+}
+.post-editor-form .article-upload-picker:hover { border-color:#2b6bd3; background:#edf4ff; }
+.post-editor-form .article-upload-picker:focus-within { outline:2px solid #2467cc; outline-offset:3px; }
+.post-editor-form .article-upload-picker[data-disabled="true"] { cursor:wait; opacity:.7; }
+.article-upload-picker input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; clip-path:inset(50%); }
+.article-upload-symbol { display:grid; place-items:center; flex:none; width:42px; height:42px; color:#235eb4; background:#e4edff; border-radius:10px; }
+.article-upload-picker-copy { display:grid; gap:4px; flex:1; min-width:0; }
+.article-upload-picker-copy strong { font-size:13px; overflow-wrap:anywhere; }
+.article-upload-picker-copy small,.article-upload-help small { font-size:11px; color:var(--text-secondary,#536984); line-height:1.5; }
+.article-upload-browse { flex:none; padding:8px 12px; border-radius:6px; background:#1e5fca; color:white; font-size:12px; font-weight:650; }
+.article-upload-help { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.article-upload-remove { flex:none; display:inline-flex; align-items:center; gap:4px; padding:7px 9px; border-radius:6px; border:1px solid #efcccc; background:#fff7f7; color:#a32c2c; font-size:12px; font-weight:600; cursor:pointer; }
+.article-upload-remove:disabled { opacity:.5; cursor:not-allowed; }
+.article-upload-metrics { display:flex; flex-wrap:wrap; gap:10px 22px; padding:8px 0; }
+.article-upload-metrics > div { display:grid; gap:3px; }
+.article-upload-metrics small { font-size:10px; color:var(--text-secondary,#52657d); }
+.article-upload-metrics strong { font-size:13px; font-variant-numeric:tabular-nums; }
+.article-upload-feedback { margin:0; padding:8px 10px; border-radius:6px; background:#fff8e7; color:#79510c; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.article-upload-feedback.is-success { color:#175a40; background:#eaf7ef; }
+.article-upload-feedback.is-error { color:#a52b2b; background:#fff0f0; }
+.article-upload-progress { width:100%; height:6px; accent-color:#235fca; }
+@media (max-width: 680px) {
+  .post-editor-article-image-upload { padding:11px; gap:10px; }
+  .article-upload-content[data-has-image="true"] { grid-template-columns: minmax(0,1fr); }
+  .article-upload-preview { max-width:360px; }
+  .post-editor-form .article-upload-picker { gap:8px; padding:10px; }
+  .article-upload-symbol { width:34px; height:34px; border-radius:8px; }
+  .article-upload-browse { padding:7px 9px; font-size:11px; }
+  .article-upload-help { align-items:flex-start; flex-wrap:wrap; }
+}

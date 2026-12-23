@@ -1,7 +1,8 @@
 "use client";
 
+import { StatisticsDetailDialog, type DetailField, type DetailSection } from "../../../components/admin/StatisticsDetailDialog";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshIcon, Select } from "shivanya-ui";
@@ -22,9 +23,9 @@ function cell(row: StatisticsRow, column: Column): string {
   return "—";
 }
 
-function RowDetails({ row, metric, period, cutoff, nested, visitorScope }: {
+function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDismiss }: {
   row: StatisticsRow; metric: RecordKey; period: StatisticsPeriod; cutoff?: string;
-  nested: NestedRecordScope; visitorScope?: VisitorScope;
+  nested: NestedRecordScope; visitorScope?: VisitorScope; onDismiss: () => void;
 }) {
   const links: {label: string; href: string}[] = [];
   const visitor = typeof row.visitor_id === "string" && (VISITOR_METRICS.has(metric) || metric === "website_views" || metric === "post_views") ? row.visitor_id : undefined;
@@ -47,42 +48,35 @@ function RowDetails({ row, metric, period, cutoff, nested, visitorScope }: {
   }
   if (metric === "tags" && !nested.tag && typeof row.name === "string" && cutoff) links.push({label:"Posts using this tag",href:recordHref("tags",period,cutoff,undefined,{tag:row.name})});
   const columns = metric === "tags" && nested.tag ? POST_COLUMNS : RECORD_COLUMNS[metric];
-  const fields = [
-    ["id","Record ID"],["visitor_id","Visitor identity"],["auth_user_id","Auth account ID"],["user_auth_id","Account ID"],["owner_auth_id","Owner account ID"],["reporter_auth_id","Reporter account ID"],["user_email","Account email"],["reporter_email","Reporter email"],["ip_address","IP address"],["referrer_url","Referrer"],["post__slug","Post slug"],["comment__post__slug","Post slug"],["slug","Slug"],["comment_id","Comment ID"],["comment__content","Target comment"],["parent_id","Parent comment ID"],["details","Report details"],["answer_visibility","Answer visibility"],["is_admin_reply","Admin reply"],["edited","Edited comment"],["is_active","Active"],["published_at","Published"],["updated_at","Updated"],
+  // Explicit presentation allowlist, limited to fields already returned by the administrator API.
+  const groups: {label:string; keys:string[]; columns:Column[]}[] = [
+    {label:"Activity",keys:["Views","Pages / posts","First visit","Last visit","Viewed","Created","Updated","Published","Registered","Answered","Post","Content","Question","Answer","Status","Target","Reaction","Channel","Reason","View type"],columns:[
+      {label:"Published",keys:["published_at"],format:"date"},{label:"Updated",keys:["updated_at"],format:"date"},{label:"Answer visibility",keys:["answer_visibility"]},{label:"Admin reply",keys:["is_admin_reply"]},{label:"Edited comment",keys:["edited"]},{label:"Report details",keys:["details"]},{label:"Target comment",keys:["comment__content"]}
+    ]},
+    {label:"Devices",keys:["Device","Browser","Language"],columns:[{label:"Operating system",keys:["operating_system"]},{label:"Browser version",keys:["browser_version"]}]},
+    {label:"Traffic",keys:["Path"],columns:[{label:"Referrer",keys:["referrer_url"]},{label:"Country",keys:["country"]},{label:"Region",keys:["region"]},{label:"City",keys:["city"]},{label:"Source",keys:["utm_source"]},{label:"Medium",keys:["utm_medium"]},{label:"Campaign",keys:["utm_campaign"]}]},
+    {label:"Technical",keys:[],columns:[
+      {label:"Record ID",keys:["id"]},{label:"Visitor identity",keys:["visitor_id"]},{label:"Auth account ID",keys:["auth_user_id","user_auth_id"]},{label:"Owner account ID",keys:["owner_auth_id"]},{label:"Reporter account ID",keys:["reporter_auth_id"]},{label:"Account email",keys:["user_email","reporter_email"]},{label:"IP address",keys:["ip_address"]},{label:"Post slug",keys:["post__slug","comment__post__slug","slug"]},{label:"Comment ID",keys:["comment_id"]},{label:"Parent comment ID",keys:["parent_id"]},{label:"Post ID",keys:["post_id","comment__post_id"]}
+    ]},
   ];
-  return <div className="statistics-row-detail">
-    <dl className="statistics-modal-summary">{columns.map(column=><div key={column.label}><dt>{column.label}</dt><dd>{cell(row,column)}</dd></div>)}</dl>
-    <h3>Additional information</h3>
-    <dl>{fields.filter(([key]) => row[key] != null && row[key] !== "").map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{cell(row,{label,keys:[key],format:key.endsWith("_at")?"date":undefined})}</dd></div>)}</dl>
-    {links.length > 0 && <div className="statistics-related-links" aria-label="Related records">{links.map(link => <Link key={link.label} href={link.href}>{link.label} →</Link>)}</div>}
-    {!links.length && !fields.some(([key]) => row[key] != null && row[key] !== "") && <p>No additional fields recorded.</p>}
-  </div>;
-}
-
-function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDismiss }: {
-  row: StatisticsRow; metric: RecordKey; period: StatisticsPeriod; cutoff?: string;
-  nested: NestedRecordScope; visitorScope?: VisitorScope; onDismiss: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    const previousFocus = document.activeElement;
-    node.showModal();
-    return () => {
-      node.close();
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
-    };
-  }, []);
-  return <dialog ref={dialog} className="statistics-record-modal" aria-labelledby="statistics-record-modal-title"
-    onCancel={event=>{event.preventDefault();onDismiss();}}
-    onClick={event=>{if(event.target===event.currentTarget) onDismiss();}}>
-    <section className="statistics-modal-inner">
-      <header className="statistics-modal-header"><div><span>DETAILED RECORD</span><h2 id="statistics-record-modal-title">{recordTitle(metric)}</h2></div>
-      <button type="button" aria-label="Close record details" className="statistics-modal-close" onClick={onDismiss}>×</button></header>
-      <div className="statistics-modal-body"><RowDetails row={row} metric={metric} period={period} cutoff={cutoff} nested={nested} visitorScope={visitorScope}/></div>
-    </section>
-  </dialog>;
+  const present = (column: Column) => column.keys.some(key=>row[key] != null && row[key] !== "");
+  const field = (column: Column): DetailField => ({label:column.label,value:cell(row,column)==="—"?"Not available":cell(row,column)});
+  const primary = columns.find(column=>column.label==="Account / visitor" || column.label==="Post" || column.label==="Email" || column.label==="Tag") ?? columns[0];
+  const names = [row.first_name,row.last_name].filter(value=>typeof value==="string"&&value.trim()).join(" ");
+  const displayName = names || (primary ? cell(row,primary) : "—");
+  const title = displayName === "—" ? recordTitle(metric) : displayName;
+  const metrics = columns.filter(column=>["Views","Pages / posts","Posts using tag"].includes(column.label)&&present(column)).map(column=>({label:column.label,value:<ResponsiveNumber value={Number(column.keys.map(key=>row[key]).find(value=>typeof value==="number"))}/>}));
+  const sections: DetailSection[] = [{label:"Overview",fields:columns.map(field)}];
+  for (const group of groups) {
+    const seen = new Set<string>();
+    const fields = [...columns.filter(column=>group.keys.includes(column.label)),...group.columns].filter(column=>{
+      if(!present(column)||seen.has(column.label))return false;
+      seen.add(column.label);return true;
+    }).map(field);
+    if(fields.length || (group.label==="Activity"&&links.length)) sections.push({label:group.label,fields,
+      ...(group.label==="Activity"&&links.length?{extra:<div className="statistics-related-links" aria-label="Related records">{links.map(link=><Link key={link.label} href={link.href}>{link.label} →</Link>)}</div>}: {})});
+  }
+  return <StatisticsDetailDialog title={title} subtitle={recordTitle(metric)} initials={title.split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()} metrics={metrics} sections={sections} onDismiss={onDismiss}/>;
 }
 
 function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
@@ -163,9 +157,9 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
           <tbody>
             {rows.map((row,index)=>{
               const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
-              return <tr key={key}>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details</button></td></tr>;
+              return <tr key={key}>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details →</button></td></tr>;
             })}
-            {!rows.length && <tr><td colSpan={columns.length+1} className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
+            {loading && Array.from({length:Math.min(request.limit,10)},(_,index)=><tr key={"loading-"+index} className="statistics-record-skeleton" aria-hidden="true">{columns.map((column,i)=><td key={column.label}><span className="statistics-record-placeholder" style={{width:i===0?"85%":"60%"}}/></td>)}<td><span className="statistics-record-placeholder"/></td></tr>)}\n            {!rows.length && !loading && <tr><td colSpan={columns.length+1} className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
           </tbody>
         </table>
       </div>

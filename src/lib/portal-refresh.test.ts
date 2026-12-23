@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { publicSnapshotCategory, shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { compactHomeListingItem, publicSnapshotCategory, shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -430,4 +430,30 @@ test("SSR category scope excludes unrelated routes and preserves global home and
     assert.equal(publicSnapshotCategory("/" + category + "/example"), undefined);
   }
   for (const path of ["/", "/search", "/updates", "/admin", "/staff", "/about", null]) assert.equal(publicSnapshotCategory(path), undefined);
+});
+
+
+test("home projection preserves relevant dates and multilingual text without mutating full rows", () => {
+  type Item = Parameters<typeof compactHomeListingItem>[0];
+  const item = { type: "job", title_en: "Recruitment", title_mr: "भरती", title_hi: "भर्ती", summary_mr: "माहिती", important_dates: [
+    { date_type: "application_end", date_format: "revised_with_time", label_en: "Deadline", old_date: "2026-12-23", new_date: "2026-12-31", new_time: "23:59", description_en: "Long prose" },
+    { date_type: "fee_payment", date_format: "single", label_en: "Fee", date: "2026-12-29" },
+    { date_type: "application_start", date_format: "tentative", label_en: "Tentative" },
+  ] } as Item;
+  const compact = compactHomeListingItem(item);
+  assert.deepEqual(compact.important_dates, [
+    { date_type: "application_end", date_format: "revised_with_time", label_en: "", new_date: "2026-12-31", new_time: "23:59" },
+    { date_type: "application_start", date_format: "tentative", label_en: "" },
+  ]);
+  assert.equal(compact.title_mr, item.title_mr);
+  assert.equal(compact.summary_mr, item.summary_mr);
+  assert.equal(item.important_dates?.length, 3);
+  assert.equal(item.important_dates?.[0].description_en, "Long prose");
+  const admit = { ...item, type: "admit", important_dates: [
+    { date_type: "exam_date", date_format: "range", label_en: "Exam", start_date: "2026-12-25", end_date: "2026-12-29" },
+    { date_type: "exam_date", date_format: "tentative", label_en: "Tentative exam" },
+  ] } as Item;
+  assert.equal(compactHomeListingItem(admit).important_dates?.length, 2);
+  assert.equal(compactHomeListingItem(admit).important_dates?.[0].start_date, "2026-12-25");
+  assert.equal(compactHomeListingItem(admit).important_dates?.[1].date_format, "tentative");
 });

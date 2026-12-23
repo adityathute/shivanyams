@@ -15,7 +15,7 @@ export type AdvancedStatistics = {
     cohorts?: {day:number; eligible:number; returned:number; percentage:number|null}[];
     definition: string;
   };
-  geography: {available:boolean; located_views:number; unknown_views:number; countries:Views<"country">[]; regions:Views<"region">[]; definition:string};
+  geography: {available:boolean; located_views:number; unknown_views:number; countries:Views<"country">[]; regions:Views<"region">[]; cities?:Views<"city">[]; definition:string};
   operating_systems: Views<"operating_system">[];
   category_activity: {
     categories: {category:string; published:number; views:number; visitors:number; quick_use:number; published_today:number; published_last_7_days:number}[];

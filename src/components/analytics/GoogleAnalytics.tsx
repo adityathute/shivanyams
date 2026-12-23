@@ -9,7 +9,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { publicDataPath, publicAnalyticsLanguage } from "../../lib/public-locale";
-import { analyticsConfigured, useAnalyticsConsent } from "./AnalyticsConsent";
+import { analyticsConfigured, hasActivityConsent, useAnalyticsConsent } from "./AnalyticsConsent";
 
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
 
@@ -93,11 +93,17 @@ export function GoogleAnalytics() {
     }
 
     let cancelled = false;
+    let observer: MutationObserver | undefined;
+    let timer: number | undefined;
     void loadGoogleAnalytics().then(() => {
       if (cancelled) return;
       if (lastTracked.current === pathname) return;
-      lastTracked.current = pathname;
-      window.gtag?.("consent", "update", {
+      const send = (title: string) => {
+        if (cancelled || !hasActivityConsent() || window.location.pathname !== pathname || lastTracked.current === pathname) return;
+        observer?.disconnect();
+        if (timer !== undefined) window.clearTimeout(timer);
+        lastTracked.current = pathname;
+        window.gtag?.("consent", "update", {
         analytics_storage: "granted",
         ad_storage: "denied",
         ad_user_data: "denied",
@@ -107,13 +113,38 @@ export function GoogleAnalytics() {
         send_to: measurementId,
         page_location: `${window.location.origin}${pathname}`,
         page_path: pathname,
-        page_title: "SHIVANYAMS",
+        page_title: title,
         ...(localized ? { content_language: publicAnalyticsLanguage(pathname, document.documentElement.lang || "en", true) } : {}),
       });
+      };
+      // App Router metadata may stream after the pathname changes. Match
+      // canonical metadata to the route before attributing the document title.
+      const tryTitle = () => {
+        const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+        const title = document.title.trim();
+        if (canonical && title) {
+          try {
+            const canonicalPath = new URL(canonical.href).pathname;
+            if (canonicalPath === pathname || canonicalPath === basePath) {
+              send(title.slice(0, 300));
+              return true;
+            }
+          } catch { /* Invalid metadata: use the safe route fallback. */ }
+        }
+        return false;
+      };
+      if (tryTitle()) return;
+      observer = new MutationObserver(() => { tryTitle(); });
+      observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["href"] });
+      timer = window.setTimeout(() => {
+        // Never attribute a previous route's title or send arbitrary query text.
+        const segment = basePath.split("/").filter(Boolean).at(-1) || "Home";
+        send(segment.replace(/[-_]+/g, " ").slice(0, 250) + " | SHIVANYAMS");
+      }, 1500);
     }).catch(() => {
       // An ad blocker or network failure should not affect portal navigation.
     });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; observer?.disconnect(); if (timer !== undefined) window.clearTimeout(timer); };
   }, [pathname, preference]);
 
   return null;

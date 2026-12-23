@@ -152,7 +152,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
   return <>
     <button type="button" className="admin-secondary-button admin-export-manager-trigger" onClick={open}><DownloadIcon size={16}/><span>Export Manager</span></button>
     <dialog ref={dialog} className="admin-analytics-modal admin-export-manager-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();close();}}>
-      <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Prepare one JSON ZIP for the selected posts.</p></div><ModalCloseButton onClick={close}/></header>
+      <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Prepare one JSON ZIP with V8 audit, SEO, AdSense and AI review instructions.</p></div><ModalCloseButton onClick={close}/></header>
       <div className="admin-export-manager-body">
         <div className="admin-export-manager-fields">
           <Select label="Export scope" fullWidth value={scope} disabled={busy} options={staff?[{value:"mine",label:"My posts"},...(canExportOthers?[{value:"accessible",label:"Permitted published posts"}]:[])]:[{value:"all",label:"All website posts"},{value:"mine",label:"My posts"}]} onChange={e=>{reset();setScope(e.target.value);if(staff&&e.target.value==="accessible")setStatus("published");}}/>
@@ -167,7 +167,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
         </div>
         {ready&&<div className="admin-export-manager-ready"><DownloadIcon size={18}/><div><strong>{ready.filename}</strong><small>{total.toLocaleString()} JSON files · {(ready.blob.size/1024/1024).toFixed(2)} MB{sent?" · Download requested":""}</small></div></div>}
         {error&&<p className="admin-error" role="alert">{error}</p>}
-        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Exports latest saved content, including pending revisions where present. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to {staff ? "100" : "1,000"} posts and 40 MiB total per batch; split larger exports before re-importing.</p>
+        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Published selection exports published content; all statuses may include pending revisions. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to {staff ? "100" : "1,000"} posts and 40 MiB total per batch; split larger exports before re-importing.</p>
       </div>
       <footer className="admin-export-manager-footer">
         {busy&&<button type="button" className="admin-secondary-button" onClick={reset}>Cancel</button>}

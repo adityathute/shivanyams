@@ -120,3 +120,13 @@ test("statistics progress distinguishes manual actions from background sync", as
   const external={...background,refreshKey:1};
   assert.equal(foreground(backgroundStarted,external),true,"explicit refresh key");
 });
+
+
+test("calendar day filters preserve the selected cutoff", () => {
+  for (const period of ["today", "yesterday"]) {
+    assert.equal(parsePeriod(period), period);
+    const url = new URL(recordHref("website_views", period, "2026-12-22T18:30:00Z"), "https://example.com");
+    assert.equal(url.searchParams.get("period"), period);
+    assert.equal(url.searchParams.get("as_of"), "2026-12-22T18:30:00Z");
+  }
+});

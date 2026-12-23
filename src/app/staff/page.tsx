@@ -16,7 +16,7 @@ import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } 
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
-import { PostManagementTable } from "../../components/admin/PostManagementTable";
+import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
@@ -221,7 +221,7 @@ function Workspace({ accountId }: { accountId: string }) {
               <footer className="admin-dashboard-filter-footer"><button type="button" className="admin-secondary-button" onClick={() => { reset(); filterDialog.current?.close(); }}>Reset</button><button type="button" className="admin-primary-button" onClick={() => { applyFilters(filterDraft); filterDialog.current?.close(); }}>Apply filters</button></footer>
             </dialog>
             {exportError && <div className="admin-error" role="alert">{exportError}</div>}
-            {tableLoading ? <AdminLoadingSkeleton/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
+            {tableLoading ? <PostTableSkeleton staff pageSize={pageSize} actions={4}/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label={scope === "mine" ? "My posts" : "All permitted posts"} tabIndex={0}>
                 <PostManagementTable rows={tableData.rows.map(row => {
                   const proposal = row.row_kind === "submission";

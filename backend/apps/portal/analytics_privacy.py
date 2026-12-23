@@ -13,8 +13,11 @@ SAFE_LABELS = {
     "browser": ("Facebook in-app", "Instagram in-app", "Google app", "Edge", "Opera",
                 "Samsung Internet", "UC Browser", "Vivaldi", "DuckDuckGo", "Yandex Browser",
                 "Brave", "Firefox", "Android WebView", "Chrome", "Safari", "iOS WebView",
-                "Internet Explorer", "Other", "Unknown"),
-    "operating_system": ("iOS", "Android", "ChromeOS", "Windows", "macOS", "Linux", "Unknown"),
+                "Internet Explorer", "Amazon Silk", "Huawei Browser", "Mi Browser", "Puffin", "QQ Browser", "Other", "Unknown"),
+    "operating_system": ("iOS", "Android", "ChromeOS", "Windows", "macOS", "Linux",
+                         "Windows Phone", "HarmonyOS", "Fire OS", "Tizen", "webOS",
+                         "BlackBerry", "KaiOS", "Symbian", "PlayStation", "Xbox", "Nintendo",
+                         "FreeBSD", "OpenBSD", "NetBSD", "Solaris", "Unknown"),
     "view_type": ("page", "quick_use"),
 }
 

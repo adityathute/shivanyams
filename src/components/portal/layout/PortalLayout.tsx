@@ -40,6 +40,7 @@ import {
   getRouteAttribution,
   trackOutboundClick,
 } from "../../../lib/authenticated-fetch";
+import { publicRouteLocale } from "../../../lib/public-locale";
 import { browserLanguage, detectVisitorLanguage, getRegistrationLanguage, isPortalLanguage, persistLanguage, readSavedLanguage } from "../../../lib/visitor-language";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
@@ -184,6 +185,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, [client]);
   const { language, setLanguage } = usePortalLanguage();
   const [languageReady, setLanguageReady] = useState(false);
+  const routeLocale = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1" && pathname ? publicRouteLocale(pathname) : null;
   const hasAccount = Boolean(user);
   const accountLanguage = user?.settings?.language;
   const lastTrackedPath = useRef<string | null>(null);
@@ -221,15 +223,15 @@ function PortalShell({ children }: { children: ReactNode }) {
 
   // A saved account preference takes precedence once authentication is loaded.
   useEffect(() => {
-    if (loading || !user?.settings?.language) return;
+    if (routeLocale || loading || !user?.settings?.language) return;
 
     setLanguage(user.settings.language);
-  }, [loading, user?.settings?.language, setLanguage]);
+  }, [routeLocale, loading, user?.settings?.language, setLanguage]);
 
   // Only a browser without a saved language is eligible for automatic selection.
   // Wait for authentication; do not overwrite an account or a manual selection.
   useEffect(() => {
-    if (loading || languageReady) return;
+    if (routeLocale || loading || languageReady) return;
     const controller = new AbortController();
     const initialize = async () => {
       // Defer initialization until after the effect; cleanup cancels stale work.
@@ -255,14 +257,14 @@ function PortalShell({ children }: { children: ReactNode }) {
     };
     void initialize();
     return () => controller.abort();
-  }, [loading, languageReady, hasAccount, accountLanguage, pathname, setLanguage]);
+  }, [routeLocale, loading, languageReady, hasAccount, accountLanguage, pathname, setLanguage]);
 
   // Preserve existing persistence, but do not save the provisional English
   // before a first-visit lookup or a stored preference has been resolved.
   useEffect(() => {
-    if (!languageReady) return;
+    if (routeLocale || !languageReady) return;
     persistLanguage(language);
-  }, [language, languageReady]);
+  }, [language, languageReady, routeLocale]);
 
   // Record each public route visit for website-wide analytics.
   useEffect(() => {

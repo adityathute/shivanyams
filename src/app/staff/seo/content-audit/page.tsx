@@ -46,7 +46,7 @@ function StaffAudit({accountId}:{accountId:string}){
       <section className="admin-post-panel audit-panel"><div className="audit-summary">
         <div className="audit-stat"><small>Permitted posts</small><strong>{report.rows.length}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div key={key} className="audit-stat" data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
-      </div><p className="audit-note">Saved audit: {new Date(report.checked_at).toLocaleString()} · Only an administrator refreshes the full catalogue. Cross-post evidence outside your access is restricted.</p>{report.audit_version<7&&<p className="audit-status">Older report. Ask an administrator to refresh for the expanded checks.</p>}</section>
+      </div><p className="audit-note">Saved audit: {new Date(report.checked_at).toLocaleString()} · Only an administrator refreshes the full catalogue. Cross-post evidence outside your access is restricted.</p>{(report.audit_version??3)<8&&<p className="audit-status">Older report. Ask an administrator to refresh for the V8 checks.</p>}</section>
       <section className="admin-post-panel audit-panel">
         <div className="audit-filters">
           <input aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>

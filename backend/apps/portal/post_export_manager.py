@@ -124,7 +124,7 @@ class AdminPostExportManager(APIView):
                 kind = post.category.slug
                 if kind not in schemas:
                     schemas[kind] = contract(kind)
-                payload = export_post_payload(post, include_pending=not self.staff_mode, schema=schemas[kind], reports=reports)
+                payload = export_post_payload(post, include_pending=not self.staff_mode and plan["filters"]["status"] != "published", schema=schemas[kind], reports=reports)
                 # Use the same transfer contract as legacy ZIP exports, without building any archive.
                 encoded = json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, separators=(",", ":"))
                 bytes_used += len(encoded.encode("utf-8"))
@@ -142,7 +142,7 @@ class AdminPostExportManager(APIView):
                 kind = post.category.slug
                 if kind not in schemas:
                     schemas[kind] = contract(kind)
-                payload = export_post_payload(post, include_pending=not self.staff_mode, schema=schemas[kind], reports=reports)
+                payload = export_post_payload(post, include_pending=not self.staff_mode and plan["filters"]["status"] != "published", schema=schemas[kind], reports=reports)
                 documents.append(payload)
                 archive.writestr(f"{kind}/{post.pk}-{post.slug}.json",
                                  json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))

@@ -65,7 +65,7 @@ import { ExportManagerButton, type ExportManagerHandle } from "../../components/
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
-import { PostManagementTable, PostTableColumns } from "../../components/admin/PostManagementTable";
+import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
 import { PostVersionBadge } from "../../components/admin/PostVersionBadge";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
@@ -350,33 +350,6 @@ function AdminSelectionSkeleton() {
   </div>;
 }
 
-function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
-  return (
-    <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
-              <table className="admin-post-table admin-post-table-stable admin-management-table admin-post-skeleton" aria-hidden="true">
-                <PostTableColumns/>
-                <tbody>
-                  {Array.from({ length: Math.min(pageSize, 15) }, (_, index) => (
-                    <tr key={index}>
-                      <td><div className="admin-post-select-row">
-                        <span className="admin-post-placeholder admin-post-placeholder-check" />
-                        <div>
-                          <span className="admin-post-placeholder admin-post-placeholder-title" />
-                          <span className="admin-post-placeholder admin-post-placeholder-slug" />
-                        </div>
-                      </div></td>
-                      {Array.from({ length: 5 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
-                      {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
-                      <td><div className="admin-row-actions">{Array.from({ length: 5 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
-                      {Array.from({length:2},(_,column)=><td key={"score-"+column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-  );
-}
-
 function AdminInitialSkeleton() {
   return <main className="admin-page" aria-busy="true" aria-label="Checking access">
     <div className="admin-shell admin-post-skeleton">
@@ -388,7 +361,7 @@ function AdminInitialSkeleton() {
         <div className="admin-panel-heading"><span className="admin-post-placeholder admin-auth-title" /></div>
         <div className="admin-filters">{Array.from({ length: 6 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-filter" />)}</div>
         <AdminSelectionSkeleton />
-        <AdminPostsSkeleton pageSize={15} />
+        <PostTableSkeleton selectable pageSize={15} />
       </section>
     </div>
   </main>;
@@ -2038,7 +2011,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             </div>
           )}
           {postsLoading ? (
-            <AdminPostsSkeleton pageSize={pageSize} />
+            <PostTableSkeleton selectable pageSize={pageSize} />
           ) : filteredPosts.length === 0 ? (
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (

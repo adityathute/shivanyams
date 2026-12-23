@@ -16,7 +16,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { PORTAL_SNAPSHOT_MAX_AGE_MS, applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
+import { compactHomeListingItem, PORTAL_SNAPSHOT_MAX_AGE_MS, applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -542,7 +542,7 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds,
   };
 }
 
-export async function getPublicPortalData(includeAdmitSchedule = false, scope?: string): Promise<PortalData | null> {
+export async function getPublicPortalData(includeAdmitSchedule = false, scope?: string, home = false): Promise<PortalData | null> {
   const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
   const scoped = portalContentKinds.some(({ kind }) => kind === scope);
@@ -586,10 +586,11 @@ export async function getPublicPortalData(includeAdmitSchedule = false, scope?: 
   if (process.env.PORTAL_SSR_TIMING === "1") {
     console.info(`[portal-ssr] revision=${Math.round(revisionMs)} ms; snapshot=${Math.round(performance.now() - started - revisionMs)} ms; total=${Math.round(performance.now() - started)} ms`);
   }
-  if (!version) return snapshot.data;
+  const data = home ? { ...snapshot.data, items: snapshot.data.items.map(compactHomeListingItem) } : snapshot.data;
+  if (!version) return data;
   return {
-    ...snapshot.data,
-    items: applyViewCounts(snapshot.data.items, version.view_counts),
+    ...data,
+    items: applyViewCounts(data.items, version.view_counts),
     videos: applyViewCounts(snapshot.data.videos, version.view_counts),
     // A compact SSR snapshot is not a complete searchable browser catalogue.
     ...(snapshot.complete && snapshot.data.searchReady !== false ? { snapshotRevision: version.revision } : {}),

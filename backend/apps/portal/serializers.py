@@ -1028,10 +1028,11 @@ DETAIL_SERIALIZERS = {
 class PostListSerializer(serializers.ListSerializer):
     def to_representation(self, data):
         posts = list(data.all() if hasattr(data, "all") else data)
-        self.child.load_outgoing_relations(posts)
-        self.child.load_listing_neighbours(posts)
-        if not self.child.context.get("include_unpublished_relations", False):
-            self.child.load_listing_workflow_metadata(posts)
+        if not self.child.context.get("ssr_public_listing", False):
+            self.child.load_outgoing_relations(posts)
+            self.child.load_listing_neighbours(posts)
+            if not self.child.context.get("include_unpublished_relations", False):
+                self.child.load_listing_workflow_metadata(posts)
         return super().to_representation(posts)
 
 
@@ -1151,6 +1152,10 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
                 "signature_requirements", "resources",
             ):
                 fields.pop(key, None)
+        if self.context.get("ssr_public_listing", False):
+            # SSR already discards these graphs after mapping each row.
+            fields.pop("related_posts", None)
+            fields.pop("workflow_connections", None)
         return fields
 
     def _get_detail(self, obj, related_name, serializer_class):
@@ -1199,7 +1204,19 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
         return serializer.data
 
     def get_job_details(self, obj):
-        data = self._get_detail(obj, "job_details", JobDetailsSerializer)
+        if self.context.get("ssr_public_listing", False):
+            # The initial catalogue discards job_details after extracting
+            # the official link. Keep its link precedence and deadline status.
+            detail = getattr(obj, "job_details", None)
+            data = None if detail is None else {
+                "apply_url": detail.apply_url,
+                "official_notification_url": detail.official_notification_url,
+                "official_website": detail.official_website,
+                "applications_open": detail.applications_open,
+                "total_vacancies": detail.total_vacancies,
+            }
+        else:
+            data = self._get_detail(obj, "job_details", JobDetailsSerializer)
         if (data and data.get("applications_open") and obj.status == Post.Status.PUBLISHED
                 and obj.is_active and application_expired(obj)):
             data["applications_open"] = False

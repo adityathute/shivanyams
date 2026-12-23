@@ -248,7 +248,7 @@ async function fetchPublicPosts(
 
   // Preserve the SSR row limit while avoiding five sequential job-list requests.
   // Older backends ignore page_size; existing pagination remains the fallback.
-  const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/?compact=1&page_size=${Math.min(limit, 50)}`;
+  const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/?compact=1&ssr=1&page_size=${Math.min(limit, 50)}`;
   let origin: string;
   try {
     origin = new URL(firstUrl).origin;

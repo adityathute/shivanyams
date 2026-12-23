@@ -18,7 +18,9 @@ from apps.portal.models import (
     Category,
     ContactMessage,
     JobDetails,
+    JobPost,
     Post,
+    PostRelation,
     PostVersion,
     SearchHistory,
     VideoDetails,
@@ -259,6 +261,54 @@ class PublicLaunchAPITests(APITestCase):
         self.assertEqual(detail.status_code, 200)
         self.assertIn("body_en", detail.data)
         self.assertIn("faqs", detail.data)
+
+    def test_ssr_projection_preserves_listing_metadata_and_avoids_unused_graphs(self):
+        job = Post.objects.get(slug="jobs-public")
+        details = job.job_details
+        details.apply_url = "https://example.com/apply"
+        details.official_notification_url = "https://example.com/notice"
+        details.official_website = "https://example.com/"
+        details.save()
+        JobPost.objects.create(job=details, post_number="1", post_name_en="Example")
+        PostRelation.objects.create(
+            source_post=job, target_post=Post.objects.get(slug="videos-public"),
+            relation_type=PostRelation.RelationType.VIDEO,
+        )
+        url = self.list_url("jobs")
+        with CaptureQueriesContext(connection) as full_queries:
+            ordinary = self.client.get(url, {"compact": 1})
+        with CaptureQueriesContext(connection) as ssr_queries:
+            projected = self.client.get(url, {"compact": 1, "ssr": 1})
+        self.assertEqual(ordinary.status_code, 200)
+        self.assertEqual(projected.status_code, 200)
+        self.assertEqual(ordinary.data["count"], projected.data["count"])
+        self.assertLess(len(ssr_queries), len(full_queries))
+        original = dict(ordinary.data["results"][0])
+        self.assertTrue(original["related_posts"])
+        self.assertTrue(original["job_details"]["posts"])
+        job_fields = ("apply_url", "official_notification_url", "official_website",
+                      "applications_open", "total_vacancies")
+        original["job_details"] = {key: original["job_details"][key] for key in job_fields}
+        original.pop("related_posts")
+        original.pop("workflow_connections")
+        self.assertEqual(projected.data["results"][0], original)
+        self.assertIn("no-store", projected["Cache-Control"])
+
+        # The opt-in projection is only for anonymous compact LIST responses.
+        ordinary_list = self.client.get(url, {"ssr": 1})
+        detail = self.client.get(self.detail_url("jobs", "jobs-public"), {"compact": 1, "ssr": 1})
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        authenticated = self.client.get(url, {"compact": 1, "ssr": 1})
+        self.client.force_authenticate(user=None)
+        for response, row in (
+            (ordinary_list, ordinary_list.data["results"][0]),
+            (detail, detail.data),
+            (authenticated, authenticated.data["results"][0]),
+        ):
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("body_en", row)
+            self.assertIn("related_posts", row)
+            self.assertTrue(row["job_details"]["posts"])
 
     def test_compact_public_page_size_is_opt_in_and_bounded(self):
         for i in range(54):

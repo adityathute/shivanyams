@@ -158,7 +158,7 @@ def get_content_category(kind):
 
 
 
-def public_posts_for_kind(kind, *, compact=False):
+def public_posts_for_kind(kind, *, compact=False, ssr_listing=False):
     category = get_content_category(kind)
 
     posts = Post.objects.filter(public_post_filter(), category=category)
@@ -182,6 +182,12 @@ def public_posts_for_kind(kind, *, compact=False):
                 "important_dates",
                 queryset=PostDate.objects.order_by("sort_order", "id"),
             ),
+        )
+    )
+    # Only the SSR projection drops the nested job structure. The browser
+    # catalogue and full post responses continue to receive every field.
+    if not (compact and ssr_listing):
+        queryset = queryset.prefetch_related(
             "job_details__vacancy_breakdowns",
             Prefetch(
                 "job_details__posts",
@@ -194,7 +200,6 @@ def public_posts_for_kind(kind, *, compact=False):
             ),
             "job_details__posts__educations",
         )
-    )
     if compact:
         # Compact PostSerializer omits these bodies and related collections.
         # Keep dates, links, job metadata and the public workflow graph intact.
@@ -621,15 +626,21 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
             and not self.request.user.is_authenticated
         )
 
+    def _is_ssr_public_listing(self):
+        return self._is_compact_public_listing() and self.request.query_params.get("ssr") == "1"
+
     def get_queryset(self):
         return public_posts_for_kind(
-            self.kwargs["kind"], compact=self._is_compact_public_listing(),
+            self.kwargs["kind"],
+            compact=self._is_compact_public_listing(),
+            ssr_listing=self._is_ssr_public_listing(),
         )
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        # Use the same predicate for query loading and response projection.
+        # Use the same predicates for query loading and response projection.
         context["compact_public_listing"] = self._is_compact_public_listing()
+        context["ssr_public_listing"] = self._is_ssr_public_listing()
         return context
 
     def retrieve(self, request, *args, **kwargs):

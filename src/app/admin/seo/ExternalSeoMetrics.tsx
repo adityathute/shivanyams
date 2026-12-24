@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircleIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon } from "shivanya-ui";
+import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 
@@ -63,16 +63,16 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
   });
   const totalPages=Math.max(1,Math.ceil(rows.length/15));
   const currentPage=Math.min(page,totalPages-1);
-  return <article className="admin-post-panel seo-website-panel">
+  return <article className="admin-post-panel seo-website-panel seo-page-rankings">
     <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button" disabled={busy||!state?.configured} onClick={refresh}><RefreshIcon size={15} decorative/>{busy?"Refreshing…":"Refresh rankings"}</button></div>
     {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
     {!report&&<p role="status">{busy?"Collecting page rankings…":"No saved page ranking report yet."}</p>}
     {report&&<>
-      <p>{report.start} – {report.end} vs {report.previous_start} – {report.previous_end} · Pacific time · Retrieved {dateTime(report.retrieved_at)}</p>
-      <div className="admin-top-actions">
-        <input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
-        <select aria-label="Sort page rankings" value={sort} onChange={event=>{setSort(event.target.value as typeof sort);setPage(0);}}><option value="clicks">Most clicks</option><option value="impressions">Most impressions</option><option value="position">Best average position</option></select>
+      <p className="seo-ranking-period">{report.start} – {report.end} vs {report.previous_start} – {report.previous_end} · Pacific time · Retrieved {dateTime(report.retrieved_at)}</p>
+      <div className="seo-ranking-filters">
+        <div className="seo-ranking-search"><input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></div>
+        <div className="seo-ranking-sort"><Select size="sm" fullWidth aria-label="Sort page rankings" value={sort} options={[{value:"clicks",label:"Most clicks"},{value:"impressions",label:"Most impressions"},{value:"position",label:"Best average position"}]} onChange={event=>{setSort(event.target.value as typeof sort);setPage(0);}}/></div>
       </div>
       <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table"><thead><tr><th scope="col">Page URL</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg. position</th><th scope="col">Position change</th></tr></thead><tbody>
       {rows.slice(currentPage*15,currentPage*15+15).map(row=>{
@@ -81,7 +81,7 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
       })}
       {!rows.length&&<tr><td colSpan={6}>No returned page rows match this filter.</td></tr>}
       </tbody></table></div>
-      <div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><small>{rows.length} URLs · {currentPage+1}/{totalPages}</small><button type="button" className="admin-secondary-button" disabled={currentPage+1>=totalPages} onClick={()=>setPage(currentPage+1)}>Next</button></div>
+      <nav className="seo-ranking-pagination" aria-label="Google page ranking pagination"><button type="button" className="admin-secondary-button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}><ArrowLeftIcon size={14} decorative/><span>Previous</span></button><small className="seo-ranking-page-count" aria-live="polite">{rows.length} URLs · {currentPage+1}/{totalPages}</small><button type="button" className="admin-secondary-button" disabled={currentPage+1>=totalPages} onClick={()=>setPage(currentPage+1)}><span>Next</span><ArrowRightIcon size={14} decorative/></button></nav>
       <p className="seo-metric-limitations">A dash means no returned measurement, not rank zero. Average position is not a live rank. Google may omit rows; at most {report.row_limit??1000} per period are requested.{report.limit_reached?" Row limit reached; report is incomplete.":""} Lower position is better. Page totals may differ from property totals.</p>
     </>}
   </article>;

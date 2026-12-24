@@ -52,7 +52,7 @@ def card_details(scope, card, offset, limit):
                 if row["visitor_id"] and ((row["visitor_id"] in previous) == (card == "returning"))]
         fields = ("visitor_id", "full_name", "visitor_type", "total_views", "first_seen", "last_seen")
         return lower, upper, len(rows), [{k: row[k] for k in fields} for row in rows[offset:offset + limit]], len(rows), "First recorded website identity; first/last timestamps in this table are within the selected window."
-    elif card.startswith("excluded_") or card.startswith("yesterday_"):
+    elif card.startswith(("excluded_", "yesterday_")):
         kind = card.split("_", 1)[1]
         if card.startswith("yesterday_"):
             if kind not in ("bots", "admin", "unknown"):
@@ -85,7 +85,7 @@ def card_details(scope, card, offset, limit):
 
 
 class AdminStatisticsCardDetails(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
         params = request.query_params

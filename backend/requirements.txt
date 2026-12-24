@@ -17,4 +17,4 @@ django-filter>=24.3,<26
 
 maxminddb>=2.6,<4
 google-auth[requests]>=2.40,<3
-Pillow>=12,<13
+Pillow==13.0.0

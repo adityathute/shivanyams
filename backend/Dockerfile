@@ -18,6 +18,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libtiff6 libjpeg62-turbo zlib1g libfreetype6 liblcms2-2 libwebp7 libwebpdemux2 libwebpmux3 libopenjp2-7 libimagequant0 libxcb1 libavif16 libraqm0 && rm -rf /var/lib/apt/lists/*
 
 COPY vendor/pillow/ /tmp/pillow-security/
+RUN echo "ba721934293725d4637f3e1419d61ff1cde797e4c9168ae213e9b9f29e5c2d12  /tmp/pillow-security/CVE-2026-137940.patch" | sha256sum -c -
 RUN echo "84f5dcbc4528e24743e240e41289b94585f2e73d23006a9acdc26f87d17ff744  /tmp/pillow-security/pillow-13.0.0+shivanya.1-cp312-cp312-linux_x86_64.whl" | sha256sum -c -
 
 COPY requirements.txt requirements-container.txt ./

@@ -15,9 +15,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update && apt-get install -y --no-install-recommends libtiff6 libjpeg62-turbo zlib1g libfreetype6 liblcms2-2 libwebp7 libwebpdemux2 libwebpmux3 libopenjp2-7 libimagequant0 libxcb1 libavif16 libraqm0 && rm -rf /var/lib/apt/lists/*
+
+COPY vendor/pillow/ /tmp/pillow-security/
+RUN echo "84f5dcbc4528e24743e240e41289b94585f2e73d23006a9acdc26f87d17ff744  /tmp/pillow-security/pillow-13.0.0+shivanya.1-cp312-cp312-linux_x86_64.whl" | sha256sum -c -
+
 COPY requirements.txt requirements-container.txt ./
 RUN python -m pip install --no-cache-dir --upgrade "pip>=26.2,<27" \
-    && python -m pip install --no-cache-dir -r requirements-container.txt \
+    && python -m pip install --no-cache-dir -r requirements-container.txt /tmp/pillow-security/pillow-13.0.0+shivanya.1-cp312-cp312-linux_x86_64.whl && python /tmp/pillow-security/verify-pillow.py \
     && python -m pip check \
     && python -m pip uninstall --yes pip \
     && python -c "import importlib.util; assert importlib.util.find_spec('pip') is None" \

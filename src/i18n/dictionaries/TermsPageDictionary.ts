@@ -71,9 +71,9 @@ const termsPageDictionary = {
     hi: "आप व्यक्तिगत उपयोग के लिए सामग्री देख और पढ़ सकते हैं।",
   },
   contentItem2: {
-    en: "Original SHIVANYAMS content, branding and design may not be reproduced commercially without permission, except as permitted by law. Official documents and third-party material remain subject to their respective rights. Sharing links and lawful quotations is permitted.",
-    mr: "कायद्याने परवानगी दिलेल्या वापराव्यतिरिक्त SHIVANYAMS ची मूळ सामग्री, ब्रँड आणि रचना व्यावसायिक वापरासाठी परवानगीशिवाय पुनरुत्पादित करू नये. अधिकृत कागदपत्रे आणि तृतीय-पक्ष सामग्रीवर संबंधित हक्क लागू राहतात. लिंक शेअर करणे आणि कायदेशीर उद्धरणांना परवानगी आहे.",
-    hi: "कानून द्वारा अनुमत उपयोग के अलावा SHIVANYAMS की मूल सामग्री, ब्रांड और डिज़ाइन का व्यावसायिक पुनरुत्पादन बिना अनुमति न करें। आधिकारिक दस्तावेज़ और तृतीय-पक्ष सामग्री पर संबंधित अधिकार लागू रहते हैं। लिंक साझा करना और वैध उद्धरण देना अनुमत है।",
+    en: "Original SHIVANYAMS content, branding and design may not be reproduced commercially without permission, except as permitted by law. Official documents and third-party material remain subject to their respective rights. Sharing links and lawful quotations is permitted. Editorial images may be published only where the necessary rights or a lawful basis exist, including applicable commercial-use and attribution conditions. A disclaimer or credit alone does not grant permission.",
+    mr: "कायद्याने परवानगी दिलेल्या वापराव्यतिरिक्त SHIVANYAMS ची मूळ सामग्री, ब्रँड आणि रचना व्यावसायिक वापरासाठी परवानगीशिवाय पुनरुत्पादित करू नये. अधिकृत कागदपत्रे आणि तृतीय-पक्ष सामग्रीवर संबंधित हक्क लागू राहतात. लिंक शेअर करणे आणि कायदेशीर उद्धरणांना परवानगी आहे. संपादकीय प्रतिमा प्रकाशित करण्यासाठी आवश्यक हक्क किंवा कायदेशीर आधार असणे आणि लागू व्यावसायिक वापर व श्रेयाच्या अटी पाळणे आवश्यक आहे. केवळ अस्वीकरण किंवा श्रेय दिल्याने परवानगी मिळत नाही.",
+    hi: "कानून द्वारा अनुमत उपयोग के अलावा SHIVANYAMS की मूल सामग्री, ब्रांड और डिज़ाइन का व्यावसायिक पुनरुत्पादन बिना अनुमति न करें। आधिकारिक दस्तावेज़ और तृतीय-पक्ष सामग्री पर संबंधित अधिकार लागू रहते हैं। लिंक साझा करना और वैध उद्धरण देना अनुमत है। संपादकीय चित्रों के प्रकाशन के लिए आवश्यक अधिकार या कानूनी आधार होना और लागू व्यावसायिक उपयोग व श्रेय की शर्तों का पालन करना जरूरी है। केवल अस्वीकरण या श्रेय देने से अनुमति नहीं मिलती।",
   },
   contentItem3: {
     en: "We do not guarantee that all information is complete, accurate, or up to date.",

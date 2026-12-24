@@ -45,14 +45,16 @@ class ArticleImageTests(APITestCase):
         return SimpleUploadedFile("original.png", buffer.getvalue(), content_type="image/png")
 
     def upload(self, image=None, endpoint=None):
-        return self.client.post(endpoint or self.endpoint, {"image": image or self.image()}, format="multipart")
+        return self.client.post(endpoint or self.endpoint, {
+            "image": image or self.image(), "rights_confirmed": "true",
+        }, format="multipart")
 
     def test_upload_is_resized_reencoded_deduplicated_and_publicly_cached(self):
         self.login()
         first = self.upload()
         self.assertEqual(first.status_code, 201, first.data)
-        self.assertLessEqual(first.data["bytes"], 256 * 1024)
-        self.assertLessEqual(max(first.data["width"], first.data["height"]), 1600)
+        self.assertLessEqual(first.data["bytes"], 150 * 1024)
+        self.assertLessEqual(max(first.data["width"], first.data["height"]), 1280)
         name = first.data["filename"]
         self.assertEqual(self.upload().data["filename"], name)
         self.assertEqual([path.name for path in self.root.iterdir()], [name])
@@ -75,6 +77,17 @@ class ArticleImageTests(APITestCase):
         self.assertEqual(self.upload().status_code, 201)
         PortalStaff.objects.filter(auth_user_id="editor").update(is_active=False)
         self.assertEqual(self.upload().status_code, 403)
+
+    def test_upload_requires_explicit_image_rights_confirmation(self):
+        self.login()
+        for confirmation in (None, "false", "yes"):
+            payload = {"image": self.image()}
+            if confirmation is not None:
+                payload["rights_confirmed"] = confirmation
+            response = self.client.post(self.endpoint, payload, format="multipart")
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(list(self.root.iterdir()), [])
+        self.assertEqual(self.upload().status_code, 201)
 
     def test_invalid_images_and_oversized_dimensions_leave_no_files(self):
         self.login()

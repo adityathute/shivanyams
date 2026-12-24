@@ -17,13 +17,16 @@
 .article-upload-preview img { display:block; width:100%; height:auto; aspect-ratio:16/10; object-fit:contain; }
 .article-upload-preview-label { padding:7px 10px; border-top:1px solid #dce5f0; color:#405571; font-size:11px; font-weight:600; }
 .article-upload-controls { display:grid; gap:10px; min-width:0; }
+.post-editor-form .article-upload-rights { display:flex; align-items:flex-start; gap:9px; font-size:12px; line-height:1.5; font-weight:500; }
+.post-editor-form .article-upload-rights input { flex:none; width:16px; height:16px; margin:2px 0 0; accent-color:#235fca; }
+.article-upload-rights span { min-width:0; overflow-wrap:anywhere; }
 .post-editor-form .article-upload-picker {
   display:flex; align-items:center; gap:12px; padding:14px; min-width:0; min-height:68px;
   border:1px dashed #91acd1; border-radius:9px; background:#f5f8ff; color:#203b60; cursor:pointer; position:relative;
 }
 .post-editor-form .article-upload-picker:hover { border-color:#2b6bd3; background:#edf4ff; }
 .post-editor-form .article-upload-picker:focus-within { outline:2px solid #2467cc; outline-offset:3px; }
-.post-editor-form .article-upload-picker[data-disabled="true"] { cursor:wait; opacity:.7; }
+.post-editor-form .article-upload-picker[data-disabled="true"] { cursor:not-allowed; opacity:.7; }
 .article-upload-picker input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; clip-path:inset(50%); }
 .article-upload-symbol { display:grid; place-items:center; flex:none; width:42px; height:42px; color:#235eb4; background:#e4edff; border-radius:10px; }
 .article-upload-picker-copy { display:grid; gap:4px; flex:1; min-width:0; }

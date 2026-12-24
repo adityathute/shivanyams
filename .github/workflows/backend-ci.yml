@@ -79,8 +79,95 @@ jobs:
       - name: Run Django tests
         run: python manage.py test -v 2
 
-      - name: Audit backend dependencies
-        if: always() && !cancelled()
+      - name: Build hardened Portal API for security verification
+        run: docker build --pull --tag portal-ci-security:local .
+
+      - name: Backend dependency security audit
         run: |
+          set -euo pipefail
+          # Inspect the exact built runtime, not the unpatched native test environment.
+          image=$(docker image inspect --format '{{.Id}}' portal-ci-security:local)
+          docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint python "$image" -I -B /tmp/pillow-security/verify-pillow.py
+          docker run --rm -i --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint python "$image" -I -B - > "$RUNNER_TEMP/portal-runtime.txt" <<'PY'
+          import hashlib
+          import importlib.metadata as metadata
+          import importlib.util
+          import os
+          from pathlib import Path, PurePosixPath
+          import zipfile
+
+          assert os.getuid() == 10001
+          assert importlib.util.find_spec("pip") is None
+          root = Path("/tmp/pillow-security")
+          wheel = root / "pillow-13.0.0+shivanya.1-cp312-cp312-linux_x86_64.whl"
+          assert hashlib.sha256(wheel.read_bytes()).hexdigest() == "84f5dcbc4528e24743e240e41289b94585f2e73d23006a9acdc26f87d17ff744"
+          assert hashlib.sha256((root / "CVE-2026-137940.patch").read_bytes()).hexdigest() == "ba721934293725d4637f3e1419d61ff1cde797e4c9168ae213e9b9f29e5c2d12"
+          dist = metadata.distribution("Pillow")
+          assert dist.version == "13.0.0+shivanya.1"
+          site = Path(dist.locate_file("")).resolve()
+          checked = set()
+          with zipfile.ZipFile(wheel) as archive:
+              for member in archive.infolist():
+                  name = PurePosixPath(member.filename)
+                  assert not name.is_absolute() and ".." not in name.parts
+                  if member.is_dir() or name.parts[0] != "PIL":
+                      continue
+                  installed = site.joinpath(*name.parts)
+                  assert installed.is_file() and installed.resolve() == installed
+                  assert hashlib.sha256(installed.read_bytes()).digest() == hashlib.sha256(archive.read(member)).digest()
+                  assert not os.access(installed, os.W_OK)
+                  checked.add(installed)
+          assert checked and any(p.name.startswith("_imagingmath.") and p.suffix == ".so" for p in checked)
+          assert checked == {p for p in (site / "PIL").rglob("*") if p.is_file() and p.suffix != ".pyc"}
+          import PIL
+          from PIL import Image, ImageMath, _imagingmath
+          assert all(Path(m.__file__).resolve() in checked for m in (PIL, Image, ImageMath, _imagingmath))
+          for d in sorted(metadata.distributions(), key=lambda d: d.metadata["Name"].lower()):
+              print(d.metadata["Name"] + "==" + d.version)
+          PY
           python -m pip install pip-audit
-          python -m pip_audit -r requirements.txt
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          lines = (root / "portal-runtime.txt").read_text().splitlines()
+          assert lines and all(re.fullmatch(r"[A-Za-z0-9_.-]+==[A-Za-z0-9_.+!-]+", line) for line in lines)
+          assert sum(line.lower() == "pillow==13.0.0+shivanya.1" for line in lines) == 1
+          names = [re.sub(r"[-_.]+", "-", line.split("==")[0].lower()) for line in lines]
+          assert len(names) == len(set(names))
+          (root / "portal-upstream.txt").write_text("\n".join("pillow==13.0.0" if line.lower() == "pillow==13.0.0+shivanya.1" else line for line in lines) + "\n")
+          PY
+          audit_exit=0
+          python -m pip_audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/portal-upstream.txt" --format json --output "$RUNNER_TEMP/portal-advisories.json" --progress-spinner off || audit_exit=$?
+          python - "$audit_exit" <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          canonical = lambda s: re.sub(r"[-_.]+", "-", s.lower())
+          expected = {canonical(n): v for n, v in (line.split("==") for line in (root / "portal-upstream.txt").read_text().splitlines())}
+          data = json.loads((root / "portal-advisories.json").read_text())
+          seen = set()
+          findings = []
+          for d in data["dependencies"]:
+              name = canonical(d["name"])
+              assert name not in seen and expected[name] == d["version"] and not d.get("skip_reason")
+              seen.add(name)
+              for v in d["vulns"]:
+                  findings.append((name, v))
+          assert seen == set(expected), "Incomplete runtime dependency audit"
+          assert sys.argv[1] == "1" and len(findings) == 1, "Unexpected or changed upstream advisories; review required"
+          name, v = findings[0]
+          assert name == "pillow" and "CVE-2026-137940" in [v["id"], *v.get("aliases", [])] and v["fix_versions"] == [], "Unreviewed or now-fixable vulnerability"
+          print("CI runtime backport verified. Upstream advisory retained. Production image scan and explicit acceptance remain mandatory.")
+          PY
+
+      - name: Retain backend security audit evidence
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-runtime-security
+          path: |
+            ${{ runner.temp }}/portal-runtime.txt
+            ${{ runner.temp }}/portal-upstream.txt
+            ${{ runner.temp }}/portal-advisories.json
+          if-no-files-found: warn

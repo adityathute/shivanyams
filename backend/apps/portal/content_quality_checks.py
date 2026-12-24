@@ -142,10 +142,9 @@ def category_checks(category, data, details, today):
                     issues.append("Review missing fee evidence for job post " + str(item.get("post_number", "")) + ("; confirm whether common fee applies" if common_fee_present(details) else ""))
         elif not any(present(details.get(key)) for key in (
             "application_fee", "application_fee_note_en", "application_fee_note_mr", "application_fee_note_hi",
-        )):
+        )) and not specific_fee_rows:
             # Some existing jobs store common fee rows inside a representative post.
-            if not any(isinstance(item, dict) and fee_rows_present(item.get("fees")) for item in posts):
-                issues.append("Review missing common fee evidence; zero fee requires confirmation")
+            issues.append("Review missing common fee evidence; zero fee requires confirmation")
         if not details.get("official_notification_url") and not action_link_present(data, ("notification", "advertisement", "official notice", "जाहिरात", "अधिसूचना")):
             issues.append("Review official recruitment notification reference")
         if (details.get("applications_open") and details.get("application_mode") in ("online", "both")
@@ -158,9 +157,8 @@ def category_checks(category, data, details, today):
             issues.append("Review application closing date; may be open-ended")
         vacancies = [item.get("vacancies") for item in posts if isinstance(item, dict)]
         total = details.get("total_vacancies")
-        if vacancies and all(type(value) is int for value in vacancies) and type(total) is int:
-            if sum(vacancies) != total:
-                issues.append("Job vacancy total differs from complete post-wise total")
+        if vacancies and all(type(value) is int for value in vacancies) and type(total) is int and sum(vacancies) != total:
+            issues.append("Job vacancy total differs from complete post-wise total")
     if category == "jobs":
         for index, item in enumerate(details.get("posts") or [], 1):
             if not isinstance(item, dict):
@@ -168,9 +166,10 @@ def category_checks(category, data, details, today):
             number = str(item.get("post_number") or index)
             if not localized_present(item, "post_name"):
                 issues.append("Missing recruitment post name for job post " + number)
-            if not item.get("age_criteria_type") and not any(localized_present(item, key) for key in ("age_limit_note", "age_min", "age_max")):
-                if not details.get("age_criteria_type") and not localized_present(details, "age_limit_note"):
-                    issues.append("Review age eligibility for job post " + number + "; confirm if not specified")
+            if (not item.get("age_criteria_type")
+                    and not any(localized_present(item, key) for key in ("age_limit_note", "age_min", "age_max"))
+                    and not details.get("age_criteria_type") and not localized_present(details, "age_limit_note")):
+                issues.append("Review age eligibility for job post " + number + "; confirm if not specified")
         if not posts:
             issues.append("Review recruitment post rows; confirm vacancy and qualification structure")
         if not details.get("advertisement_no"):

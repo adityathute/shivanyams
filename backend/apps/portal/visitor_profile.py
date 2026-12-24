@@ -16,7 +16,7 @@ SECTIONS = ("website", "posts", "usage", *INTERACTIONS)
 
 
 class AdminVisitorProfile(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
         params = request.query_params

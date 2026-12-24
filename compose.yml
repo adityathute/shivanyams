@@ -24,6 +24,11 @@ services:
         aliases: [portal-api]
     volumes:
       - ${SHIV_DATA_ROOT:-/opt/shivanya/data}/portal/static:/app/staticfiles
+      - type: bind
+        source: ${SHIV_DATA_ROOT:-/opt/shivanya/data}/portal/article-images
+        target: /var/lib/shivanyams/article-images
+        bind:
+          create_host_path: false
       - ${SHIV_GEOIP_DIR:-/opt/shivanya/geoip}:/app/geoip:ro
       # Disabled integrations use a tracked, non-secret placeholder by default.
       - type: bind

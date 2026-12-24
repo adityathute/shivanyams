@@ -1,6 +1,7 @@
-from PIL import Image, ImageMath, features
 from io import BytesIO
+
 import PIL
+from PIL import Image, ImageMath
 
 assert PIL.__version__ == "13.0.0+shivanya.1"
 

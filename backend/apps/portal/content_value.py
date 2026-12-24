@@ -65,9 +65,10 @@ def practical_value_notes(category, data, details):
             notes.append("Review practical application steps; check narrative or official instructions")
         if not usable(data.get("required_documents")) and not has_text("required_documents"):
             notes.append("Review application document checklist; confirm which documents are actually required")
-    if category == "schemes" and details.get("scheme_status") == "open" and details.get("application_mode") != "not_required":
-        if not usable(data.get("required_documents")) and not has_text("required_documents"):
-            notes.append("Review practical scheme document checklist; verify applicable requirements")
+    if (category == "schemes" and details.get("scheme_status") == "open"
+            and details.get("application_mode") != "not_required"
+            and not usable(data.get("required_documents")) and not has_text("required_documents")):
+        notes.append("Review practical scheme document checklist; verify applicable requirements")
     if category in ("admit-cards", "results"):
         if not has_text("required_credentials"):
             notes.append("Review credentials needed to access the notice or individual record; may not be required for public lists")

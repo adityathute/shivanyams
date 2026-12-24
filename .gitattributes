@@ -4,3 +4,7 @@
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Keep Linux deployment scripts LF on Windows checkouts. UI/CSS: 0.
 deploy/*.sh text eol=lf
+
+# Preserve exact reviewed security artifacts on every platform.
+/backend/vendor/pillow/CVE-2026-137940.patch -text
+/backend/vendor/pillow/*.whl -text

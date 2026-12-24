@@ -5,21 +5,24 @@ from threading import Lock
 
 from django.db import connection, transaction
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .management.commands.audit_published_content import AuditCapacityError, build_published_audit
-from .permissions import IsPortalAdmin
-from .duplicate_content import AUDIT_VERSION
-from .models import SeoMeasurement, Post, StaffSubmission
 from .content_audit_score import content_audit_score, content_audit_summary
-from .public_content import public_post_filter
+from .duplicate_content import AUDIT_VERSION
+from .management.commands.audit_published_content import (
+    AuditCapacityError,
+    audit_post_document,
+    audit_rows,
+    build_published_audit,
+)
+from .models import Post, SeoMeasurement, StaffSubmission
+from .permissions import IsPortalAdmin
 from .post_table_metadata import DETAILS
-from .staff_dashboard import current_staff
-from .management.commands.audit_published_content import audit_rows, audit_post_document
-from rest_framework.exceptions import PermissionDenied, ValidationError
-from django.shortcuts import get_object_or_404
-from .staff_dashboard import PrivateStaffView
+from .public_content import public_post_filter
+from .staff_dashboard import PrivateStaffView, current_staff
 
 MAX_POSTS = 1500
 MAX_REPORT_BYTES = 12 * 1024 * 1024

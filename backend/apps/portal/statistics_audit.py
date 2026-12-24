@@ -2,11 +2,11 @@
 
 from time import perf_counter
 
-from django.utils import timezone
 from django.db.models import Count
+from django.utils import timezone
+
 from .analytics_privacy import public_routes
 from .models import Post
-
 from .statistics import statistics_payload
 from .statistics_records import metric_records
 from .statistics_scope import METRICS, StatisticsScope, period_bounds

@@ -4,7 +4,10 @@ from datetime import timezone as dt_timezone
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.portal.application_expiry import application_expired, close_expired_applications
+from apps.portal.application_expiry import (
+    application_expired,
+    close_expired_applications,
+)
 from apps.portal.models import Category, JobDetails, Post, PostDate
 
 

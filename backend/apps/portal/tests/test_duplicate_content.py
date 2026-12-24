@@ -1,7 +1,10 @@
 from django.test import SimpleTestCase
 
 from apps.portal.duplicate_content import (
-    MAX_EVIDENCE, duplicate_evidence, narrative_signature, title_signature,
+    MAX_EVIDENCE,
+    duplicate_evidence,
+    narrative_signature,
+    title_signature,
 )
 from apps.portal.management.commands.audit_published_content import audit_rows
 from apps.portal.post_table_metadata import normalize

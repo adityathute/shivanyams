@@ -10,8 +10,8 @@ from .models import AdminIdentity, PortalStaff, PortalStaffAudit, Post, StaffSub
 from .permissions import IsPortalAdmin
 from .staff_access import (
     IMPLEMENTED_STAFF_PERMISSIONS,
-    ROLE_LABELS,
     ROLE_CEILINGS,
+    ROLE_LABELS,
     ROLE_PRESETS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,

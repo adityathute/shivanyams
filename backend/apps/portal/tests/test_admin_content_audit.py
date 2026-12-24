@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, Post, PortalStaff, SeoMeasurement
+from apps.portal.models import Category, PortalStaff, Post, SeoMeasurement
 
 
 class AdminContentAuditTests(TestCase):

@@ -1,7 +1,8 @@
 from django.test import SimpleTestCase
+
 from apps.portal.editorial_quality import draft_artifact, filler_observations
-from apps.portal.post_table_metadata import normalize
 from apps.portal.management.commands.audit_published_content import audit_rows
+from apps.portal.post_table_metadata import normalize
 
 
 class EditorialFillerTests(SimpleTestCase):

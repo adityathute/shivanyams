@@ -10,26 +10,50 @@ from urllib.parse import urlsplit
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.portal.content_quality_checks import (category_checks, duplicate_keys,
-                                               government_domain_hint, link_candidates,
-                                               tag_audit, tag_catalog, tag_report, PLACEHOLDER_TEXT)
-from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, narrative_signature,
-                                           substantial_passage, title_signature)
-
+from apps.portal.asset_quality import (
+    asset_summary,
+    image_candidates,
+    valid_image_reference,
+)
 from apps.portal.content_audit_score import content_audit_score
-from apps.portal.translation_readiness import translation_notes
-from apps.portal.proofreading_quality import proofreading_notes
-from apps.portal.readability_quality import readability_notes
+from apps.portal.content_quality_checks import (
+    PLACEHOLDER_TEXT,
+    category_checks,
+    duplicate_keys,
+    government_domain_hint,
+    link_candidates,
+    tag_audit,
+    tag_catalog,
+    tag_report,
+)
+from apps.portal.content_value import practical_value_notes, value_notes
+from apps.portal.duplicate_content import (
+    AUDIT_VERSION,
+    duplicate_evidence,
+    narrative_signature,
+    substantial_passage,
+    title_signature,
+)
+from apps.portal.editorial_quality import (
+    draft_artifact,
+    editorial_priority,
+    filler_observations,
+)
 from apps.portal.fact_consistency import consistency_notes
 from apps.portal.keyword_quality import keyword_notes
-from apps.portal.content_value import value_notes, practical_value_notes
+from apps.portal.models import Post
+from apps.portal.post_table_metadata import (
+    DETAILS,
+    audit_document,
+    normalize,
+    saved_post_payload,
+)
+from apps.portal.proofreading_quality import proofreading_notes
+from apps.portal.public_content import public_post_filter
+from apps.portal.readability_quality import readability_notes
 from apps.portal.source_quality import source_observations
 from apps.portal.template_quality import template_repeats
-from apps.portal.editorial_quality import draft_artifact, editorial_priority, filler_observations
-from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
-from apps.portal.models import Post
-from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
-from apps.portal.public_content import public_post_filter
+from apps.portal.translation_readiness import translation_notes
 
 LANGUAGES = ("en", "mr", "hi")
 TEXT_FIELDS = ("body", "text", "description", "instructions", "instruction", "application_process",

@@ -6,10 +6,10 @@ from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import WebsiteView
 from .analytics_privacy import public_routes, safe_dimensions
-from .statistics_records import pagination
 from .analytics_window import record_window
+from .models import WebsiteView
+from .statistics_records import pagination
 from .statistics_scope import scoped
 
 UTM = ("utm_source", "utm_medium", "utm_campaign", "utm_content")

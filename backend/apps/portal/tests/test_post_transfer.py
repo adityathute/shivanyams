@@ -237,7 +237,11 @@ class PostTransferTests(APITestCase):
     def test_admin_archive_accepts_1000_posts_and_keeps_staff_limit(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
         from rest_framework.exceptions import ValidationError
-        from apps.portal.post_transfer import read_import_archive, MAX_STAFF_IMPORT_POSTS
+
+        from apps.portal.post_transfer import (
+            MAX_STAFF_IMPORT_POSTS,
+            read_import_archive,
+        )
 
         def archive(count, array=False):
             data = BytesIO()

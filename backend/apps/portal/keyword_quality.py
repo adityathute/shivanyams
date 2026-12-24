@@ -1,6 +1,6 @@
 """Observable keyword repetition, not a search-ranking or spam classifier."""
-from html import unescape
 import re
+from html import unescape
 
 from .post_table_metadata import normalize
 

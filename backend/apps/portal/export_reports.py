@@ -5,13 +5,12 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from .admin_content_audit import saved_report, staff_safe_row
-from .adsense_readiness import post_readiness, website_checks, POLICIES
+from .adsense_readiness import POLICIES, post_readiness, website_checks
+from .ai_content_instructions import QUALITY_INSTRUCTIONS
 from .content_audit_score import content_audit_score
-from .post_table_metadata import audit_document
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import MANUAL_EDITORIAL_CHECKS
-from .ai_content_instructions import QUALITY_INSTRUCTIONS
-
+from .post_table_metadata import audit_document
 
 REPORT_INSTRUCTIONS = """Read reports/combined-adsense-readiness.json and reports/combined-issues.json first; prioritize genuine original value and verify Google Publisher Policies. Never treat a score or absence of flags as approval. Then read combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. For AI-assisted content, remove actual draft artifacts and generic filler; add useful, verified page-specific guidance, never invented experience or facts. Optional SEO advice and title-only similarities are not proof of low value. Keep legitimate separate services and recruitment stages. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import.""" + "\n\n" + QUALITY_INSTRUCTIONS
 

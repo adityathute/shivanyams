@@ -7,8 +7,8 @@ from html import unescape
 
 DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 NUMBER = r"(?<![\d.,/\-])([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]+)?)(?![\d.,/\-])"
-VACANCIES = re.compile(NUMBER + r"\s*(?:vacancies\b|posts\b|पदे(?!\w)|रिक्त\s+पदे(?!\w)|पदों(?!\w)|पद(?!\w)|रिक्तियां(?!\w)|रिक्तियाँ(?!\w))", re.I)
-MONEY = re.compile(r"(?:₹|Rs\.?\s+|INR\s+)" + r"\s*" + NUMBER + r"(?!\s*(?:lakh|crore|thousand|लाख|कोटी|करोड़|हजार|हज़ार))", re.I)
+VACANCIES = re.compile(NUMBER + r"\s*(?:vacancies\b|posts\b|पदे(?!\w)|रिक्त\s+पदे(?!\w)|पदों(?!\w)|पद(?!\w)|रिक्तियां(?!\w)|रिक्तियाँ(?!\w))", re.IGNORECASE)
+MONEY = re.compile(r"(?:₹|Rs\.?\s+|INR\s+)" + r"\s*" + NUMBER + r"(?!\s*(?:lakh|crore|thousand|लाख|कोटी|करोड़|हजार|हज़ार))", re.IGNORECASE)
 PERCENT = re.compile(NUMBER + r"\s*%")
 PATTERNS = (("vacancy/post count", VACANCIES), ("rupee amount", MONEY), ("percentage", PERCENT))
 LANGUAGES = ("en", "mr", "hi")

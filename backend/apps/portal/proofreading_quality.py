@@ -9,7 +9,7 @@ EN_TYPOS = {"aplication": "application", "recieve": "receive",
             "goverment": "government", "recuritment": "recruitment",
             "sucessfully": "successfully"}
 WORD = re.compile(r"[^\W\d_]+(?:[\u0900-\u0903\u093a-\u094f\u0951-\u0957\u0962-\u0963][^\W\d_]*)*", re.UNICODE)
-URL = re.compile(r"https?://\S+|[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}", re.I)
+URL = re.compile(r"https?://\S+|[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}", re.IGNORECASE)
 
 
 def proofreading_hints(value, language):

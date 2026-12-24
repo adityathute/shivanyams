@@ -7,7 +7,10 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from apps.portal.analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
+from apps.portal.analytics_explorer import (
+    AdminAnalyticsExplorer,
+    StaffAnalyticsExplorer,
+)
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import WebsiteView, WebsiteVisitor
 

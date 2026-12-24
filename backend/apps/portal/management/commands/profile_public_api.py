@@ -4,9 +4,9 @@ from collections import Counter
 from time import perf_counter
 
 from django.conf import settings
-from django.test.utils import override_settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
+from django.test.utils import override_settings
 from rest_framework.test import APIRequestFactory
 
 from apps.portal.views import PublicContent, PublicContentRevision

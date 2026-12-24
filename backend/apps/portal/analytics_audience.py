@@ -8,11 +8,11 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .advanced_statistics import GEO_LIMIT
+from .analytics_privacy import public_routes, safe_dimensions
+from .analytics_window import record_window
 from .geography_labels import GEO, location
 from .models import WebsiteView
-from .analytics_privacy import public_routes, safe_dimensions
 from .statistics_records import pagination
-from .analytics_window import record_window
 from .statistics_scope import scoped
 
 FIELDS = {"device": "device", "browser": "browser", "os": "operating_system",

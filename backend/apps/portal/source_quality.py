@@ -1,5 +1,6 @@
 """Saved source-reference observations, not network or credibility verification."""
 from urllib.parse import urlsplit
+
 from .content_quality_checks import government_domain_hint
 
 GOVERNMENT_TOPICS = frozenset(("jobs", "schemes", "exams", "admit-cards", "results"))

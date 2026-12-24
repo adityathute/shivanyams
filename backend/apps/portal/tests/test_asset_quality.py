@@ -3,7 +3,11 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 
 from apps.portal.asset_probe import probe_asset, public_address
-from apps.portal.asset_quality import asset_inventory, asset_summary, valid_image_reference
+from apps.portal.asset_quality import (
+    asset_inventory,
+    asset_summary,
+    valid_image_reference,
+)
 from apps.portal.management.commands.audit_published_content import audit_rows
 from apps.portal.post_table_metadata import audit_document
 

@@ -1,6 +1,7 @@
 from django.test import SimpleTestCase
-from apps.portal.template_quality import template_repeats
+
 from apps.portal.management.commands.audit_published_content import audit_rows
+from apps.portal.template_quality import template_repeats
 
 
 class TemplateQualityTests(SimpleTestCase):

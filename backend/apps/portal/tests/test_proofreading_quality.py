@@ -1,6 +1,7 @@
 from django.test import SimpleTestCase
-from apps.portal.proofreading_quality import proofreading_hints, proofreading_notes
+
 from apps.portal.management.commands.audit_published_content import audit_rows
+from apps.portal.proofreading_quality import proofreading_hints, proofreading_notes
 
 
 class ProofreadingQualityTests(SimpleTestCase):

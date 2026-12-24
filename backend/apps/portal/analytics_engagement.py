@@ -5,9 +5,18 @@ from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import Comment, Post, PostQuestion, PostReaction, PostReport, PostShare, PostView, SavedPost
-from .statistics_records import pagination
 from .analytics_window import record_window
+from .models import (
+    Comment,
+    Post,
+    PostQuestion,
+    PostReaction,
+    PostReport,
+    PostShare,
+    PostView,
+    SavedPost,
+)
+from .statistics_records import pagination
 from .statistics_scope import scoped
 
 METRICS = {

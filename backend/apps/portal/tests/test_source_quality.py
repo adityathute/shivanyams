@@ -1,6 +1,7 @@
 from django.test import SimpleTestCase
-from apps.portal.source_quality import source_observations
+
 from apps.portal.management.commands.audit_published_content import audit_rows
+from apps.portal.source_quality import source_observations
 
 
 class SourceQualityTests(SimpleTestCase):

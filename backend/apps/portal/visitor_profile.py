@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from .models import PortalActivity
 from .permissions import IsPortalAdmin
 from .statistics_records import pagination, record_window
-from .statistics_scope import scoped, StatisticsScope
+from .statistics_scope import StatisticsScope, scoped
 
 IDENTITY = re.compile(r"(?:user:|anon-client:)[0-9a-f]{64}")
 INTERACTIONS = ("likes", "dislikes", "saved", "shares", "comments", "replies", "questions", "reports")

@@ -8,7 +8,12 @@ from django.db.models import Count, Max, Min
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from apps.portal.models import WebsiteView, PostView, ExcludedTrafficEvent, PortalActivity
+from apps.portal.models import (
+    ExcludedTrafficEvent,
+    PortalActivity,
+    PostView,
+    WebsiteView,
+)
 
 
 def diagnostic_queries(now):

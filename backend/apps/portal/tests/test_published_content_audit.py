@@ -9,10 +9,20 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from apps.portal.content_quality_checks import category_checks, fingerprint, similarity_candidates, tag_audit, tag_catalog, tag_report
+from apps.portal.content_quality_checks import (
+    category_checks,
+    fingerprint,
+    similarity_candidates,
+    tag_audit,
+    tag_catalog,
+    tag_report,
+)
+from apps.portal.management.commands.audit_published_content import (
+    audit_rows,
+    csv_cell,
+    valid_link,
+)
 from apps.portal.models import Category, Post
-
-from apps.portal.management.commands.audit_published_content import audit_rows, csv_cell, valid_link
 
 
 class PublishedContentAuditTests(SimpleTestCase):

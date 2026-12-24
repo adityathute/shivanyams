@@ -1,5 +1,6 @@
 from django.test import SimpleTestCase
-from apps.portal.content_value import value_notes, practical_value_notes
+
+from apps.portal.content_value import practical_value_notes, value_notes
 from apps.portal.management.commands.audit_published_content import audit_rows
 
 

@@ -1,6 +1,6 @@
 """Explorer-only rolling and IST calendar reporting windows."""
-from .statistics_records import record_window as rolling_window
 from .staff_statistics import period_bounds as calendar_bounds
+from .statistics_records import record_window as rolling_window
 
 
 def record_window(params):

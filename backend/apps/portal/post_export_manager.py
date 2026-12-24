@@ -112,7 +112,13 @@ class AdminPostExportManager(APIView):
         rows = list(posts.filter(pk__in=ids).select_related("category").order_by("pk"))
         if len(rows) != len(ids):
             raise PermissionDenied("Export access or post availability changed. Start a new export.")
-        from .export_reports import ExportReports, REPORT_INSTRUCTIONS, report_entries, website_checks, POLICIES
+        from .export_reports import (
+            POLICIES,
+            REPORT_INSTRUCTIONS,
+            ExportReports,
+            report_entries,
+            website_checks,
+        )
         reports = ExportReports(staff=self.staff_mode)
         if data["action"] == "documents":
             if size != BROWSER_BATCH_SIZE:

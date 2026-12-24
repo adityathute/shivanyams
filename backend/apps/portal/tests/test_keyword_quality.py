@@ -1,4 +1,5 @@
 from django.test import SimpleTestCase
+
 from apps.portal.keyword_quality import keyword_notes
 from apps.portal.management.commands.audit_published_content import audit_rows
 

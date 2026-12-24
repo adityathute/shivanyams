@@ -1,6 +1,7 @@
 """Preserve the provider's actual timestamp and timezone; never invent a time."""
 import re
 from datetime import datetime
+
 from django.utils import timezone
 
 TIMESTAMP = re.compile(r"^[1-9]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$")

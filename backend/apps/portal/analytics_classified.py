@@ -5,10 +5,10 @@ from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import ExcludedTrafficEvent, PostView, WebsiteView
 from .analytics_privacy import public_routes
-from .statistics_records import pagination
 from .analytics_window import record_window
+from .models import ExcludedTrafficEvent, PostView, WebsiteView
+from .statistics_records import pagination
 from .statistics_scope import scoped
 
 SCOPES = ("website", "post", "custom_admin", "custom_staff", "admin_panel")

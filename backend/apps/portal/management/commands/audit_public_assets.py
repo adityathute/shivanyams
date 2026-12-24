@@ -7,9 +7,12 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.portal.asset_quality import asset_inventory, inventory_summary
 from apps.portal.asset_probe import probe_asset
-from apps.portal.management.commands.audit_published_content import audit_post_document, published_audit_posts
+from apps.portal.asset_quality import asset_inventory, inventory_summary
+from apps.portal.management.commands.audit_published_content import (
+    audit_post_document,
+    published_audit_posts,
+)
 from apps.portal.post_table_metadata import DETAILS
 
 

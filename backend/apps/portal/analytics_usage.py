@@ -6,11 +6,11 @@ from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import OutboundLinkClick, PortalActivity, SearchHistory, WebsiteView
-from .analytics_privacy import public_routes
 from .activity_tracking import TOOL_KEYS
-from .statistics_records import pagination
+from .analytics_privacy import public_routes
 from .analytics_window import record_window
+from .models import OutboundLinkClick, PortalActivity, SearchHistory, WebsiteView
+from .statistics_records import pagination
 from .statistics_scope import scoped
 
 ACTIVITY = {

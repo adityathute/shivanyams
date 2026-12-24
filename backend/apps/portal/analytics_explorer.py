@@ -5,19 +5,19 @@ from rest_framework.response import Response
 
 from .analytics_audience import audience_report
 from .analytics_behaviour import behaviour_report
-from .analytics_engagement import engagement_report
 from .analytics_classified import classified_report
+from .analytics_engagement import engagement_report
 from .analytics_network import network_report
+from .analytics_privacy import public_routes, safe_dimensions
 from .analytics_sources import source_report
 from .analytics_usage import usage_report
+from .analytics_window import record_window
 from .analytics_workspace import workspace_report
 from .models import Post, PostView, WebsiteView
-from .analytics_privacy import public_routes, safe_dimensions
-from .staff_management import PrivateAdminView
 from .staff_access import website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
+from .staff_management import PrivateAdminView
 from .statistics_records import pagination
-from .analytics_window import record_window
 from .statistics_scope import scoped
 from .visitor_analytics import VisitorAnalytics
 

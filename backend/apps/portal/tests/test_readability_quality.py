@@ -1,6 +1,7 @@
 from django.test import SimpleTestCase
-from apps.portal.readability_quality import readability_notes
+
 from apps.portal.management.commands.audit_published_content import audit_rows
+from apps.portal.readability_quality import readability_notes
 
 
 class ReadabilityQualityTests(SimpleTestCase):

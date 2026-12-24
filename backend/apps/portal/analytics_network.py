@@ -6,9 +6,9 @@ from django.db.models import Count
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from .analytics_window import record_window
 from .models import WebsiteView
 from .statistics_records import pagination
-from .analytics_window import record_window
 from .statistics_scope import scoped
 
 FIELDS = {"page": "path", "device": "device", "browser": "browser",

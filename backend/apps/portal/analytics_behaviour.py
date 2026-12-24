@@ -3,11 +3,11 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .advanced_statistics import measured_activity, retention
-from .models import PortalActivity, WebsiteView
 from .analytics_privacy import public_routes
+from .analytics_window import record_window
+from .models import PortalActivity, WebsiteView
 from .statistics import visitor_behaviour, visitor_cohorts
 from .statistics_records import pagination
-from .analytics_window import record_window
 from .visitor_analytics import VisitorAnalytics
 
 GROUPS = ("cohorts", "sessions", "entry", "exit", "retention", "daily", "engagement")

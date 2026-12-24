@@ -2,8 +2,8 @@
 import re
 from html import unescape
 
-BLOCK_END = re.compile(r"</(?:p|div|li|h[1-6]|tr|blockquote|section)\s*>|<br\s*/?\s*>", re.I)
-URL = re.compile(r"https?://\S+", re.I)
+BLOCK_END = re.compile(r"</(?:p|div|li|h[1-6]|tr|blockquote|section)\s*>|<br\s*/?\s*>", re.IGNORECASE)
+URL = re.compile(r"https?://\S+", re.IGNORECASE)
 
 
 def readability_notes(data):

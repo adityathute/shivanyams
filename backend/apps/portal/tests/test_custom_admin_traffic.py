@@ -1,11 +1,11 @@
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import Category, ExcludedTrafficEvent, PortalStaff, WebsiteView
 from apps.portal.statistics import non_public_statistics
-from django.utils import timezone
 from apps.portal.traffic_statistics import traffic_totals
 
 

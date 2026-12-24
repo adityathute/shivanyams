@@ -17,7 +17,6 @@ from apps.portal.models import (
     WebsiteView,
     WebsiteVisitor,
 )
-
 from apps.portal.visitor_analytics import VisitorAnalytics, account_key, browser_key
 
 VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}

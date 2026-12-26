@@ -139,3 +139,48 @@ class PluginApiTests(TestCase):
             self.assertEqual(r.status_code, 200)
             # Videos without a public video URL must remain hidden.
             self.assertEqual(r.json()["count"], 0 if kind == "videos" else 1)
+
+    def test_rate_limit_and_retry_after(self):
+        for _ in range(60):
+            self.assertEqual(self.client.get(self.base + "health/").status_code, 200)
+        response = self.client.get(self.base + "health/")
+        self.assertEqual(response.status_code, 429)
+        self.assertGreater(int(response["Retry-After"]), 0)
+        self.assertEqual(self.client.get(self.base + "health/", REMOTE_ADDR="192.0.2.10").status_code, 200)
+
+    def test_invalid_query_parameters(self):
+        for endpoint, params in (
+            ("search/", {"q": "x"}),
+            ("search/", {"q": "x" * 101}),
+            ("search/", {"q": "ab\x00cd"}),
+            ("latest/", {"page": "abc"}),
+            ("latest/", {"page": 0}),
+            ("latest/", {"page": 10001}),
+            ("latest/", {"page_size": 0}),
+            ("latest/", {"category": "private"}),
+            ("latest/", {"application_status": "invalid"}),
+            ("latest/", {"location": "x" * 101}),
+            ("latest/", {"qualification": "x" * 101}),
+        ):
+            with self.subTest(endpoint=endpoint, params=params):
+                self.assertEqual(self.client.get(self.base + endpoint, params).status_code, 400)
+
+    def test_private_fields_not_in_public_responses(self):
+        p = self.make_post(review_note="private-review-marker")
+        for endpoint in ("latest/?category=guides", "search/?q=Plugin",
+                         f"posts/guides/{p.slug}/"):
+            response = self.client.get(self.base + endpoint)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Cache-Control"], "no-store")
+            for marker in ("private-owner", "private-review-marker", '"owner_auth_id"', '"review_note"'):
+                self.assertNotContains(response, marker)
+
+    def test_write_methods_rejected(self):
+        p = self.make_post()
+        url = self.base + f"posts/guides/{p.slug}/"
+        for method in ("post", "put", "patch", "delete"):
+            with self.subTest(method=method):
+                self.assertEqual(getattr(self.client, method)(url, {}, format="json").status_code, 405)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Post.Status.PUBLISHED)
+        self.assertEqual(p.title_en, "Plugin test guide")

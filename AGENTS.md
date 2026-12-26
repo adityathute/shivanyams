@@ -263,6 +263,13 @@ Both repositories are read-only references.
 
 The following rules are for AI agents. The Master may edit them, and AI agents may improve or update this AI-only section when instructed by the Master or when necessary to bring it into line with the Master rules above. Never change the MASTER ONLY section without the Master's explicit instruction.
 
+### Current work and session continuity
+
+- Before any task, read `AGENTS.md` and the root `CURRENT_WORK.md`. The owner-controlled rules prevail; `CURRENT_WORK.md` is the single active task queue and checkpoint. Historical reports and feature docs are reference evidence, not independent work orders.
+- Verify the actual branch, latest available commit and working-tree status. Resume only the one approved active task; record unrelated issues without starting them.
+- Update `CURRENT_WORK.md` after meaningful changes and before ending a session: exact checkpoint, changed files, verification evidence, blockers and next action. Never mark a task DONE without applicable verification and owner acceptance. Do not advance automatically.
+- If a local tracker is unavailable or newer uncommitted changes may exist, state that limitation rather than assuming the remote tracker is current. Follow Rule 43; no commit or push without explicit `dev push` authorization.
+
 ### Repository and branch scope
 
 - Make code changes only in adityathute/shivanyams on branch shiv-dev, unless the Master explicitly changes this instruction.
@@ -327,9 +334,9 @@ The following rules are for AI agents. The Master may edit them, and AI agents m
 
 ### Git and delivery
 
-- Commit completed changes only to adityathute/shivanyams on shiv-dev when repository write access is available.
+- Rule 43 controls Git delivery: do not commit or push unless the Master explicitly authorizes `dev push`. With that authorization, commit/push only approved changes to adityathute/shivanyams on shiv-dev; other repositories or branches require separate explicit authorization.
 - Use a clear, specific commit message.
-- After committing, provide the exact command the Master needs to pull the changes, normally git pull origin shiv-dev.
+- Only after an explicitly authorized commit and successful push, provide the exact pull command, normally git pull origin shiv-dev. Otherwise report local changes and leave them uncommitted.
 - State which files were changed and summarize the result briefly.
 - Do not start the next task until the Master gives the next instruction.
 

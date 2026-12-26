@@ -278,7 +278,11 @@ class PublicSearchResults(APIView):
                 rows[post.pk] = post
         serializer = PostSerializer(
             [rows[pk] for pk, _ in ids if pk in rows], many=True,
-            context={"request": request, "compact_public_listing": True},
+            context={
+                "request": request,
+                "compact_public_listing": True,
+                "search_public_listing": True,
+            },
         )
         response = Response({
             "count": counts.get(category, 0) if category else sum(counts.values()),

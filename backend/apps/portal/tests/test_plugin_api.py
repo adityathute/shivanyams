@@ -185,6 +185,20 @@ class PluginApiTests(TestCase):
         self.assertEqual(p.status, Post.Status.PUBLISHED)
         self.assertEqual(p.title_en, "Plugin test guide")
 
+    def test_browser_search_omits_workflow_graphs(self):
+        self.make_post(slug="search-workflow", title_en="Kotwal search result")
+        response = self.client.get(
+            "/api/v1/portal/search/results/",
+            {"q": "kotwal", "page_size": 1},
+        )
+        self.assertEqual(response.status_code, 200)
+        result = response.json()["results"][0]
+        self.assertEqual(result["title_en"], "Kotwal search result")
+        self.assertIn("important_links", result)
+        self.assertIn("important_dates", result)
+        self.assertNotIn("related_posts", result)
+        self.assertNotIn("workflow_connections", result)
+
     def test_browser_search_pagination_and_visibility(self):
         self.make_post(slug="public-one", title_en="Kotwal Buldhana")
         self.make_post(slug="public-two", title_en="Buldhana Kotwal", category="jobs")

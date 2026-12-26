@@ -31,8 +31,8 @@ import {
 
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 
-import type { ItemType } from "../data/portal-data";
-import { usePortalData } from "../data/portal-data";
+import type { ItemType, Item, ApiPost } from "../data/portal-data";
+import { usePortalData, mapPost } from "../data/portal-data";
 import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
@@ -62,6 +62,7 @@ type Props = {
   excludedTypes?: readonly ItemType[];
   hideEmptyCategories?: boolean;
   searchAllFields?: boolean;
+  serverSearch?: boolean;
   showJobDeadlines?: boolean;
   showExtendedJobDeadlinesOnly?: boolean;
   showLoadingSkeleton?: boolean;
@@ -114,6 +115,7 @@ export function UpdatesSection({
   excludedTypes,
   hideEmptyCategories = false,
   searchAllFields = false,
+  serverSearch = false,
   showJobDeadlines = false,
   showExtendedJobDeadlinesOnly = false,
   showLoadingSkeleton = false,
@@ -123,6 +125,32 @@ export function UpdatesSection({
   const [categories, setCategories] = useState<Category[]>(STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(homePagination ? 50 : 15);
+
+  const searchKey = JSON.stringify([query, type, page, pageSize]);
+  const [remote, setRemote] = useState<{ key: string; items: Item[]; count: number; counts: Record<string, number>; error: boolean } | null>(null);
+  const currentRemote = remote?.key === searchKey ? remote : null;
+  const remoteLoading = serverSearch && !currentRemote;
+  useEffect(() => {
+    if (!serverSearch) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ q: query, page: String(page), page_size: String(pageSize) });
+    if (type !== "all") params.set("category", getCategorySlugForType(type));
+    void fetch(getPortalApiUrl("search/results/") + "?" + params, {
+      signal: controller.signal, credentials: "omit", cache: "no-store",
+    }).then(async response => {
+      if (!response.ok) throw new Error("Search request failed");
+      const payload = await response.json() as { results: ApiPost[]; count: number; category_counts: Record<string, number> };
+      const items = payload.results.flatMap(post => {
+        const slug = post.category?.slug;
+        const config = slug ? categoryConfig[normalizeCategorySlug(slug)] : undefined;
+        return config && slug && isPortalCategoryEnabled(slug) ? [mapPost(post, config.type, false)] : [];
+      });
+      if (!controller.signal.aborted) setRemote({ key: searchKey, items, count: payload.count, counts: payload.category_counts, error: false });
+    }).catch(() => {
+      if (!controller.signal.aborted) setRemote({ key: searchKey, items: [], count: 0, counts: {}, error: true });
+    });
+    return () => controller.abort();
+  }, [serverSearch, searchKey, query, type, page, pageSize]);
 
   const [sortMode, setSortMode] = useState<UpdateSortMode>("published");
   const [publicationNow, setPublicationNow] = useState(0);
@@ -209,6 +237,7 @@ export function UpdatesSection({
 
   // Count matching posts before the selected category and pagination are applied.
   const matchingItems = useMemo(() => {
+    if (serverSearch) return currentRemote?.items ?? [];
     const term = query.trim().toLocaleLowerCase();
     const matchesAllFields = searchAllFields ? createPostSearchMatcher(query) : null;
 
@@ -228,15 +257,22 @@ export function UpdatesSection({
       return [getItemTitle(item, language), getItemDescription(item, language), getItemCategory(item, language)]
         .some((value) => value.toLocaleLowerCase().includes(term));
     });
-  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination, showSort, sortMode]);
+  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination, showSort, sortMode, serverSearch, currentRemote]);
 
   const filterCounts = useMemo(() => {
     const byType = new Map<ItemType, number>();
+    if (serverSearch) {
+      for (const [slug, count] of Object.entries(currentRemote?.counts ?? {})) {
+        const config = categoryConfig[normalizeCategorySlug(slug)];
+        if (config && isPortalCategoryEnabled(slug)) byType.set(config.type, count);
+      }
+      return { all: [...byType.values()].reduce((a, b) => a + b, 0), byType };
+    }
     for (const item of matchingItems) {
       byType.set(item.type, (byType.get(item.type) ?? 0) + 1);
     }
     return { all: matchingItems.length, byType };
-  }, [matchingItems]);
+  }, [matchingItems, serverSearch, currentRemote]);
 
   const restrictCategories = searchAllFields || homePagination || hideEmptyCategories;
   const visibleCategories = categories.filter((category) => {
@@ -245,7 +281,7 @@ export function UpdatesSection({
     return Boolean(config && !excludedTypes?.includes(config.type) && (!restrictCategories ||
       (isPortalCategoryEnabled(slug) && (filterCounts.byType.get(config.type) ?? 0) > 0)));
   });
-  const activeType = restrictCategories && !data.loading && type !== "all" &&
+  const activeType = !serverSearch && restrictCategories && !data.loading && type !== "all" &&
     !visibleCategories.some(category => categoryConfig[normalizeCategorySlug(category.slug)]?.type === type)
     ? "all" : type;
 
@@ -259,12 +295,13 @@ export function UpdatesSection({
     return limit == null ? sorted : sorted.slice(0, limit);
   }, [matchingItems, activeType, limit, homePagination, showSort, sortMode]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visibleItems = (paginate || homePagination)
+  const total = serverSearch ? currentRemote?.count ?? 0 : filtered.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const visibleItems = serverSearch ? matchingItems : (paginate || homePagination)
     ? paginateLatestUpdates(filtered, page, pageSize)
     : filtered;
-  const firstItem = filtered.length ? (page - 1) * pageSize + 1 : 0;
-  const lastItem = Math.min(page * pageSize, filtered.length);
+  const firstItem = total ? (page - 1) * pageSize + 1 : 0;
+  const lastItem = Math.min(page * pageSize, total);
   // When the selected page is full, let the results list grow naturally and
   // place pagination after the final visible post instead of pinning it.
   const paginationFlowsAfterPosts = paginate && visibleItems.length >= pageSize;
@@ -281,7 +318,7 @@ export function UpdatesSection({
     setPage(1);
   }
 
-  if (page > pageCount) {
+  if (!remoteLoading && page > pageCount) {
     setPage(pageCount);
   }
 
@@ -297,7 +334,7 @@ export function UpdatesSection({
 
         {paginate ? (
           <span className="updates-total-count">
-            {formatCompactCount(filtered.length)} {language === "mr" ? "पोस्ट" : language === "hi" ? "पोस्ट" : "posts"}
+            {formatCompactCount(total)} {language === "mr" ? "पोस्ट" : language === "hi" ? "पोस्ट" : "posts"}
           </span>
         ) : null}
 
@@ -354,7 +391,7 @@ export function UpdatesSection({
       )}
 
       <div className="update-list">
-        {data.loading && (showLoadingSkeleton || filtered.length === 0) ? (
+        {(serverSearch ? remoteLoading : data.loading && (showLoadingSkeleton || filtered.length === 0)) ? (
           <div className="update-skeleton-list" aria-label="Loading updates" aria-busy="true">
             {Array.from({ length: homePagination ? 10 : 5 }, (_, index) => (
               <div className="update-skeleton-row" key={index} aria-hidden="true">
@@ -370,7 +407,9 @@ export function UpdatesSection({
               </div>
             ))}
           </div>
-        ) : filtered.length > 0 ? (
+        ) : currentRemote?.error && serverSearch ? (
+          <p role="alert">{language === "mr" ? "शोध लोड झाला नाही. पुन्हा प्रयत्न करा." : language === "hi" ? "खोज लोड नहीं हुई। फिर प्रयास करें।" : "Search could not load. Please try again."}</p>
+        ) : visibleItems.length > 0 ? (
           visibleItems.map((item) => {
             const itemTitle = getItemTitle(item, language);
             const itemDescription = getItemDescription(item, language);
@@ -454,7 +493,7 @@ export function UpdatesSection({
       {(paginate || (homePagination && filtered.length > pageSize)) && (
         <div className="updates-admin-pagination admin-table-footer">
           <span>
-            Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {formatCompactCount(filtered.length)}
+            Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {formatCompactCount(total)}
           </span>
           <div className="admin-pagination">
             {!homePagination && <label>
@@ -467,7 +506,7 @@ export function UpdatesSection({
             </label>}
             <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
             <span>Page {page} of {pageCount}</span>
-            <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+            <button type="button" disabled={remoteLoading || page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
           </div>
         </div>
       )}

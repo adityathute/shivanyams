@@ -242,8 +242,8 @@ class PublicSearchResults(APIView):
         from rest_framework.exceptions import ValidationError
 
         query = request.query_params.get("q", "").strip()
-        if not query or len(query) > 100 or "\x00" in query:
-            raise ValidationError({"q": "Enter 1–100 characters."})
+        if len(query) > 100 or "\x00" in query:
+            raise ValidationError({"q": "Enter at most 100 characters."})
         terms = query.split()
         if len(terms) > 8:
             raise ValidationError({"q": "Use at most eight search terms."})

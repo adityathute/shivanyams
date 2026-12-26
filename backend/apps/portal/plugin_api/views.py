@@ -75,7 +75,7 @@ class PluginView(APIView):
         if self.action == "detail":
             if kind not in KINDS:
                 raise NotFound()
-            return Response(serialize_post(get_object_or_404(qs, category__slug=kind, slug=slug), lang, detail=True))
+            return Response(serialize_post(get_object_or_404(qs.prefetch_related("job_details__posts__educations", "job_details__posts__fees"), category__slug=kind, slug=slug), lang, detail=True))
         category = params.get("category", "")
         if category:
             if category not in KINDS:

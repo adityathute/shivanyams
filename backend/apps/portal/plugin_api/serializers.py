@@ -43,6 +43,28 @@ def serialize_post(post, lang, detail=False):
             "official_website": safe_url(job.official_website),
             "apply_url": safe_url(job.apply_url),
         }
+    if detail and job:
+        data["job"]["positions"] = [
+            {
+                "name": localized(position, "post_name", lang),
+                "vacancies": position.vacancies,
+                "qualification": localized(position, "educational_qualification", lang),
+                "educations": [localized(e, "qualification", lang) for e in position.educations.all()],
+                "age_min": position.age_min,
+                "age_max": position.age_max,
+                "age_as_on_date": position.age_as_on_date,
+                "eligible_dob_from": position.eligible_dob_from,
+                "eligible_dob_to": position.eligible_dob_to,
+                "age_note": localized(position, "age_limit_note", lang),
+                "fees": [{"category": localized(fee, "category_name", lang),
+                          "amount": fee.fee_amount,
+                          "note": localized(fee, "fee_note", lang)}
+                         for fee in position.fees.all()],
+            }
+            for position in job.posts.all()
+        ]
+        data["job"]["fee_note"] = localized(job, "application_fee_note", lang)
+        data["job"]["application_mode"] = job.application_mode
     if detail:
         data["body"] = localized(post, "body", lang)
         data["dates"] = [{"type": d.date_type, "format": d.date_format,

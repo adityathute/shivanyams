@@ -7,7 +7,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.exceptions import ValidationError, NotFound
 from django.shortcuts import get_object_or_404
 
-from ..models import Category, Post, PostDate, PostLink, ImportantLink
+from ..models import Category, Post, PostDate, PostLink, ImportantLink, PostRequiredDocument, PostPhotoRequirement, PostSignatureRequirement
 from ..public_content import public_post_filter, public_video_filter
 from ..public_search import search_public_posts
 from .serializers import localized, serialize_post, safe_url
@@ -75,7 +75,12 @@ class PluginView(APIView):
         if self.action == "detail":
             if kind not in KINDS:
                 raise NotFound()
-            return Response(serialize_post(get_object_or_404(qs.prefetch_related("job_details__posts__educations", "job_details__posts__fees"), category__slug=kind, slug=slug), lang, detail=True))
+            return Response(serialize_post(get_object_or_404(qs.prefetch_related(
+                "job_details__posts__educations", "job_details__posts__fees",
+                Prefetch("required_documents", queryset=PostRequiredDocument.objects.filter(is_active=True)),
+                Prefetch("photo_requirements", queryset=PostPhotoRequirement.objects.filter(is_active=True)),
+                Prefetch("signature_requirements", queryset=PostSignatureRequirement.objects.filter(is_active=True)),
+            ), category__slug=kind, slug=slug), lang, detail=True))
         category = params.get("category", "")
         if category:
             if category not in KINDS:

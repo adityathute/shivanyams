@@ -39,6 +39,8 @@ def serialize_post(post, lang, detail=False):
             "application_status": status,
             "deadline": deadline,
             "fee": job.application_fee[:1000],
+            "fee_note": localized(job, "application_fee_note", lang)[:1000],
+            "qualification_mode": job.education_mode,
             "official_notification_url": safe_url(job.official_notification_url),
             "official_website": safe_url(job.official_website),
             "apply_url": safe_url(job.apply_url),
@@ -67,8 +69,28 @@ def serialize_post(post, lang, detail=False):
         data["job"]["application_mode"] = job.application_mode
     if detail:
         data["body"] = localized(post, "body", lang)
+        data["required_documents"] = [
+            {"name": localized(d, "name", lang), "description": localized(d, "description", lang),
+             "requirement": d.requirement, "original_required": d.original_required,
+             "photocopy_required": d.photocopy_required, "number_of_copies": d.number_of_copies,
+             "quantity": d.quantity, "instructions": localized(d, "instructions", lang)}
+            for d in post.required_documents.all()
+        ]
+        data["photo_requirements"] = [
+            {"type": p.photo_type, "size": p.photo_size, "quantity": p.photo_quantity,
+             "background": p.photo_background, "specifications": p.other_specifications,
+             "instructions": localized(p, "instructions", lang)}
+            for p in post.photo_requirements.all()
+        ]
+        data["signature_requirements"] = [
+            {"type": p.signature_type, "format": p.signature_format, "size": p.signature_size,
+             "specifications": p.other_specifications, "instructions": localized(p, "instructions", lang)}
+            for p in post.signature_requirements.all()
+        ]
         data["dates"] = [{"type": d.date_type, "format": d.date_format,
                           "label": localized(d, "label", lang), "date": d.date,
                           "start_date": d.start_date, "end_date": d.end_date,
-                          "new_date": d.new_date} for d in post.important_dates.all()]
+                          "new_date": d.new_date, "time": d.time, "new_time": d.new_time,
+                          "old_date": d.old_date, "old_time": d.old_time,
+                          "description": localized(d, "description", lang)} for d in post.important_dates.all()]
     return data

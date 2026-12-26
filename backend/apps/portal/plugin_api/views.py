@@ -82,14 +82,13 @@ class PluginView(APIView):
             ~Q(category__slug="videos") | public_video_filter()
         ).select_related("category", "job_details").prefetch_related(
             Prefetch("important_links", queryset=PostLink.objects.filter(is_active=True)),
-            "important_dates",
         )
         qs = with_application_status(qs)
         if self.action == "detail":
             if kind not in KINDS:
                 raise NotFound()
             return Response(serialize_post(get_object_or_404(qs.prefetch_related(
-                "job_details__posts__educations", "job_details__posts__fees",
+                "important_dates", "job_details__posts__educations", "job_details__posts__fees",
                 Prefetch("required_documents", queryset=PostRequiredDocument.objects.filter(is_active=True)),
                 Prefetch("photo_requirements", queryset=PostPhotoRequirement.objects.filter(is_active=True)),
                 Prefetch("signature_requirements", queryset=PostSignatureRequirement.objects.filter(is_active=True)),

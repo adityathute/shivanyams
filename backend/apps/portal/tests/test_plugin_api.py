@@ -1,7 +1,7 @@
 from datetime import datetime, date, time, timezone as dt_timezone
 from django.core.cache import cache
 from django.utils import timezone
-from apps.portal.models import Category, Post, JobDetails, PostDate
+from apps.portal.models import Category, Post, JobDetails, PostDate, PostLink
 from apps.portal.plugin_api.deadlines import with_application_status
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -111,3 +111,31 @@ class PluginApiTests(TestCase):
         r = self.client.get(self.base + f"posts/jobs/{p.slug}/")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r["X-Plugin-Cache"], "BYPASS")
+
+    def test_child_link_bulk_update_invalidates(self):
+        p = self.make_post()
+        link = PostLink.objects.create(post=p, name_en="Official", url="https://example.org/old")
+        url = self.base + f"posts/guides/{p.slug}/"
+        self.assertEqual(self.client.get(url)["X-Plugin-Cache"], "MISS")
+        self.assertEqual(self.client.get(url)["X-Plugin-Cache"], "HIT")
+        PostLink.objects.filter(pk=link.pk).update(url="https://example.org/new")
+        r = self.client.get(url)
+        self.assertEqual(r["X-Plugin-Cache"], "MISS")
+        self.assertEqual(r.json()["links"][0]["url"], "https://example.org/new")
+
+    def test_search_live_and_language(self):
+        self.make_post()
+        r = self.client.get(self.base + "search/", {"q": "मराठी", "lang": "mr", "category": "guides"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["count"], 1)
+        self.assertEqual(r["X-Plugin-Cache"], "BYPASS")
+
+    def test_all_category_filters(self):
+        kinds = ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools", "videos")
+        for kind in kinds:
+            self.make_post(slug="test-" + kind, category=kind)
+        for kind in kinds:
+            r = self.client.get(self.base + "latest/", {"category": kind})
+            self.assertEqual(r.status_code, 200)
+            # Videos without a public video URL must remain hidden.
+            self.assertEqual(r.json()["count"], 0 if kind == "videos" else 1)

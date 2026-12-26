@@ -32,12 +32,14 @@ def serialize_post(post, lang, detail=False):
     job = getattr(post, "job_details", None)
     if job:
         deadline = post.deadline
-        status = "closed" if not job.applications_open or (deadline and deadline < timezone.localdate()) else "open" if deadline else "unknown"
+        status = post.application_status
         data["job"] = {
             "vacancies": job.total_vacancies,
             "qualification": job.educational_qualification[:2000],
             "application_status": status,
             "deadline": deadline,
+            "deadline_time": post.deadline_time,
+            "application_start": post.application_start,
             "fee": job.application_fee[:1000],
             "fee_note": localized(job, "application_fee_note", lang)[:1000],
             "qualification_mode": job.education_mode,

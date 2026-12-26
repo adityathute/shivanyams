@@ -1,4 +1,4 @@
-from django.db.models import Q, Prefetch, Max, Case, When, F, DateField
+from django.db.models import Q, Prefetch
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -11,6 +11,7 @@ from ..models import Category, Post, PostDate, PostLink, ImportantLink, PostRequ
 from ..public_content import public_post_filter, public_video_filter
 from ..public_search import search_public_posts
 from .serializers import localized, serialize_post, safe_url
+from .deadlines import with_application_status
 
 KINDS = ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools", "videos")
 
@@ -63,15 +64,8 @@ class PluginView(APIView):
         ).select_related("category", "job_details").prefetch_related(
             Prefetch("important_links", queryset=PostLink.objects.filter(is_active=True)),
             "important_dates",
-        ).annotate(deadline=Max(Case(
-            When(important_dates__date_type="application_end", important_dates__date_format="single",
-                 then=F("important_dates__date")),
-            When(important_dates__date_type="application_end", important_dates__date_format="range",
-                 then=F("important_dates__end_date")),
-            When(important_dates__date_type="application_end", important_dates__date_format__in=["revised", "revised_with_time"],
-                 then=F("important_dates__new_date")),
-            output_field=DateField(),
-        )))
+        )
+        qs = with_application_status(qs)
         if self.action == "detail":
             if kind not in KINDS:
                 raise NotFound()
@@ -105,15 +99,12 @@ class PluginView(APIView):
                 Q(job_details__posts__educational_qualification_hi__icontains=qualification)
             ).distinct()
         status = params.get("application_status", "")
-        if status not in ("", "open", "closed", "unknown"):
-            raise ValidationError({"application_status": "Use open, closed or unknown."})
-        today = timezone.localdate()
-        if self.action == "open" or status == "open":
-            qs = qs.filter(category__slug="jobs", job_details__applications_open=True, deadline__gte=today)
-        elif status == "closed":
-            qs = qs.filter(category__slug="jobs").filter(Q(job_details__applications_open=False) | Q(deadline__lt=today))
-        elif status == "unknown":
-            qs = qs.filter(category__slug="jobs", job_details__applications_open=True, deadline__isnull=True)
+        if status not in ("", "open", "closed", "unknown", "upcoming"):
+            raise ValidationError({"application_status": "Use open, closed, unknown or upcoming."})
+        if self.action == "open":
+            status = "open"
+        if status:
+            qs = qs.filter(category__slug="jobs", application_status=status)
         qs = qs.order_by("-published_at", "-id")
         return Response({"count": qs.count(), "page": page, "page_size": size, "results": [
             serialize_post(p, lang) for p in qs[offset:offset + size]

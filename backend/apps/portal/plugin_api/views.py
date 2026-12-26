@@ -12,6 +12,7 @@ from ..public_content import public_post_filter, public_video_filter
 from ..public_search import search_public_posts
 from .serializers import localized, serialize_post, safe_url
 from .deadlines import with_application_status
+from .response_cache import TTL, response_key, cache_backend
 
 KINDS = ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools", "videos")
 
@@ -33,6 +34,24 @@ class PluginView(APIView):
         return response
 
     def get(self, request, kind=None, slug=None):
+        key = response_key(self.action, request.query_params, kind, slug)
+        if key is None:
+            response = self.get_uncached(request, kind, slug)
+            response['X-Plugin-Cache'] = 'BYPASS'
+            return response
+        backend = cache_backend()
+        cached = backend.get(key)
+        if cached is not None:
+            response = Response(cached)
+            response['X-Plugin-Cache'] = 'HIT'
+            return response
+        response = self.get_uncached(request, kind, slug)
+        if response.status_code == 200 and response_key(self.action, request.query_params, kind, slug) == key:
+            backend.set(key, response.data, TTL[self.action])
+        response['X-Plugin-Cache'] = 'MISS'
+        return response
+
+    def get_uncached(self, request, kind=None, slug=None):
         params = request.query_params
         lang = params.get("lang", "en")
         if lang not in ("en", "mr", "hi"):

@@ -1,9 +1,15 @@
+from datetime import datetime, date, time, timezone as dt_timezone
+from django.core.cache import cache
+from django.utils import timezone
+from apps.portal.models import Category, Post, JobDetails, PostDate
+from apps.portal.plugin_api.deadlines import with_application_status
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 
 class PluginApiTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.base = "/api/v1/portal/plugin/v1/"
 
@@ -23,3 +29,85 @@ class PluginApiTests(TestCase):
 
     def test_missing_post(self):
         self.assertEqual(self.client.get(self.base + "posts/jobs/nonexistent/").status_code, 404)
+
+    def make_post(self, slug="plugin-test", category="guides", **kwargs):
+        cat, _ = Category.objects.get_or_create(slug=category, defaults={"name_en": category})
+        defaults = dict(category=cat, slug=slug, title_en="Plugin test guide",
+                        title_mr="मराठी माहिती", owner_auth_id="private-owner",
+                        status=Post.Status.PUBLISHED, is_active=True, published_at=timezone.now())
+        defaults.update(kwargs)
+        return Post.objects.create(**defaults)
+
+    def test_public_detail_allowlist_and_fallback(self):
+        p = self.make_post()
+        for lang, title in (("en", p.title_en), ("mr", p.title_mr), ("hi", p.title_en)):
+            r = self.client.get(self.base + f"posts/guides/{p.slug}/?lang={lang}")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["title"], title)
+            self.assertNotIn("owner_auth_id", r.json())
+            self.assertNotIn("review_note", r.json())
+
+    def test_draft_and_inactive_excluded(self):
+        for slug, fields in (("draft-test", {"status": Post.Status.DRAFT}),
+                             ("inactive-test", {"is_active": False}),
+                             ("unpublished-test", {"published_at": None})):
+            self.make_post(slug=slug, **fields)
+            self.assertEqual(self.client.get(self.base + f"posts/guides/{slug}/").status_code, 404)
+        self.assertEqual(self.client.get(self.base + "latest/?category=guides").json()["count"], 0)
+
+    def test_cache_unpublish_bulk_update(self):
+        p = self.make_post()
+        url = self.base + f"posts/guides/{p.slug}/"
+        self.assertEqual(self.client.get(url)["X-Plugin-Cache"], "MISS")
+        self.assertEqual(self.client.get(url)["X-Plugin-Cache"], "HIT")
+        Post.objects.filter(pk=p.pk).update(status=Post.Status.DRAFT)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_category_cache_invalidation(self):
+        p = self.make_post()
+        url = self.base + "categories/?lang=en"
+        self.assertEqual(self.client.get(url)["X-Plugin-Cache"], "MISS")
+        self.assertEqual(self.client.get(url)["X-Plugin-Cache"], "HIT")
+        Category.objects.filter(pk=p.category_id).update(is_active=False)
+        r = self.client.get(url)
+        self.assertEqual(r["X-Plugin-Cache"], "MISS")
+        self.assertNotIn("guides", [x["slug"] for x in r.json()["results"]])
+
+    def test_pagination(self):
+        for i in range(3):
+            self.make_post(slug=f"guide-{i}")
+        r = self.client.get(self.base + "latest/?category=guides&page_size=2&page=2")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["count"], 3)
+        self.assertEqual(len(r.json()["results"]), 1)
+
+    def test_deadline_time_and_revised_date(self):
+        p = self.make_post(category="jobs")
+        JobDetails.objects.create(post=p, applications_open=True)
+        PostDate.objects.create(post=p, date_type="application_end", date=date(2027, 1, 10), label_en="Old")
+        PostDate.objects.create(post=p, date_type="application_end", date_format="revised_with_time",
+                                old_date=date(2027, 1, 10), new_date=date(2027, 1, 5),
+                                new_time=time(18, 15), label_en="Revised")
+        for hour, minute, expected in ((12, 44, "open"), (12, 46, "closed")):
+            now = datetime(2027, 1, 5, hour, minute, tzinfo=dt_timezone.utc)
+            qs = with_application_status(Post.objects.filter(pk=p.pk), now=now)
+            row = qs.get()
+            self.assertEqual(row.deadline, date(2027, 1, 5))
+            self.assertEqual(row.application_status, expected)
+            self.assertTrue(qs.filter(application_status=expected).exists())
+
+    def test_unknown_and_upcoming(self):
+        p = self.make_post(category="jobs")
+        JobDetails.objects.create(post=p, applications_open=True)
+        now = datetime(2027, 1, 5, tzinfo=dt_timezone.utc)
+        qs = Post.objects.filter(pk=p.pk)
+        self.assertEqual(with_application_status(qs, now).get().application_status, "unknown")
+        PostDate.objects.create(post=p, date_type="application_start", date=date(2027, 1, 6), label_en="Start")
+        self.assertEqual(with_application_status(qs, now).get().application_status, "upcoming")
+
+    def test_job_cache_bypass(self):
+        p = self.make_post(category="jobs")
+        JobDetails.objects.create(post=p, applications_open=True)
+        r = self.client.get(self.base + f"posts/jobs/{p.slug}/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["X-Plugin-Cache"], "BYPASS")

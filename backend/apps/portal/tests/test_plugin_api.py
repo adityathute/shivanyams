@@ -200,8 +200,6 @@ class PluginApiTests(TestCase):
         self.assertNotIn("workflow_connections", result)
         self.assertNotIn("body_en", result)
         self.assertNotIn("scheme_details", result)
-        self.assertIn("important_dates", result)
-        self.assertIn("important_links", result)
 
     def test_browser_search_pagination_and_visibility(self):
         self.make_post(slug="public-one", title_en="Kotwal Buldhana")

@@ -158,6 +158,7 @@ admin_content_detail = AdminContent.as_view(
 )
 
 urlpatterns = [
+    path('plugin/v1/', include('apps.portal.plugin_api.urls')),
     path("", include(router.urls)),
     path("visitor-language/", VisitorLanguage.as_view(), name="visitor-language"),
     # Search suggestions and authenticated search history

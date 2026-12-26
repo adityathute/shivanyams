@@ -1,0 +1,52 @@
+from urllib.parse import urlsplit
+from django.utils import timezone
+
+
+def localized(obj, field, lang):
+    return getattr(obj, f"{field}_{lang}", "") or getattr(obj, f"{field}_en", "") or ""
+
+
+def safe_url(value):
+    try:
+        parsed = urlsplit(value or "")
+        if parsed.scheme in ("http", "https") and parsed.hostname and not parsed.username and not parsed.password:
+            return value
+    except ValueError:
+        pass
+    return ""
+
+
+def serialize_post(post, lang, detail=False):
+    data = {
+        "category": post.category.slug,
+        "slug": post.slug,
+        "title": localized(post, "title", lang),
+        "summary": localized(post, "summary", lang)[:2000],
+        "url": f"https://www.shivanyams.com/{post.category.slug}/{post.slug}",
+        "location": post.location,
+        "state": post.state,
+        "published_at": post.published_at,
+        "links": [{"name": localized(link, "name", lang), "url": safe_url(link.url)}
+                  for link in post.important_links.all() if safe_url(link.url)][:20],
+    }
+    job = getattr(post, "job_details", None)
+    if job:
+        deadline = post.deadline
+        status = "closed" if not job.applications_open or (deadline and deadline < timezone.localdate()) else "open" if deadline else "unknown"
+        data["job"] = {
+            "vacancies": job.total_vacancies,
+            "qualification": job.educational_qualification[:2000],
+            "application_status": status,
+            "deadline": deadline,
+            "fee": job.application_fee[:1000],
+            "official_notification_url": safe_url(job.official_notification_url),
+            "official_website": safe_url(job.official_website),
+            "apply_url": safe_url(job.apply_url),
+        }
+    if detail:
+        data["body"] = localized(post, "body", lang)
+        data["dates"] = [{"type": d.date_type, "format": d.date_format,
+                          "label": localized(d, "label", lang), "date": d.date,
+                          "start_date": d.start_date, "end_date": d.end_date,
+                          "new_date": d.new_date} for d in post.important_dates.all()]
+    return data

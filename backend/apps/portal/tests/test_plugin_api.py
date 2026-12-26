@@ -184,3 +184,19 @@ class PluginApiTests(TestCase):
         p.refresh_from_db()
         self.assertEqual(p.status, Post.Status.PUBLISHED)
         self.assertEqual(p.title_en, "Plugin test guide")
+
+    def test_browser_search_pagination_and_visibility(self):
+        self.make_post(slug="public-one", title_en="Kotwal Buldhana")
+        self.make_post(slug="public-two", title_en="Buldhana Kotwal", category="jobs")
+        self.make_post(slug="private-one", title_en="Kotwal Buldhana", status=Post.Status.DRAFT)
+        url = "/api/v1/portal/search/results/"
+        r = self.client.get(url, {"q": "kotwal buldhana", "page_size": 1})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["count"], 2)
+        self.assertEqual(len(r.json()["results"]), 1)
+        self.assertEqual(r.json()["category_counts"], {"guides": 1, "jobs": 1})
+        r = self.client.get(url, {"q": "kotwal buldhana", "category": "jobs"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["count"], 1)
+        self.assertEqual(r.json()["results"][0]["slug"], "public-two")
+        self.assertEqual(self.client.get(url, {"q": "kotwal", "page_size": 51}).status_code, 400)

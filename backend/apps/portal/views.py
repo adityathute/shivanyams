@@ -233,6 +233,62 @@ def public_posts_for_kind(kind, *, compact=False, ssr_listing=False):
 from .public_search import search_public_posts
 
 
+class PublicSearchResults(APIView):
+    """Bounded public search results for browser clients."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from rest_framework.exceptions import ValidationError
+
+        query = request.query_params.get("q", "").strip()
+        if not query or len(query) > 100 or "\x00" in query:
+            raise ValidationError({"q": "Enter 1–100 characters."})
+        terms = query.split()
+        if len(terms) > 8:
+            raise ValidationError({"q": "Use at most eight search terms."})
+        category = request.query_params.get("category", "")
+        if category and category not in SUPPORTED_CONTENT_KINDS:
+            raise ValidationError({"category": "Unknown category."})
+        try:
+            page = int(request.query_params.get("page", 1))
+            size = int(request.query_params.get("page_size", 15))
+        except (TypeError, ValueError):
+            raise ValidationError("Invalid pagination.")
+        if not 1 <= page <= 10000 or not 1 <= size <= 50:
+            raise ValidationError("Invalid pagination.")
+
+        matches = Post.objects.filter(
+            public_post_filter(), category__is_active=True,
+            category__slug__in=SUPPORTED_CONTENT_KINDS,
+        ).filter(~Q(category__slug="videos") | public_video_filter())
+        for term in terms:
+            matches = search_public_posts(matches, term)
+        counts = dict(matches.order_by().values("category__slug").annotate(
+            total=Count("pk")
+        ).values_list("category__slug", "total"))
+        selected = matches.filter(category__slug=category) if category else matches
+        ids = list(selected.order_by("-published_at", "-id").values_list("pk", "category__slug")[
+            (page - 1) * size:page * size
+        ])
+        rows = {}
+        for kind in {kind for _, kind in ids}:
+            group = [pk for pk, slug in ids if slug == kind]
+            for post in public_posts_for_kind(kind, compact=True).filter(pk__in=group):
+                rows[post.pk] = post
+        serializer = PostSerializer(
+            [rows[pk] for pk, _ in ids if pk in rows], many=True,
+            context={"request": request, "compact_public_listing": True},
+        )
+        response = Response({
+            "count": counts.get(category, 0) if category else sum(counts.values()),
+            "category_counts": counts, "page": page, "page_size": size,
+            "results": serializer.data,
+        })
+        response["Cache-Control"] = "no-store"
+        return response
+
+
 class SearchSuggestions(APIView):
     """Return search suggestions derived directly from published database content."""
 

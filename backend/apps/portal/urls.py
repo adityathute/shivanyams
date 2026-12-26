@@ -132,6 +132,7 @@ from .views import (
     PublicContentRevision,
     SavedPosts,
     SearchHistoryView,
+    PublicSearchResults,
     SearchSuggestions,
     TrackOutboundLink,
     TrackPostView,
@@ -162,6 +163,7 @@ urlpatterns = [
     path("", include(router.urls)),
     path("visitor-language/", VisitorLanguage.as_view(), name="visitor-language"),
     # Search suggestions and authenticated search history
+    path("search/results/", PublicSearchResults.as_view(), name="search-results"),
     path("search/suggestions/", SearchSuggestions.as_view(), name="search-suggestions"),
     path("search/history/", SearchHistoryView.as_view(), name="search-history"),
     # Categories

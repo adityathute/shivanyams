@@ -1,0 +1,24 @@
+{
+  "name": "shivanyams",
+  "version": "1.0.0",
+  "description": "Read-only ShivanyaMS public jobs, schemes, exam, result, guide, and useful-link search.",
+  "author": {
+    "name": "ShivanyaMS"
+  },
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "ShivanyaMS",
+    "shortDescription": "Public updates and searches",
+    "longDescription": "Search public ShivanyaMS jobs, schemes, exams, admit cards, results, guides, videos, categories, and useful links in English, Marathi, or Hindi.",
+    "developerName": "ShivanyaMS",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Search ShivanyaMS for current jobs in Marathi.",
+      "Show the latest exam and result updates in Hindi.",
+      "Find official ShivanyaMS links for a government scheme."
+    ]
+  }
+}

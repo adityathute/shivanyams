@@ -66,3 +66,8 @@ htmlcov/
 
 # Generated MediaPipe runtime assets
 /public/portrait-engine/vendor/
+
+# ShivanyaMS MCP local Python environment
+/plugin-mcp/.venv/
+/plugin-mcp/**/__pycache__/
+/plugin-mcp/**/*.pyc

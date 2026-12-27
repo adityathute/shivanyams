@@ -274,7 +274,9 @@ class PublicSearchResults(APIView):
         rows = {}
         for kind in {kind for _, kind in ids}:
             group = [pk for pk, slug in ids if slug == kind]
-            for post in public_posts_for_kind(kind, compact=True).filter(pk__in=group):
+            for post in public_posts_for_kind(
+                kind, compact=True, ssr_listing=True,
+            ).filter(pk__in=group):
                 rows[post.pk] = post
         serializer = PostSerializer(
             [rows[pk] for pk, _ in ids if pk in rows], many=True,

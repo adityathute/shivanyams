@@ -1194,6 +1194,25 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
             # Avoid serializing related-post trees that are only needed on detail pages.
             fields.pop("related_posts", None)
             fields.pop("workflow_connections", None)
+        if self.context.get("search_public_listing", False):
+            # Search cards need the public identity, summary, dates, tags and
+            # primary links—not editorial/workflow counters or full article data.
+            for key in (
+                "body_en", "body_mr", "body_hi", "faqs",
+                "required_documents", "photo_requirements",
+                "signature_requirements", "resources",
+                "submitted_at", "reviewed_at", "approved_at", "scheduled_at",
+                "meta_title_en", "meta_title_mr", "meta_title_hi",
+                "meta_description_en", "meta_description_mr", "meta_description_hi",
+                "has_unpublished_changes", "latest_version_number",
+                "latest_version_updated_at", "published_version_number",
+                "content_version", "working_version", "likes_count",
+                "dislikes_count", "comments_count", "saves_count", "shares_count",
+                "users_count", "unique_visitors_count", "is_featured", "is_active",
+                "scheme_details", "examination_details", "admit_card_details",
+                "result_details", "article_guide_details", "tool_details",
+            ):
+                fields.pop(key, None)
         return fields
 
     def _get_detail(self, obj, related_name, serializer_class):
@@ -1252,7 +1271,37 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
         return serializer.data
 
     def get_job_details(self, obj):
-        if self.context.get("ssr_public_listing", False):
+        if self.context.get("search_public_listing", False):
+            # Search cards use only the shared recruitment summary. Per-post
+            # vacancy/fee/education trees remain available on full post pages.
+            detail = getattr(obj, "job_details", None)
+            data = None if detail is None else {
+                "department": detail.department,
+                "designation": detail.designation,
+                "advertisement_no": detail.advertisement_no,
+                "total_vacancies": detail.total_vacancies,
+                "post_details": detail.post_details,
+                "educational_qualification": detail.educational_qualification,
+                "age_criteria_type": detail.age_criteria_type,
+                "age_min": detail.age_min,
+                "age_max": detail.age_max,
+                "age_as_on_date": detail.age_as_on_date,
+                "eligible_dob_from": detail.eligible_dob_from,
+                "eligible_dob_to": detail.eligible_dob_to,
+                "age_limit_note_en": detail.age_limit_note_en,
+                "age_limit_note_mr": detail.age_limit_note_mr,
+                "age_limit_note_hi": detail.age_limit_note_hi,
+                "application_fee": detail.application_fee,
+                "application_fee_note_en": detail.application_fee_note_en,
+                "application_fee_note_mr": detail.application_fee_note_mr,
+                "application_fee_note_hi": detail.application_fee_note_hi,
+                "application_mode": detail.application_mode,
+                "apply_url": detail.apply_url,
+                "official_notification_url": detail.official_notification_url,
+                "official_website": detail.official_website,
+                "applications_open": detail.applications_open,
+            }
+        elif self.context.get("ssr_public_listing", False):
             # The initial catalogue discards job_details after extracting
             # the official link. Keep its link precedence and deadline status.
             detail = getattr(obj, "job_details", None)

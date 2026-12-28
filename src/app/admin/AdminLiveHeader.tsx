@@ -88,7 +88,8 @@ export default function AdminLiveHeader({ account }: { account: string }) {
   const [stale, setStale] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [manualSpin, setManualSpin] = useState(false);
+  // Animate once on mount and on manual refresh, not on background polling.
+  const [manualSpin, setManualSpin] = useState(true);
   useEffect(() => {
     if (!manualSpin) return;
     const timer = window.setTimeout(() => setManualSpin(false), 1250);

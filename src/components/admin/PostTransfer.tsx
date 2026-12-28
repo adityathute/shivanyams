@@ -391,7 +391,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           </FileUpload>
           {!inside && !staff && <p className="post-import-help">Use smaller batches on busy servers. Validate before importing.</p>}
         </section>
-        {(files.length>0||progress)&&<ImportProgressPanel progress={progress} busy={busy&&pendingAction!=="kit"} action={progressAction} error={error} completed={completed}/>}
+        {progress&&<ImportProgressPanel progress={progress} busy={busy&&pendingAction!=="kit"} action={progressAction} error={error} completed={completed}/>}
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
         {validated&&<ImportReview rows={validated} completed={completed} staff={staff} reviewOpen={reviewOpen} busy={busy} error={error}/>}
         {reviewOpen && !completed && updates.length > 0 && <ReviewConfirmation checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={setReviewConfirmed} title="I reviewed the changes" description="I confirm updating the selected drafts."/>}

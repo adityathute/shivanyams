@@ -9,6 +9,7 @@ import { CommandCenterSkeleton } from "./CommandCenterSkeleton";
 import { AdminInitialSkeleton } from "./AdminPostsSkeleton";
 import { SeoAccessFallback } from "./seo/SeoAccessFallback";
 import { ContentAuditSkeleton } from "./seo/content-audit/AuditLayout";
+import { ManageStaffSkeleton } from "./staff/ManageStaffSkeleton";
 import { HealthSkeleton } from "./vps-health/HealthSkeleton";
 import { StatisticsRecordPageSkeleton } from "./statistics/StatisticsRecordPageSkeleton";
 import { isRecordKey } from "./statistics/statistics-navigation";
@@ -34,6 +35,7 @@ export default function AdminRouteLoading() {
   if (route === "/admin/achievements") return <AchievementLoadingSkeleton fullPage admin/>;
   if (route === "/admin/seo") return <SeoAccessFallback/>;
   if (route === "/admin/seo/content-audit") return <ContentAuditSkeleton/>;
+  if (/^\/admin\/staff\/[^/]+\/manage$/.test(route)) return <ManageStaffSkeleton/>;
   if (route === "/admin/vps-health") return <HealthSkeleton fullPage/>;
   const metric = route.startsWith("/admin/statistics/records/") ? route.split("/")[4] : "";
   if (isRecordKey(metric)) return <StatisticsRecordPageSkeleton metric={metric}/>;

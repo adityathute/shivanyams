@@ -1,6 +1,6 @@
 "use client";
 
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ArrowLeftIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "./RefreshGlyph";
 import "../../styles/legacy/app/admin/notifications/notifications.css";
@@ -40,7 +40,7 @@ export function HubCollectionSkeletonBody({staff=false}:{staff?:boolean}={}){
 export function HubRowsSkeleton({tab="inbox",staff=false,count=TABLE_PAGE_SIZE}:{tab?:NotificationTab;staff?:boolean;count?:number}={}){
   return <div className={"admin-table-wrap "+(tab==="inbox"?"notification-inbox-scroll":"notification-source-scroll")} role="status" aria-label="Loading notification records" aria-busy="true"><table className={"admin-post-table admin-post-skeleton"+(tab==="inbox"?"":" notification-source-table")} aria-hidden="true"><thead><tr>{columns[tab].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{Array.from({length:count},(_,i)=><tr key={i}>{columns[tab].map((label,j)=><td key={label}>{tab==="inbox"&&j===5&&!staff?<div className="notification-row-actions">{["Review JSON","Mark reviewed","Dismiss"].map(action=><button key={action} type="button" disabled className="admin-secondary-button"><Bone width={action==="Mark reviewed"?"72px":action==="Review JSON"?"64px":"42px"} height="12px"/></button>)}</div>:<Bone width={j===0?"90%":j===3?"52px":"70%"} height="12px"/>}</td>)}</tr>)}</tbody></table></div>;
 }
-export function HubPaginationSkeleton(){return <div className="admin-table-footer notification-pagination admin-post-skeleton" aria-hidden="true"><Bone width="180px"/><div className="admin-pagination"><ManagementPaginationNav disabled/></div></div>;}
+export function HubPaginationSkeleton(){return <div className="admin-table-footer notification-pagination admin-post-skeleton" aria-hidden="true"><Bone width="180px"/><div className="admin-pagination"><ManagementPageSize value={TABLE_PAGE_SIZE} options={[10,15,25,30,50,100]} disabled onChange={()=>{}}/><ManagementPaginationNav disabled/></div></div>;}
 export function ContentHubSkeleton({staff=false}:{staff?:boolean}={}){
  return <main className="admin-page notification-admin" aria-busy="true" aria-label="Loading Content Hub"><div className="admin-shell">
   <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div><div className="admin-top-actions" aria-hidden="true"><span className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16}/><span className="management-back-full">{staff?"Manage Site":"Back to dashboard"}</span><span className="management-back-short">Back</span></span>{staff&&<span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/></span>}</div></header>

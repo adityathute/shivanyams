@@ -29,9 +29,9 @@ export function ManagementPageSize({value,options,onChange,disabled=false}:{valu
 }
 
 /** Paginate already-loaded tables without changing their data fetch or export. */
-export function ManagementLocalTable<T>({rows,children,pinnedRows=0}:{rows:readonly T[];children:(visible:T[])=>ReactNode;pinnedRows?:number}){
+export function ManagementLocalTable<T>({rows,children}:{rows:readonly T[];children:(visible:T[])=>ReactNode;pinnedRows?:number}){
   const [page,setPage]=useState(1);
   const [size,setSize]=useState(15);
   const range=managementPageRange(rows.length,size,page);
-  return <>{children(rows.slice(range.start,range.end))}<div className="admin-table-footer management-local-pagination"><span>{range.first}–{range.end} of {rows.length} results{pinnedRows>0?" · "+pinnedRows+" summary row":""}</span><div className="admin-pagination"><ManagementPageSize value={size} options={[15,30,50,100]} onChange={value=>{setSize(value);setPage(1);}}/><ManagementPaginationNav page={range.page} pages={range.pages} onPage={setPage}/></div></div></>;
+  return <>{children(rows.slice(range.start,range.end))}<div className="admin-table-footer management-local-pagination"><span>{range.first}–{range.end} of {rows.length} results</span><div className="admin-pagination"><ManagementPageSize value={size} options={[15,30,50,100]} onChange={value=>{setSize(value);setPage(1);}}/><ManagementPaginationNav page={range.page} pages={range.pages} onPage={setPage}/></div></div></>;
 }

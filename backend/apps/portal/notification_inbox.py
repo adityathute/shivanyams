@@ -30,6 +30,8 @@ from apps.portal.permissions import IsPortalAdmin
 from apps.portal.staff_dashboard import PrivateStaffView
 from apps.portal.staff_submissions import access
 
+from .staff_management import management_page_size
+
 PAGE_SIZE = 15
 
 
@@ -87,6 +89,7 @@ class AdminContentNotifications(APIView):
         return source_status()
 
     def get(self, request):
+        size = management_page_size(request, default=PAGE_SIZE)
         queryset = self.inbox_queryset(request)
         counts = {key: 0 for key in ContentNotification.Status.values}
         for row in queryset.order_by().values("status").annotate(total=Count("pk")):
@@ -117,8 +120,8 @@ class AdminContentNotifications(APIView):
             "document_type", "status", "created_at", "last_seen_at",
             "amendment_signals", "previous_title", "title_changed_at",
             "pdf_sha256", "pdf_checked_at", "pdf_changed_at", "pdf_error",
-        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"source_monitoring": self.monitoring(request), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
+        )[(page - 1) * size:page * size])
+        return Response({"source_monitoring": self.monitoring(request), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": size, "rows": rows})
 
     def post(self, request):
         data = request.data

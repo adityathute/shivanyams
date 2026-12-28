@@ -4,7 +4,7 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ContentHubSkeleton, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, HubFilterIcon, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -20,8 +20,8 @@ import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/notifications/notifications.css";
 
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
-function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, onPage }: {
-  page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void;
+function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, onPage, onSize }: {
+  page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void; onSize: (size:number)=>void;
 }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -30,7 +30,7 @@ function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, onPage }: {
     <div className="admin-table-footer notification-pagination">
       <span>{start}–{end} of {total} results</span>
       <div className="admin-pagination">
-        <ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
+        <ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={onSize}/><ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
       </div>
     </div>
   );
@@ -65,6 +65,9 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
   const [filter, setFilter] = useState("pending");
   const [kind, setKind] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize,setPageSize]=useState(TABLE_PAGE_SIZE);
+  const [sourceSize,setSourceSize]=useState(TABLE_PAGE_SIZE);
+  const [resultSize,setResultSize]=useState(TABLE_PAGE_SIZE);
   const [sourcePage, setSourcePage] = useState(1);
   const [resultPage, setResultPage] = useState(1);
   const [inbox, setInbox] = useState<Inbox | null>(null);
@@ -78,10 +81,10 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
   const active = control?.job_status === "queued" || control?.job_status === "running";
   const sources = inbox?.source_monitoring.sources ?? [];
   const reports = control?.reports ?? [];
-  const currentSourcePage = Math.min(sourcePage, Math.max(1, Math.ceil(sources.length / TABLE_PAGE_SIZE)));
-  const currentResultPage = Math.min(resultPage, Math.max(1, Math.ceil(reports.length / TABLE_PAGE_SIZE)));
-  const sourceRows = sources.slice((currentSourcePage - 1) * TABLE_PAGE_SIZE, currentSourcePage * TABLE_PAGE_SIZE);
-  const resultRows = reports.slice((currentResultPage - 1) * TABLE_PAGE_SIZE, currentResultPage * TABLE_PAGE_SIZE);
+  const currentSourcePage = Math.min(sourcePage, Math.max(1, Math.ceil(sources.length / sourceSize)));
+  const currentResultPage = Math.min(resultPage, Math.max(1, Math.ceil(reports.length / resultSize)));
+  const sourceRows = sources.slice((currentSourcePage - 1) * sourceSize, currentSourcePage * sourceSize);
+  const resultRows = reports.slice((currentResultPage - 1) * resultSize, currentResultPage * resultSize);
   const endpoint = API_URL + (staff ? "/staff/content-notifications/" : "/admin/content-notifications/");
   const canLoad = staff ? !!user : isAdmin;
 
@@ -93,7 +96,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await adminFetch(endpoint + "?status=" + filter + "&kind=" + kind + "&page=" + page, { cache: "no-store", signal: controller.signal });
+        const response = await adminFetch(endpoint + "?status=" + filter + "&kind=" + kind + "&page=" + page + "&page_size=" + pageSize, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Unable to load notifications.");
         const data: Inbox = await response.json();
         if (!controller.signal.aborted) {
@@ -111,7 +114,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     }
     void load();
     return () => controller.abort();
-  }, [canLoad, endpoint, filter, kind, page, revision]);
+  }, [canLoad, endpoint, filter, kind, page, pageSize, revision]);
 
   useEffect(() => {
     if (!canLoad) return;
@@ -240,15 +243,15 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
               </tr>)}</tbody>
             </table>
           </div>)}
-          {inbox && !inboxPending && <TablePagination page={page} total={inbox.total} pageSize={inbox.page_size} noun="notifications" onPage={next => { setPage(next); setError(""); setInboxPending(true); }} />}
+          {inbox && !inboxPending && <TablePagination page={page} total={inbox.total} pageSize={inbox.page_size} noun="notifications" onSize={size=>{setPageSize(size);setPage(1);setError("");setInboxPending(true);}} onPage={next => { setPage(next); setError(""); setInboxPending(true); }} />}
           </div>
           <div id="notification-panel-sources" role="tabpanel" aria-labelledby="notification-tab-sources" hidden={tab !== "sources"}>
-            {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" onPage={setSourcePage} /></>}
+            {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" pageSize={sourceSize} onSize={size=>{setSourceSize(size);setSourcePage(1);}} onPage={setSourcePage} /></>}
             {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><HubInboxSummarySkeleton/></div></div><HubRowsSkeleton tab="sources"/><HubPaginationSkeleton/></>)}
           </div>
           <div id="notification-panel-results" role="tabpanel" aria-labelledby="notification-tab-results" hidden={tab !== "results"}>
             <div className="admin-panel-heading"><div><h2>Collection results</h2><p>Latest manual collection outcomes by registered source.</p></div></div>
-            {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" onPage={setResultPage} /></>}
+            {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" pageSize={resultSize} onSize={size=>{setResultSize(size);setResultPage(1);}} onPage={setResultPage} /></>}
             {control && control.reports.length === 0 && <div className="admin-empty">{active ? "Collection is in progress. Source results will appear here." : "No collection results yet. Use Fetch All Data to start."}</div>}
             {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <><HubRowsSkeleton tab="results"/><HubPaginationSkeleton/></>)}
           </div>

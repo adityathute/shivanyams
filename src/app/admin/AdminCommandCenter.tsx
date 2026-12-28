@@ -7,7 +7,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { AdminLoadingSkeleton } from "@/components/admin/AdminLoadingSkeleton";
+import { CommandCenterSkeleton, CommandKpiSkeleton } from "./CommandCenterSkeleton";
 import { CommandNumberMotion } from "./CommandNumber";
 import { useAdminNotificationCounts } from "@/components/admin/AdminNotificationCount";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
@@ -64,12 +64,12 @@ export default function AdminCommandCenter() {
   const counts = useAdminNotificationCounts(account);
   const { summary, refreshing, error } = useSummary(account);
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <CommandCenterSkeleton/>;
   if (!isAdmin || !account) return null;
   return <CommandNumberMotion><main className="admin-page"><div className="admin-shell command-center">
     <AdminLiveHeader key={account} account={account}/>
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
-    <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
+    {!summary && !error ? <CommandKpiSkeleton/> : <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>}
     <div className="command-center-main">
       <div className="command-center-primary">
         <CommandTraffic key={`traffic-${account}`} account={account}/>

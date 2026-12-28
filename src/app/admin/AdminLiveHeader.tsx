@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshIcon } from "shivanya-ui";
 import { CommandNumber } from "./CommandNumber";
+import { CommandHeaderSkeleton } from "./CommandCenterSkeleton";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 
@@ -147,6 +148,7 @@ export default function AdminLiveHeader({ account }: { account: string }) {
   const range = mode === "auto" ? autoRange : mode;
   const samples = range === "60s" ? snapshot?.buckets : range === "5m" ? snapshot?.five_minute_buckets : snapshot?.history[range].buckets;
   const cutoff = range === "60s" || range === "5m" ? snapshot?.checked_at : snapshot?.history[range].checked_at;
+  if (!snapshot && !stale) return <CommandHeaderSkeleton/>;
   return <header className="command-center-hero command-live-header">
     <div className="command-live-top"><h1>SHIVANYAMS · COMMAND CENTER</h1><button type="button" aria-label="Refresh live views" title="Refresh live views" onClick={() => { setManualSpin(true); setRevision(value => value + 1); }} disabled={refreshing || manualSpin} data-animating={manualSpin} className="command-live-refresh"><RefreshIcon size={17} style={{ color: "inherit" }}/></button></div>
     <div className="command-live-main">

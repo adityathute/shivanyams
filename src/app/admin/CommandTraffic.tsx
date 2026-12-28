@@ -8,6 +8,7 @@ import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { recordHref, statisticsHref } from "./statistics/statistics-navigation";
 import { CommandNumber } from "./CommandNumber";
 import { CommandTrafficChart } from "./CommandTrafficChart";
+import { CommandTrafficSkeleton } from "./CommandCenterSkeleton";
 import { CHART_MODES, TRAFFIC_PERIODS, METRIC_LABELS, comparisonLabel, growthText, validTrafficReport, type TrafficMetric, type TrafficPeriod, type TrafficReport, type TrafficRow, type ChartMode } from "./command-traffic-types";
 import "./command-traffic.css";
 
@@ -75,6 +76,7 @@ export function CommandTraffic({account}:{account:string}) {
   const row=snapshot?.periods[period];
   const ready=snapshot?.period===period;
   const label=periodOptions.find(p=>p.value===period)?.label??period;
+  if (!snapshot && !error) return <CommandTrafficSkeleton/>;
   return <section className="command-center-card command-center-traffic command-traffic" aria-busy={loading}>
     <div className="command-center-heading command-traffic-heading">
       <div><h2 title="Traffic intelligence">Traffic intelligence</h2><p>Public website activity · IST</p></div>

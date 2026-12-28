@@ -59,13 +59,14 @@ function SeoDashboard({accountId}:{accountId:string}) {
           <div><small>Audit origin</small><strong>{report.origin}</strong></div>
           <div><small>Last checked</small><strong>{new Date(report.checkedAt).toLocaleString()}</strong><small>{saved?"Saved on this browser":"Current session only"}</small></div>
         </div></div>:<div className="seo-audit-note" role="status">{!restored?"Loading last saved audit…":busy?"Collecting website evidence…":"Refresh the website audit to evaluate "+totalChecks+" checks. No score is available yet."}</div>}
+    <div className="seo-combined-checks">
+      <div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div>
+      {report?<SeoAuditChecks rows={report.rows}/>:<div className="seo-website-facts">{groups.map(group=><div key={group.label}><small>{group.label}</small><strong>{group.rules.length} checks</strong></div>)}</div>}
+    </div>
       <p className="seo-audit-note">Samples at most 21 public same-origin pages. This is not a complete crawl, Google ranking score or real-user performance measurement.</p>
     </section>
     <ExternalSeoMetrics />
-    <section className="admin-post-panel seo-website-panel">
-      <div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div>
-      {report?<SeoAuditChecks rows={report.rows}/>:<div className="seo-website-facts">{groups.map(group=><div key={group.label}><small>{group.label}</small><strong>{group.rules.length} checks</strong></div>)}</div>}
-    </section>
+
   </div>;
 }
 

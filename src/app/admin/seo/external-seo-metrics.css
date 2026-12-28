@@ -120,3 +120,17 @@
 .website-seo-workspace .seo-device-card .seo-measurement-heading :is(h3,.seo-heading-action){display:none}
 .website-seo-workspace .seo-device-card .seo-measurement-heading p{margin:0}
 }
+
+/* Website-only combined audit overview and findings. */
+.website-seo-workspace .seo-combined-checks{display:grid;gap:12px;min-width:0;border-top:1px solid var(--shivanya-color-border,#dce4ee);padding-top:12px}
+.website-seo-workspace .seo-combined-checks>.admin-panel-heading{display:block;margin:0;padding:0;border:0}
+.website-seo-workspace .seo-combined-checks>.admin-panel-heading h2{margin:0;font-size:16px}
+.website-seo-workspace .seo-combined-checks>.admin-panel-heading p{margin:4px 0 0;line-height:1.45}
+.website-seo-workspace .seo-combined-checks .seo-audit-count-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.website-seo-workspace .seo-combined-checks .seo-audit-count{min-width:0;padding:8px;gap:4px;min-height:0;background:var(--seo-report-soft,#f5f7fa)}
+.website-seo-workspace .seo-combined-checks .seo-audit-count[aria-pressed=true]{border-color:var(--admin-accent,#075be8)}
+.website-seo-workspace .seo-combined-checks .seo-audit-checks{display:grid;gap:12px}
+.website-seo-workspace .seo-combined-checks .seo-audit-check{background:var(--seo-report-soft,#f5f7fa);padding:10px;gap:8px}
+.website-seo-workspace .seo-combined-checks .seo-audit-check>p{margin:0;padding:8px;background:var(--shivanya-color-surface,#fff);border-radius:6px;overflow-wrap:anywhere}
+.website-seo-workspace .seo-combined-checks .seo-audit-search-box input:is(:focus,:focus-visible){outline:0!important;box-shadow:none!important;border:0!important}
+@media(max-width:700px){.website-seo-workspace .seo-combined-checks{gap:8px;padding-top:8px}.website-seo-workspace .seo-combined-checks .seo-audit-count-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.website-seo-workspace .seo-combined-checks .seo-audit-checks{gap:8px}.website-seo-workspace .seo-combined-checks .seo-audit-filters{display:grid;gap:8px}.website-seo-workspace .seo-combined-checks .seo-audit-search{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}}

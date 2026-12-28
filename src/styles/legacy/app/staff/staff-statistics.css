@@ -136,14 +136,14 @@
 }
 
 /* Reporting period: title and range on the left, period selector on the right. */
-.staff-statistics .staff-stat-period {display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,220px);align-items:center;gap:12px;}
+.staff-statistics .staff-stat-period {display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,220px) 40px;align-items:center;gap:8px;}
 .staff-statistics .staff-stat-period-copy {display:grid;gap:4px;min-width:0;}
 .staff-statistics .staff-stat-period-copy label {font-size:14px;font-weight:600;}
 .staff-statistics .staff-stat-period-copy small {display:block;text-align:left;padding:0;line-height:1.5;overflow-wrap:anywhere;}
 .staff-statistics .staff-stat-period-control {width:100%;min-width:0;}
 .staff-statistics .staff-stat-period-control .shivanya-select {height:40px;min-width:0;width:100%;padding-inline:12px 32px;}
 @media(max-width:620px){
- .staff-statistics .staff-stat-period {grid-template-columns:minmax(0,1fr) minmax(112px,136px);gap:8px;}
+ .staff-statistics .staff-stat-period {grid-template-columns:minmax(0,1fr) minmax(90px,136px) 36px;gap:6px;}
  .staff-statistics .staff-stat-period-copy label {font-size:12px;}
  .staff-statistics .staff-stat-period-copy small {font-size:11px;}
  .staff-statistics .staff-stat-period-control .shivanya-select {height:36px;font-size:11px;padding-inline:8px 28px;}
@@ -161,4 +161,14 @@
  .staff-statistics .staff-stat-metrics > div { padding:10px; }
  .staff-statistics .staff-stat-metrics span { font-size:11px; }
  .staff-statistics .staff-stat-period > * { min-width:0; }
+}
+
+/* Keep reporting period, selector and refresh in one aligned row. */
+.staff-statistics .staff-stat-period>.workspace-panel-refresh{grid-column:3;grid-row:1;align-self:center;justify-self:end;width:40px;min-width:40px;height:40px;min-height:40px;padding:0}
+.staff-statistics .staff-stat-period-control{grid-column:2;grid-row:1;align-self:center}
+.staff-statistics .staff-stat-period-copy{grid-column:1;grid-row:1}
+@media(max-width:760px){
+ .staff-statistics .staff-stat-period{grid-template-columns:minmax(0,1fr) minmax(90px,136px) 36px;gap:6px;align-items:center}
+ .staff-statistics .staff-stat-period>.workspace-panel-refresh{width:36px;min-width:36px;height:36px;min-height:36px}
+ .staff-statistics .staff-stat-period-control .shivanya-select{height:36px;min-height:36px}
 }

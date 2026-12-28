@@ -113,7 +113,7 @@
 .achievement-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .achievement-overview-actions{display:flex;align-items:center;gap:6px;flex:none}
 .achievement-overview-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;white-space:nowrap}
-.staff-stat-period>.workspace-panel-refresh{align-self:center}
+.staff-stat-period>.workspace-panel-refresh{align-self:center;justify-self:end}
 .vps-health-heading>.workspace-panel-refresh{margin-inline-start:auto}
 @media(max-width:760px){
  .admin-page:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading{position:relative;align-items:stretch;flex-direction:column;text-align:start}

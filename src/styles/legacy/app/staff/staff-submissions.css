@@ -183,3 +183,10 @@
   .staff-my-submissions .admin-topbar p { margin-top: 2px; }
   .staff-my-submissions .staff-submission-notice { margin-bottom: 6px; }
 }
+
+/* Match shared management filter typography, including SDK text inputs. */
+.staff-submissions .submission-filters input:not([type="checkbox"]):not([type="radio"]){font-size:13px;line-height:1.4}
+.staff-submissions .submission-filters input::placeholder{font-size:inherit}
+@media(max-width:760px){
+ .staff-submissions .submission-filters input:not([type="checkbox"]):not([type="radio"]){font-size:13px;line-height:1.4}
+}

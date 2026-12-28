@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Select, EyeIcon, UsersIcon, TrendingUpIcon, LayersIcon } from "shivanya-ui";
+import { Select, EyeIcon, UsersIcon, LayersIcon } from "shivanya-ui";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { recordHref, statisticsHref } from "./statistics/statistics-navigation";
 import { CommandNumber } from "./CommandNumber";
 import { CommandTrafficChart } from "./CommandTrafficChart";
-import { CHART_MODES, TRAFFIC_PERIODS, METRIC_LABELS, comparisonLabel, derivedTrafficGrowth, growthText, validTrafficReport, type TrafficMetric, type TrafficPeriod, type TrafficReport, type TrafficRow, type ChartMode } from "./command-traffic-types";
+import { CHART_MODES, TRAFFIC_PERIODS, METRIC_LABELS, comparisonLabel, growthText, validTrafficReport, type TrafficMetric, type TrafficPeriod, type TrafficReport, type TrafficRow, type ChartMode } from "./command-traffic-types";
 import "./command-traffic.css";
 
 const columns:TrafficMetric[]=["visitors","registered","anonymous","views","registered_views","anonymous_views","post_views","post_visitors"];
@@ -43,8 +43,6 @@ const tiles = [
   {key:"anonymous_views",label:"Anonymous views",icon:EyeIcon},
   {key:"post_views",label:"Post views",icon:LayersIcon},
   {key:"post_visitors",label:"Post visitors",icon:UsersIcon},
-  {key:"ratio",label:"Views / visitor",icon:TrendingUpIcon},
-  {key:"share",label:"Registered visitor share",icon:TrendingUpIcon},
 ] as const;
 
 export function CommandTraffic({account}:{account:string}) {
@@ -83,10 +81,10 @@ export function CommandTraffic({account}:{account:string}) {
       <Select size="sm" aria-label="Traffic reporting period" title={label} value={period} options={periodOptions} onChange={event=>setPeriod(event.target.value as TrafficPeriod)}/>
     </div>
     {error&&<p role="alert" className="command-center-error">Traffic report unavailable. {snapshot?"Showing saved totals. ":""}<button type="button" className="admin-secondary-button" onClick={()=>retry(n=>n+1)}>Retry</button></p>}
-    <div className="command-traffic-tiles" tabIndex={0} role="region" aria-label="Ten traffic statistics, scroll horizontally if needed">{tiles.map(({key,label:metricLabel,icon:Icon})=><div key={key} className="command-traffic-tile">
+    <div className="command-traffic-tiles" tabIndex={0} role="region" aria-label="Eight traffic statistics, scroll horizontally if needed">{tiles.map(({key,label:metricLabel,icon:Icon})=><div key={key} className="command-traffic-tile">
       <div className="command-traffic-tile-top"><small title={metricLabel}>{metricLabel}</small><Icon size={16}/></div>
-      <strong>{key==="ratio"?<CommandNumber value={row?.views_per_visitor} decimals={2}/>:key==="share"?<CommandNumber value={row&&row.visitors?row.registered/row.visitors*100:null} decimals={1} suffix="%"/>:<MetricLink metric={key} period={period} row={row}/>}</strong>
-      <div className="command-traffic-tile-growth"><Growth value={key==="ratio"||key==="share"?derivedTrafficGrowth(row,key):row?.growth[key]} period={period}/><small title={comparisonLabel(period)}>{period==="all"?"No comparison":"vs previous"}</small></div>
+      <strong><MetricLink metric={key} period={period} row={row}/></strong>
+      <div className="command-traffic-tile-growth"><Growth value={row?.growth[key]} period={period}/><small title={comparisonLabel(period)}>{period==="all"?"No comparison":"vs previous"}</small></div>
     </div>)}</div>
     <div className="command-traffic-chart-panel">
       <div className="command-center-heading command-traffic-heading"><div><h2 title="Traffic breakdown">Traffic breakdown</h2><p>{ready?(snapshot.chart.context?"Last 7 calendar dates · selected day highlighted":snapshot.chart.unit==="day"?"Daily intervals":snapshot.chart.unit==="week"?"Weekly intervals":snapshot.chart.unit==="month"?"Monthly intervals":"Yearly intervals"):"Selected reporting period"} · IST</p></div>

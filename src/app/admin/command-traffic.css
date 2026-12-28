@@ -13,9 +13,9 @@
 .command-traffic .command-traffic-heading .shivanya-select-arrow { position:absolute; top:50%; right:12px; left:auto; bottom:auto; margin:0; width:7px; height:7px; transform-origin:center; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
 .command-traffic .command-traffic-heading .shivanya-select-arrow.is-open { transform:translateY(-30%) rotate(225deg); }
 @media(prefers-reduced-motion:reduce) { .command-traffic .command-traffic-heading .shivanya-select-arrow { transition:none; } }
-.command-traffic-tiles { display:grid; grid-template-columns:repeat(10,minmax(116px,1fr)); gap:16px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; align-items:stretch; }
+.command-traffic-tiles { display:flex; width:100%; max-width:100%; box-sizing:border-box; gap:16px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; align-items:stretch; }
 .command-traffic-tiles:focus-visible { outline-offset:-2px; }
-.command-traffic-tiles .command-traffic-tile { min-height:112px; padding:8px; box-sizing:border-box; }
+.command-traffic-tiles .command-traffic-tile { flex:1 0 116px; min-width:116px; min-height:112px; padding:8px; box-sizing:border-box; }
 .command-traffic-tiles .command-traffic-tile-top small,.command-traffic-tiles .command-traffic-tile > small,.command-traffic-tile-growth > small { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .command-traffic-tiles .command-traffic-tile strong { font-size:1.35rem; }
 .command-traffic-tile { display:grid; align-content:start; min-width:0; gap:.4rem; padding:.7rem; border:1px solid var(--cc-border); border-radius:.65rem; }
@@ -60,8 +60,8 @@
 .command-traffic-foot small { flex:1; min-width:240px; }
 @container (max-width:590px) {
   /* Retain the single strip: exactly two complete tiles per mobile viewport. */
-  .command-traffic-tiles { grid-template-columns:repeat(10,minmax(0,calc((100% - 16px) / 2))); scroll-snap-type:x proximity; }
-  .command-traffic-tiles .command-traffic-tile { scroll-snap-align:start; }
+  .command-traffic-tiles { scroll-snap-type:x proximity; }
+  .command-traffic-tiles .command-traffic-tile { flex:0 0 calc((100% - 16px) / 2); min-width:0; scroll-snap-align:start; }
   .command-traffic-chart-panel { padding:10px; }
   .command-traffic-heading { gap:8px; }
   .command-traffic .command-traffic-heading .shivanya-select-field,

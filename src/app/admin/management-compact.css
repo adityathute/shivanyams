@@ -104,3 +104,8 @@
 .management-route[data-workspace="admin"] .notification-collection-heading>div:first-child{flex:1 1 auto;min-width:0;text-align:left;margin:0}
 .management-route[data-workspace="admin"] .notification-collection-heading .notification-collection-refresh{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;margin:0;box-sizing:border-box}
 @media(max-width:700px){.management-route[data-workspace="admin"] .admin-panel-heading.notification-collection-heading{padding:10px;gap:8px}}
+
+/* Keep status and source count together; align completion time to the end. */
+.notification-admin .notification-summary-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.notification-admin .notification-summary-heading .notification-finished{margin-inline-start:auto;text-align:end;font-size:12px;font-weight:400;color:var(--admin-muted,#64748b);white-space:nowrap}
+@media(max-width:600px){.notification-admin .notification-summary-heading .notification-finished{font-size:11px;white-space:normal}}

@@ -16,10 +16,11 @@ test("compact management headers have accessible icon controls and shared scope"
 });
 test("SEO warm authorization fallback retains a visible safe shell",()=>{
  const source=read("./seo/page.tsx");
- assert.match(source,/return visited\?<main/);
- assert.match(source,/Restoring saved reports/);
+ const fallback=read("./seo/SeoAccessFallback.tsx");
+ assert.match(fallback,/return visited\?<main/);
+ assert.match(fallback,/Restoring saved reports/);
  assert.match(source,/<StatisticsAccess loadingFallback=/);
- assert.doesNotMatch(source,/return visited\?null/);
+ assert.doesNotMatch(fallback,/return visited\?null/);
 });
 test("management loading states use page-specific skeletons",()=>{
  const source=read("../../components/admin/ManagementPageSkeleton.tsx");
@@ -70,7 +71,7 @@ test("Add New Post uses one skeleton at the parent, route, auth and editor bound
  const route=read("./add-post/loading.tsx");
  const page=read("./add-post/page.tsx");
  assert.match(parent,/usePathname\(\)/);
- assert.ok(parent.includes('=== "/admin/add-post") return <PostEditorSkeleton creating />;'));
+ assert.ok(parent.includes('route === "/admin/add-post") return <PostEditorSkeleton creating />;'));
  assert.ok(parent.indexOf('return <PostEditorSkeleton creating />;') < parent.indexOf('return <main'));
  assert.match(route,/return <PostEditorSkeleton creating\s*\/>/);
  assert.match(page,/if \(loading\) return <PostEditorSkeleton creating\s*\/>/);
@@ -89,4 +90,14 @@ test("Content Hub collection refresh stays available in the card and matches its
  const sk=read("../../components/admin/ManagementPageSkeleton.tsx");
  assert.match(sk,/notification-collection-refresh/);
  assert.match(sk,/kind!=="seoReview"&&kind!=="hub"/);
+});
+
+test("admin loading uses existing route-specific skeletons before generic fallback",()=>{
+ const parent=read("./loading.tsx");
+ for(const route of ["/admin/notifications","/admin/tags","/admin/seo/adsense-readiness","/admin/seo/review","/admin/contact-messages","/admin/comments","/admin/questions","/admin/reports","/admin/staff","/admin/staff/review","/admin/staff/statistics","/admin/statistics","/admin/posts","/admin/achievements","/admin/seo","/admin/vps-health"])assert.ok(parent.includes('"'+route+'"'));
+ assert.match(parent,/if \(kind\) return <ManagementPageSkeleton/);
+ assert.match(parent,/<StatisticsRecordPageSkeleton metric=\{metric\}/);
+ assert.match(parent,/<PreviewLoadingSkeleton/);
+ const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
+ assert.match(hub,/sources checked<\/strong>\{control.finished_at && <span className="notification-finished"/);
 });

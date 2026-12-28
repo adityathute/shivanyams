@@ -183,11 +183,10 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           {!staff && !control.schedule_allowed && <p className="notification-hint">Automatic scheduling is blocked by the environment safety gate. Manual collection remains available.</p>}
           {controlError && <div className="admin-error" role="alert">{controlError}</div>}
           <div className="notification-summary" role="status" aria-live="polite">
-            <div className="notification-summary-heading"><StatusLabel status={control.job_status} /><strong>{control.completed_sources} / {control.total_sources || inbox?.source_monitoring.sources.length || 0} sources checked</strong></div>
+            <div className="notification-summary-heading"><StatusLabel status={control.job_status} /><strong>{control.completed_sources} / {control.total_sources || inbox?.source_monitoring.sources.length || 0} sources checked</strong>{control.finished_at && <span className="notification-finished">Finished: <time dateTime={control.finished_at}>{new Date(control.finished_at).toLocaleString()}</time></span>}</div>
             {active && <progress aria-label="Collection progress" max={control.total_sources || inbox?.source_monitoring.sources.length || 1} value={control.completed_sources} />}
             {control.job_status === "queued" && <p>Waiting for the collection worker. Manual collection is available even when automatic collection is OFF.</p>}
             {control.current_source && <p>Checking: {control.current_source}</p>}
-            {control.finished_at && <p>Finished: {new Date(control.finished_at).toLocaleString()}</p>}
             {control.last_error && <p>{control.last_error}</p>}
             {control.reports.length > 0 && <div className="notification-metrics">
               {[

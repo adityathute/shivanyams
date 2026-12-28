@@ -1,15 +1,16 @@
 "use client";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon } from "shivanya-ui";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
 import { groups, runWebsiteAudit, applyExternalEvidence, type AuditReport, type AuditMode, type AuditProgress } from "./website-audit";
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
 import { ExternalSeoMetrics, type WebsiteExternalEvidence } from "./ExternalSeoMetrics";
-import { AuditOverviewSkeleton, AuditChecksSkeleton, WebsiteSeoSkeleton } from "./WebsiteSeoSkeleton";
-import { hasVisitedSeo, markSeoVisited } from "./seo-session-cache";
+import { AuditOverviewSkeleton, AuditChecksSkeleton } from "./WebsiteSeoSkeleton";
+import { markSeoVisited } from "./seo-session-cache";
+import { SeoAccessFallback } from "./SeoAccessFallback";
 
 function readSavedAudit(storageKey:string):AuditReport|null {
   try {
@@ -19,13 +20,6 @@ function readSavedAudit(storageKey:string):AuditReport|null {
     if(value.origin===location.origin&&Array.isArray(value.rows)&&value.rows.length===groups.reduce((sum,group)=>sum+group.rules.length,0)&&Number.isFinite(Date.parse(value.checkedAt)))return value;
   }catch{/* Storage may be disabled; the audit remains usable. */}
   return null;
-}
-
-const subscribeVisit=()=>()=>{};
-function SeoAccessFallback() {
-  // Never show private cached data before the existing admin authorization gate.
-  const visited=useSyncExternalStore(subscribeVisit,hasVisitedSeo,()=>true);
-  return visited?<main className="admin-page statistics-workspace" aria-busy="true"><div className="admin-shell"><header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div></header><section className="admin-post-panel seo-warm-loading" role="status"><div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Restoring saved reports…</p></div><RefreshGlyph size={18} spinning/></div></section></div></main>:<WebsiteSeoSkeleton/>;
 }
 
 function SeoDashboard({accountId}:{accountId:string}) {

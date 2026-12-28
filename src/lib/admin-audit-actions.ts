@@ -4,14 +4,14 @@ import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 export type AuditSummary = { checked_at:string; version:number; compared:number; priorities:Record<string,number> };
 type AuditReport = { checked_at:string; audit_version:number; compared_published_posts:number; priorities:Record<string,number>; rows:unknown[]; tags:unknown[] };
 
-export type AuditProgress = {processed:number;total:number|null;phase:"preparing"|"scanning"|"comparing"|"complete"|"failed"};
+export type AuditProgress = {processed:number;total:number|null;phase:"preparing"|"scanning"|"comparing"|"finalizing"|"saving"|"complete"|"failed";phase_processed?:number|null;phase_total?:number|null};
 
 export async function runContentAudit<T=AuditReport>(signal:AbortSignal,onProgress?:(value:AuditProgress)=>void):Promise<T> {
   const runId=onProgress?crypto.randomUUID():undefined;
   const poll=new AbortController();
   const abort=()=>poll.abort();
   signal.addEventListener("abort",abort,{once:true});
-  let pending=false,active=true;
+  let pending=false,active=true,lastProgress="";
   const readProgress=async()=>{
     if(pending||!active||poll.signal.aborted||!runId)return;
     pending=true;
@@ -21,7 +21,8 @@ export async function runContentAudit<T=AuditReport>(signal:AbortSignal,onProgre
       const value=(await response.json()).progress as AuditProgress|null;
       if(active&&value&&Number.isSafeInteger(value.processed)&&value.processed>=0&&
         (value.total===null||Number.isSafeInteger(value.total)&&value.total>=value.processed)&&
-        ["preparing","scanning","comparing","complete","failed"].includes(value.phase))onProgress?.(value);
+        ["preparing","scanning","comparing","finalizing","saving","complete","failed"].includes(value.phase)&&
+        (value.phase_total==null||Number.isSafeInteger(value.phase_total)&&value.phase_total>=0&&typeof value.phase_processed==="number"&&Number.isSafeInteger(value.phase_processed)&&value.phase_processed>=0&&value.phase_processed<=value.phase_total)){const key=JSON.stringify([value.processed,value.total,value.phase,value.phase_processed,value.phase_total]);if(key!==lastProgress){lastProgress=key;onProgress?.(value);}}
     }catch { /* Progress is optional; the audit response remains authoritative. */ }
     finally {pending=false;}
   };
@@ -68,3 +69,15 @@ export function downloadJsonReport(report:unknown,name:string) {
 }
 
 export function downloadAdsenseReport(report:unknown) { downloadJsonReport(report,"adsense-readiness"); }
+
+/** Weighted completed work, not a time estimate; 100 only after saved response. */
+export function auditWorkPercent(value:AuditProgress|null):number|null {
+  if(!value||value.phase==="preparing")return null;
+  if(value.phase==="complete")return 100;
+  const ratio=(done:number|null|undefined,total:number|null|undefined)=>typeof done==="number"&&typeof total==="number"&&total>0?Math.max(0,Math.min(1,done/total)):0;
+  if(value.phase==="scanning")return 70*ratio(value.processed,value.total);
+  if(value.phase==="comparing")return 70+20*ratio(value.phase_processed,value.phase_total);
+  if(value.phase==="finalizing")return 90+9*ratio(value.phase_processed,value.phase_total);
+  if(value.phase==="saving")return 99;
+  return null;
+}

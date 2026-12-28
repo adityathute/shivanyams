@@ -40,13 +40,15 @@ def title_signature(value):
     return words if len(words) >= 4 else frozenset()
 
 
-def similar_pairs(records, threshold):
+def similar_pairs(records, threshold, on_processed=None):
     """Prefix-index candidate screening with explicit bounds for common boilerplate."""
     frequencies = Counter(word for _, words in records for word in words)
     index = defaultdict(list)
     sets = {}
     for key, words in sorted(records, key=lambda item: (len(item[1]), item[0])):
         if not words:
+            if on_processed:
+                on_processed()
             continue
         minimum = ceil(threshold * len(words))
         prefix = sorted(words, key=lambda word: (frequencies[word], word))[:len(words) - minimum + 1]
@@ -65,9 +67,11 @@ def similar_pairs(records, threshold):
         for word in prefix:
             if len(index[word]) < MAX_POSTINGS:
                 index[word].append(key)
+        if on_processed:
+            on_processed()
 
 
-def duplicate_evidence(records):
+def duplicate_evidence(records, progress=None):
     """Each record is (post_id, category, language, exact_hash, shingles, title_tokens).
     Compare within a language across categories; title-only workflow stage pairs
     are not duplicate candidates. Substantive copied text remains reviewable.
@@ -100,20 +104,33 @@ def duplicate_evidence(records):
             by_language[language].append((post_id, shingles))
         if title:
             title_groups[language].append((post_id, title))
+    completed = 0
+    total = len(exact_groups) + sum(map(len, by_language.values())) + sum(map(len, title_groups.values()))
+
+    def advance():
+        nonlocal completed
+        completed += 1
+        if progress:
+            progress(completed, total)
+
+    if progress:
+        progress(0, total)
     for (language, _), ids in exact_groups.items():
         ids = sorted(set(ids))
         if len(ids) < 2:
+            advance()
             continue
         # A huge exact-text group need not materialize every pair.
         for post_id in ids:
             for other in ids[:MAX_EVIDENCE + 1]:
                 if other != post_id:
                     record(post_id, other, language, "exact narrative", 1.0)
+        advance()
     for language, group in by_language.items():
-        for left, right, score in similar_pairs(group, 0.68):
+        for left, right, score in similar_pairs(group, 0.68, advance if progress else None):
             record(left, right, language, "near narrative", score)
     for language, group in title_groups.items():
-        for left, right, score in similar_pairs(group, 0.80):
+        for left, right, score in similar_pairs(group, 0.80, advance if progress else None):
             if categories[left] != categories[right] and categories[left] in WORKFLOW and categories[right] in WORKFLOW:
                 continue
             record(left, right, language, "similar topic", score)

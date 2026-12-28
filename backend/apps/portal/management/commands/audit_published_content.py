@@ -111,7 +111,7 @@ def valid_link(value):
         return False
 
 
-def audit_rows(records, catalog=None, on_scanned=None):
+def audit_rows(records, catalog=None, on_scanned=None, on_stage=None):
     catalog = catalog if catalog is not None else {}
     rows, occurrences = [], defaultdict(set)
     examples, fingerprints, metadata = {}, [], []
@@ -271,6 +271,8 @@ def audit_rows(records, catalog=None, on_scanned=None):
         rows.append(row)
         if on_scanned is not None:
             on_scanned(len(rows))
+    if on_stage:
+        on_stage(len(rows), "comparing", 0, None)
     repeated = defaultdict(int)
     shared_words = defaultdict(Counter)
     related = defaultdict(set)
@@ -284,8 +286,10 @@ def audit_rows(records, catalog=None, on_scanned=None):
                 related[post_id].update(ids - {post_id})
                 evidence[post_id].append((key[0], examples[key], len(ids)))
     duplicates = duplicate_keys(metadata)
-    similar = duplicate_evidence(fingerprints)
-    for row in rows:
+    similar = duplicate_evidence(fingerprints, progress=(lambda done, total: on_stage(len(rows), "comparing", done, total)) if on_stage else None)
+    if on_stage:
+        on_stage(len(rows), "finalizing", 0, len(rows))
+    for index, row in enumerate(rows, 1):
         post_id = row["post_id"]
         row["reused_image_references"] = sum(len(image_posts[url]) > 1 for url in post_images[post_id])
         row["repeated_passages"] = repeated[post_id]
@@ -316,6 +320,8 @@ def audit_rows(records, catalog=None, on_scanned=None):
         row["audit_score"] = content_audit_score(row)
         row["issues"] = " | ".join(issues)
         row["editorial_notes"] = " | ".join(row["editorial_notes"])
+        if on_stage:
+            on_stage(len(rows), "finalizing", index, len(rows))
     order = {"High": 0, "Review": 1, "No flags": 2}
     return sorted(rows, key=lambda row: (order[row["priority"]], -row["repeated_passages"], row["category"], row["post_id"]))
 
@@ -375,11 +381,15 @@ def build_published_audit(max_posts=None, progress=None):
     catalog = tag_catalog(posts.values_list("pk", "category__slug", "meta_keywords").iterator(chunk_size=200))
     # Always compare against the full published corpus, even for a one-post report.
     def scanned(count):
-        progress(count, max(total, count), "comparing" if count >= total else "scanning")
+        progress(count, max(total, count), "scanning")
 
-    rows = audit_rows(documents(), catalog, on_scanned=scanned if progress is not None else None)
+    def stage(count, phase, done, phase_total):
+        progress(count, count, phase, done, phase_total)
+
+    rows = audit_rows(documents(), catalog, on_scanned=scanned if progress is not None else None,
+                      on_stage=stage if progress is not None else None)
     if progress is not None:
-        progress(len(rows), len(rows), "comparing")
+        progress(len(rows), len(rows), "saving")
     return rows, tag_report(catalog)
 
 

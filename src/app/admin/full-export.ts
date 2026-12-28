@@ -1,18 +1,24 @@
 import { preparePostZip, workerRequest } from "@/lib/prepare-post-zip";
-import { runContentAudit, loadAdsenseReport, auditSummary, type AuditProgress, type AuditSummary } from "@/lib/admin-audit-actions";
+import { runContentAudit, loadAdsenseReport, auditSummary, auditWorkPercent, type AuditProgress, type AuditSummary } from "@/lib/admin-audit-actions";
 import { adminFetch } from "@/app/admin/admin-utils";
 import { API_URL } from "@/components/portal/category/CategoryGrid";
 import { fetchStatisticsV2 } from "@/app/admin/statistics/statistics-api";
 import type { CommandSummary } from "@/app/admin/AdminKpiRow";
 
 export const FULL_EXPORT_STEPS=["Refresh full content audit","Export all published posts","Prepare import schemas","Generate AdSense audit report","Generate statistics report","Prepare final ZIP"] as const;
-export type FullExportProgress={stage:number;fraction:number|null;detail:string};
+export type FullExportProgress={stage:number;fraction:number|null;overall:number;detail:string};
 export async function prepareFullExport({signal,summary,onAudit,onScan,onProgress}:{signal:AbortSignal;summary:CommandSummary|null;onAudit:(audit:AuditSummary)=>void;onScan:(value:AuditProgress)=>void;onProgress:(p:FullExportProgress)=>void}){
-  const update=(stage:number,fraction:number|null,detail:string)=>{signal.throwIfAborted();onProgress({stage,fraction,detail});};
+  let overall=0;
+  const update=(stage:number,fraction:number|null,detail:string)=>{
+    signal.throwIfAborted();
+    overall=Math.max(overall,Math.min(100,(stage+(fraction??0))/FULL_EXPORT_STEPS.length*100));
+    onProgress({stage,fraction,overall,detail});
+  };
   update(0,null,"Preparing published catalogue…");
   const audit=await runContentAudit(signal,p=>{
     onScan(p);
-    update(0,p.phase==="complete"?1:p.total&&p.phase==="scanning"?Math.min(.99,p.processed/p.total):null,p.phase==="comparing"?"Comparing posts and saving audit…":"Scanning published posts…");
+    const work=auditWorkPercent(p);
+    update(0,work===null?null:work/100,p.phase==="comparing"?"Comparing post fingerprints…":p.phase==="finalizing"?"Finalizing audit rows…":p.phase==="saving"?"Saving audit report…":p.phase==="complete"?"Audit saved":"Scanning published posts…");
   });
   const latest=auditSummary(audit);onAudit(latest);
   update(1,null,"Checking export scope…");

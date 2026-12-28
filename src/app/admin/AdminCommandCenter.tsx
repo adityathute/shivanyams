@@ -79,7 +79,7 @@ export default function AdminCommandCenter() {
         <CommandTraffic key={`traffic-${account}`} account={account}/>
         <CommandRevenue/>
       </div>
-      <CommandActionCenter key={`actions-${account}`} counts={counts} summary={displayedSummary} onAuditComplete={audit=>{setCompletedAudit({account,audit});refresh();}}/>
+      <CommandActionCenter key={`actions-${account}`} account={account} counts={counts} summary={displayedSummary} onAuditComplete={audit=>{setCompletedAudit({account,audit});refresh();}}/>
     </div>
   </div></main></CommandNumberMotion>;
 }

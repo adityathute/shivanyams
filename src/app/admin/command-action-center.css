@@ -149,3 +149,15 @@
 @keyframes command-notice-in { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
 @keyframes command-notice-out { to { opacity:0; transform:translateY(-3px); } }
 @media(prefers-reduced-motion:reduce) { .command-action-notice,.command-action-notice[data-auto-dismiss="true"] { animation:none; } }
+
+/* Orange standalone audit; blue for every active Download All stage. */
+.command-progress-notice[data-tone="audit"] { --notice-tone:#b45309; }
+[data-theme="dark"] .command-progress-notice[data-tone="audit"] { --notice-tone:#fbbf24; }
+.command-progress-notice .command-audit-fill,.command-progress-notice .command-audit-indeterminate { background:var(--notice-tone); }
+.command-progress-notice .command-audit-fill { transition:none; }
+.command-progress-notice .command-audit-track { background:color-mix(in srgb,var(--notice-tone) 15%,var(--cc-card)); }
+.command-progress-heartbeat { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.command-progress-heartbeat::after { content:""; position:absolute; width:22%; height:100%; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--notice-tone) 48%,transparent),transparent); animation:command-progress-sweep 1.25s linear infinite; }
+@keyframes command-progress-sweep { from{transform:translateX(-100%)}to{transform:translateX(455%)} }
+.command-progress-notice .command-audit-counts strong,.command-progress-percent { font-variant-numeric:tabular-nums; }
+@media(prefers-reduced-motion:reduce){.command-progress-heartbeat::after{animation:none;opacity:0}}

@@ -40,7 +40,7 @@ class AuditRunProgress:
         self.processed = 0
         self.total = None
 
-    def update(self, processed, total, phase):
+    def update(self, processed, total, phase, phase_processed=None, phase_total=None):
         self.processed, self.total = processed, total
         if phase == self.phase and monotonic() - self.last_write < .25:
             return
@@ -51,7 +51,8 @@ class AuditRunProgress:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=path.stem + "-", delete=False) as handle:
                 temporary = handle.name
                 json.dump({"run_id": self.run_id, "processed": processed, "total": total,
-                           "phase": phase, "updated_at": time()}, handle)
+                           "phase": phase, "phase_processed": phase_processed, "phase_total": phase_total,
+                           "updated_at": time()}, handle)
             os.replace(temporary, path)
             temporary = None
         except OSError:

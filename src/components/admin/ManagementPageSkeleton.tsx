@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from "shivanya-ui";
 import { RefreshGlyph } from "./RefreshGlyph";
 import { StaffListSkeleton, StaffReportSkeleton, StaffLoadingFooter } from "./AdminLoadingSkeleton";
+import { PostTableSkeleton } from "./PostManagementTable";
 import { StatisticsCardGrid } from "../../app/admin/statistics/StatisticsCardGrid";
 import { RECORD_METRICS, STATISTICS_SECTIONS } from "../../app/admin/statistics/statistics-navigation";
 import type { CSSProperties } from "react";
@@ -38,8 +39,8 @@ export function ManagementRowsSkeleton({kind}:{kind:Kind}){
   if(page.columns.length)return <div className="management-table-skeleton"><StaffListSkeleton headings={page.columns} count={6}/></div>;
   return <div className="management-card-skeleton" role="status" aria-label="Loading records">{kind==="adsense"&&<><div className="management-skeleton-tabs"><span>Post findings</span><span>Website checks</span><span>Policy references</span></div><ManagementFilterSkeleton count={3}/></>}{Array.from({length:4},(_,i)=><div className="management-skeleton-record" key={i}><div><ManagementBone width="70%" height="13px"/><ManagementBone width="32%"/></div><ManagementBone width="52px" height="20px"/></div>)}</div>;
 }
-export function HubCollectionSkeletonBody(){
-  return <div role="status" aria-label="Loading collection controls"><div className="management-skeleton-collection"><ManagementBone width="160px" height="34px"/><ManagementBone width="112px" height="34px"/></div><div className="management-skeleton-content"><ManagementBone width="200px"/><Metrics labels={["New candidates","Existing sightings","Rejected","Failed / partial sources","Other inconclusive"]}/></div></div>;
+export function HubCollectionSkeletonBody({staff=false}:{staff?:boolean}={}){
+  return <div role="status" aria-label="Loading collection controls">{!staff&&<div className="management-skeleton-collection"><ManagementBone width="160px" height="34px"/><ManagementBone width="112px" height="34px"/></div>}<div className="management-skeleton-content"><ManagementBone width="200px"/><Metrics labels={["New candidates","Existing sightings","Rejected","Failed / partial sources","Other inconclusive"]}/></div></div>;
 }
 export function HubCollectionSkeleton(){
   return <section className="admin-post-panel management-loading-panel"><div className="admin-panel-heading notification-collection-heading"><div><h2>Collection controls</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div><span className="admin-secondary-button notification-collection-refresh" aria-hidden="true"><RefreshGlyph size={16}/></span></div><HubCollectionSkeletonBody/></section>;
@@ -51,16 +52,16 @@ const additionalStatistics = RECORD_METRICS.filter(([key])=>!["website_views","w
 function StatisticsLoadingGrid({label,items}:{label:string;items:readonly (readonly [string,string])[]}){
   return <StatisticsCardGrid className="statistics-metric-grid admin-post-skeleton" label={label}>{items.map(([name,type])=><article key={name} className={"statistics-metric statistics-metric-"+type}><div className="statistics-metric-body"><span className="statistics-card-label">{name}</span><strong className="statistics-card-value"><ManagementBone width="65px" height="24px"/></strong><ManagementBone width="90%"/><ManagementBone width="55%"/></div></article>)}</StatisticsCardGrid>;
 }
-export function ManagementPageSkeleton({kind}:{kind:Kind}){
-  const page=pages[kind];
+export function ManagementPageSkeleton({kind,staff=false}:{kind:Kind;staff?:boolean}){
+  const page=staff&&kind==="staffStatistics"?{...pages[kind],title:"My Statistics",description:"Your submissions in currently permitted categories"}:pages[kind];
   const hasMetrics=page.metrics.length>0;
   return <main className={"admin-page management-matched-loading"+(kind==="statistics"?" statistics-workspace":kind==="staffStatistics"?" staff-statistics":kind==="adsense"?" adsense-readiness content-audit":"")} data-kind={kind} aria-label={"Loading "+page.title} aria-busy="true"><div className="admin-shell">
-    <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{page.description}</p></div><div className="admin-top-actions" aria-hidden="true"><span className="admin-secondary-button management-icon-back"><ArrowLeftIcon size={16}/><span>Back to dashboard</span></span>{kind!=="seoReview"&&kind!=="hub"&&<span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/><span>Refresh</span></span>}</div></header>
-    {kind==="hub"&&<HubCollectionSkeleton/>}
+    <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{page.description}</p></div><div className="admin-top-actions" aria-hidden="true"><span className="admin-secondary-button management-icon-back"><ArrowLeftIcon size={16}/><span>{staff?"Back to Manage Site":"Back to dashboard"}</span></span>{kind!=="seoReview"&&(kind!=="hub"||staff)&&<span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/><span>Refresh</span></span>}</div></header>
+    {kind==="hub"&&(staff?<section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Collection overview</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div></div><HubCollectionSkeletonBody staff/></section>:<HubCollectionSkeleton/>)}
     {kind==="staff"&&<><Metrics labels={page.metrics}/><div className="management-skeleton-tabs"><span>Staff</span><span>Post creators</span><span>Activity</span></div></>}
     {kind==="staffStatistics"?<><ManagementFilterSkeleton count={2}/><StaffReportSkeleton/></>:kind==="statistics"?<div className="statistics-dashboard"><div className="statistics-nav" aria-hidden="true">{STATISTICS_SECTIONS.map(section=><span key={section.value}>{section.label}</span>)}</div><ManagementBone width="60%"/><h2>Main Statistics</h2><StatisticsLoadingGrid label="Main statistics" items={mainStatistics}/><h2>Additional Statistics</h2><StatisticsLoadingGrid label="Additional statistics" items={additionalStatistics}/></div>:<>
       <section className="admin-post-panel management-loading-panel"><div className="admin-panel-heading management-loading-heading"><div><h2>{page.panel}</h2>{page.note&&<p>{page.note}</p>}</div>{hasMetrics&&kind!=="staff"&&kind!=="adsense"&&<Metrics labels={page.metrics}/>}</div>
-        {kind==="adsense"?<ReadinessMetricsSkeleton/>:<>{kind==="hub"&&<div className="management-skeleton-tabs"><span>Notification Inbox</span><span>Source Monitoring</span><span>Collection Results</span></div>}{page.filters>0&&<ManagementFilterSkeleton count={page.filters}/>}<ManagementRowsSkeleton kind={kind}/>{page.columns.length>0&&<StaffLoadingFooter/>}</>}
+        {kind==="adsense"?<ReadinessMetricsSkeleton/>:<>{kind==="hub"&&<div className="management-skeleton-tabs"><span>Notification Inbox</span><span>Source Monitoring</span><span>Collection Results</span></div>}{page.filters>0&&<ManagementFilterSkeleton count={page.filters}/>}{kind==="mySubmissions"||kind==="staffReview"?<PostTableSkeleton variant="submissions" staff={kind==="mySubmissions"} actions={kind==="mySubmissions"?3:2}/>:<ManagementRowsSkeleton kind={kind}/>}{page.columns.length>0&&<StaffLoadingFooter/>}</>}
       </section>
       {kind==="adsense"&&<section className="admin-post-panel"><ManagementRowsSkeleton kind="adsense"/></section>}
     </>}

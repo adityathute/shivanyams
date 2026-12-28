@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, Select, ChevronLeftIcon, ChevronRightIcon, StocksIcon, UsersIcon, HistoryIcon } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
-import { AdminLoadingSkeleton, StaffReportSkeleton } from "./AdminLoadingSkeleton";
+import { StaffReportSkeleton } from "./AdminLoadingSkeleton";
 import { adminFetch } from "../../app/admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-statistics.css";
@@ -54,7 +54,7 @@ function Timeline({ data }: { data: Report["timeline"] }) {
 
 export default function StaffStatisticsPanel({ admin = false, identity }: { admin?: boolean; identity?: string }) {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return admin ? <ManagementPageSkeleton kind="staffStatistics" /> : <AdminLoadingSkeleton fullPage />;
+  if (loading) return <ManagementPageSkeleton kind="staffStatistics" staff={!admin}/>;
   if (!user || !isAuthenticated || (admin && !user.roles?.includes("admin"))) return <main className="admin-page"><div className="admin-shell">Access unavailable. <Link href="/">Back to website</Link></div></main>;
   return <Workspace key={String(user.id) + ":" + (identity ?? "") + ":" + admin} admin={admin} identity={identity} />;
 }

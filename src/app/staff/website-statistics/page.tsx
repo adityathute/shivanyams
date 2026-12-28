@@ -10,7 +10,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, Select, ChevronLeftIcon, ChevronRightIcon, StocksIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
-import { AdminLoadingSkeleton, StaffReportSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { StaffReportSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { StaffWebsiteStatisticsSkeleton } from "../../../components/admin/StaffRouteSkeletons";
 import { StaffCategoryBadge, staffDate } from "../../../components/staff/StaffPostBadges";
 import { adminFetch } from "../../admin/admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -27,7 +28,7 @@ const periods = [{ value: "today", label: "Today" }, { value: "yesterday", label
 
 export default function WebsiteStatisticsPage() {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return <AdminLoadingSkeleton fullPage/>;
+  if (loading) return <StaffWebsiteStatisticsSkeleton/>;
   if (!user || !isAuthenticated) return null;
   return <WebsiteStatistics key={String(user.id)}/>;
 }

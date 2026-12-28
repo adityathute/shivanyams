@@ -89,7 +89,7 @@ test("Content Hub collection refresh stays available in the card and matches its
  assert.match(page,/<HubCollectionSkeletonBody\/>/);
  const sk=read("../../components/admin/ManagementPageSkeleton.tsx");
  assert.match(sk,/notification-collection-refresh/);
- assert.match(sk,/kind!=="seoReview"&&kind!=="hub"/);
+ assert.match(sk,/kind!=="seoReview"&&\(kind!=="hub"\|\|staff\)/);
 });
 
 test("admin loading uses existing route-specific skeletons before generic fallback",()=>{
@@ -100,4 +100,12 @@ test("admin loading uses existing route-specific skeletons before generic fallba
  assert.match(parent,/<PreviewLoadingSkeleton/);
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
  assert.match(hub,/sources checked<\/strong>\{control.finished_at && <span className="notification-finished"/);
+});
+
+test("Staff access gate uses matching public-safe loading components",()=>{
+ const gate=read("../../components/admin/StaffAccessLoading.tsx");
+ for(const route of ["/staff/editor","/staff/preview/","/staff/achievements","/staff/statistics","/staff/website-statistics","/staff/submissions","/staff/revisions","/staff/content-hub","/staff/seo","/staff/seo/adsense-readiness"])assert.ok(gate.includes('"'+route+'"'));
+ assert.match(gate,/if\(!redirecting\)\{/);
+ assert.match(gate,/if\(kind\)return <ManagementPageSkeleton kind=\{kind\} staff/);
+ assert.doesNotMatch(gate,/authenticatedFetch|useAuth|localStorage|sessionStorage/);
 });

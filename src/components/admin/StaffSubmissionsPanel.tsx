@@ -44,7 +44,7 @@ function json(method: string, body: unknown): RequestInit {
 
 export default function StaffSubmissionsPanel({ admin = false }: { admin?: boolean }) {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return admin ? <ManagementPageSkeleton kind="staffReview" /> : <main className="admin-page"><div className="admin-shell">Loading workspace…</div></main>;
+  if (loading) return <ManagementPageSkeleton kind={admin?"staffReview":"mySubmissions"} staff={!admin}/>;
   if (!isAuthenticated || !user || (admin && !user.roles?.includes("admin"))) return <main className="admin-page"><div className="admin-shell">Access unavailable. <Link href="/">Website</Link></div></main>;
   return <Workspace key={String(user.id)} admin={admin} />;
 }

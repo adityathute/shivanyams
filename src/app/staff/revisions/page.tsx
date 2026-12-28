@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon, Input } from "shivanya-ui";
 import { PostTableSkeleton } from "../../../components/admin/PostManagementTable";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { StaffRevisionsSkeleton } from "../../../components/admin/StaffRouteSkeletons";
 import { StaffCategoryBadge } from "../../../components/staff/StaffPostBadges";
 import "../../../styles/legacy/app/staff/staff-submissions.css";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
@@ -16,7 +16,7 @@ import "../../../styles/legacy/app/admin/admin.css";
 type Page = { total: number; page_size: number; rows: { id: number; title_en: string; slug: string; category__slug: string }[] };
 export default function RevisionPage() {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return <AdminLoadingSkeleton fullPage/>;
+  if (loading) return <StaffRevisionsSkeleton/>;
   if (!user || !isAuthenticated) return <main className="admin-page">Access unavailable.</main>;
   return <Targets key={String(user.id)}/>;
 }

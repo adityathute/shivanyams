@@ -145,3 +145,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Editor audit background match (28 Dec 2026)
 
 - Light-theme editor Content Quality Audit summary and metric surfaces now match the existing SEO score background (#f8fafc) and border (#dce4ee). Dark theme, modal surfaces, layout and logic unchanged. Browser verification pending.
+
+## Editor and audit tags design (28 Dec 2026)
+
+- Related Tags remains under SEO Focus Keyword. Added tag count, first-tag focus label, theme-aware card/chips, wrapping and larger remove controls; preserved existing order and input/save logic. Audit Tags spans full width, shows count and links to correction navigation when authorized. Browser/build verification pending; no backend or SDK changes.

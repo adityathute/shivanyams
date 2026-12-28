@@ -224,3 +224,9 @@
 .post-editor-quality-panel .content-audit-evidence :is(.cae-metrics,.cae-findings,.cae-card,.cae-extra,.cae-correction-list){gap:12px}
 .post-editor-page .post-editor-quality-panel :is(.quality-advisory,.quality-published-empty){padding:12px;background:var(--quality-soft);border-radius:8px;border:1px solid var(--quality-border)}
 @media(max-width:700px){.post-editor-quality-panel .quality-score-ring{width:72px;height:72px;flex-basis:72px}.post-editor-quality-panel .quality-summary-metrics>div{padding:8px}.post-editor-quality-panel .quality-summary-metrics strong{font-size:14px}}
+
+.content-audit-evidence .cae-tags{grid-column:1/-1}
+.content-audit-evidence .cae-findings>:first-child{grid-row:auto}
+.content-audit-evidence .cae-tags .cae-tag-list{gap:8px}
+.content-audit-evidence .cae-tags .cae-tag-list>span{font-size:12px;padding:6px 9px}
+.content-audit-evidence .cae-tag-actions{display:flex;justify-content:flex-start}

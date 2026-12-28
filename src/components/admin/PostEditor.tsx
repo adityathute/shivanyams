@@ -4367,12 +4367,12 @@ export default function PostEditor({
               <small>The first related tag is the focus keyword. Editing it also updates that tag.</small>
             </div>
             <div id="audit-field-tags" tabIndex={-1} className="post-editor-tags-field">
-              <label htmlFor="post-related-tags">Related Tags</label>
+              <div className="post-editor-tags-heading"><label htmlFor="post-related-tags">Related Tags</label><span>{tags.filter(tag=>tag.trim()).length} tags</span></div>
               <div className="post-editor-tags-input" onClick={() => document.getElementById("post-related-tags")?.focus()}>
                 {tags.map((tag, index) => tag.trim() ? (
-                  <span className="post-editor-tag-chip" key={tag + "-" + index}>
-                    {tag}
-                    <button type="button" aria-label={"Remove " + tag} onClick={() => setTags((current) => current.filter((_, tagIndex) => tagIndex !== index))}>×</button>
+                  <span className="post-editor-tag-chip" data-focus={index===0} key={tag + "-" + index}>
+                    <span>{tag}</span>{index===0&&<small className="post-editor-focus-tag">Focus</small>}
+                    <button type="button" aria-label={"Remove " + tag} onClick={event=>{event.stopPropagation();setTags(current=>current.filter((_,tagIndex)=>tagIndex!==index));}}>×</button>
                   </span>
                 ) : null)}
                 <input
@@ -4388,7 +4388,7 @@ export default function PostEditor({
                   aria-label="Add related tag"
                 />
               </div>
-              <small>Press comma, Enter or Shift + Enter to add a tag. Each tag appears as a separate clickable chip on the post.</small>
+              <small>Press comma or Enter to add a tag. The first tag is also the focus keyword.</small>
             </div>
             </div></details>
             <details className="post-editor-seo-disclosure"><summary><span>Google Search Preview</span><span className="post-editor-seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><div className="post-editor-seo-preview">

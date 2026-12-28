@@ -2,6 +2,7 @@
 import json
 from hashlib import sha256
 
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -186,13 +187,28 @@ class SeoCorrectionCreate(PrivateStaffView):
 class SeoCorrectionQueue(PrivateStaffView):
     def get(self, request):
         queryset = PostSeoCorrection.objects.select_related("post")
-        if not IsPortalAdmin().has_permission(request, self):
+        admin = IsPortalAdmin().has_permission(request, self)
+        if not admin:
             staff, _, categories = access(request)
             queryset = queryset.filter(author_auth_id=staff.auth_user_id, post__category__slug__in=categories, post__category__is_active=True)
         status = request.query_params.get("status", "pending_review")
         if status not in ("pending_review", "approved", "rejected"):
             raise ValidationError("Invalid status.")
         queryset = queryset.filter(status=status).order_by("-created_at", "-pk")
+        # The Admin queue opts in to fixed ten-row pages. Preserve the legacy
+        # response for existing callers and the Staff corrections view.
+        if admin and "page" in request.query_params:
+            try:
+                requested = int(request.query_params["page"])
+            except (TypeError, ValueError):
+                raise ValidationError("Invalid page.")
+            if requested < 1:
+                raise ValidationError("Invalid page.")
+            paginator = Paginator(queryset, 10)
+            page = paginator.page(min(requested, paginator.num_pages))
+            return Response({"total": paginator.count, "page": page.number,
+                             "page_size": paginator.per_page,
+                             "rows": [serialize(item) for item in page.object_list]})
         return Response({"total": queryset.count(), "rows": [serialize(item) for item in queryset[:100]]})
 
     @transaction.atomic

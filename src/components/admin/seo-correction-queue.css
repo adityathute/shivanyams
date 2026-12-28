@@ -17,3 +17,50 @@
   .seo-admin-review-queue .seo-queue-heading {display:flex;flex-wrap:wrap;align-items:flex-start;}
   .seo-admin-review-queue .seo-queue-filter {width:100%;flex:1 1 100%;gap:6px;}
 }
+
+/* Compact Admin review cards only; staff cards keep their existing layout. */
+.seo-admin-review-queue {--queue-copy:var(--shivanya-color-text-primary,#111827);--queue-toggle:#eff6ff;--queue-toggle-active:#dbeafe;--queue-toggle-border:#bfdbfe;--queue-before:#fef2f2;--queue-before-border:#fecaca;--queue-proposed:#f0fdf4;--queue-proposed-border:#bbf7d0;--queue-poor:#b91c1c;--queue-warning:#b45309;--queue-good:#15803d;}
+[data-theme="dark"] .seo-admin-review-queue {--queue-copy:var(--shivanya-color-text-primary,#f1f5f9);--queue-toggle:#172f4d;--queue-toggle-active:#24466b;--queue-toggle-border:#5279a9;--queue-before:#352129;--queue-before-border:#70424c;--queue-proposed:#18382c;--queue-proposed-border:#35664d;--queue-poor:#fca5a5;--queue-warning:#fcd34d;--queue-good:#86efac;}
+.seo-admin-review-queue .seo-compact-review-card {display:grid;gap:8px;padding:10px 12px;margin-bottom:8px;}
+.seo-admin-review-queue .seo-compact-review-card .seo-review-heading {display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px;min-width:0;}
+.seo-admin-review-queue .seo-review-copy {flex:1 1 auto;min-width:0;}
+.seo-admin-review-queue .seo-review-copy h3 {margin:0 0 3px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;}
+.seo-admin-review-queue .seo-review-copy small,.seo-admin-review-queue .seo-review-score small {font-size:11px;line-height:1.35;}
+.seo-admin-review-queue .seo-compact-review-card .seo-review-score {display:grid;gap:2px;flex:0 0 auto;width:auto;padding:0;border:0;border-radius:0;text-align:right;}
+.seo-admin-review-queue .seo-review-score-values {gap:6px;justify-content:flex-end;font-size:17px;line-height:1.2;}
+.seo-admin-review-queue .seo-review-score-values [data-tone="poor"],.seo-admin-review-queue [data-delta="negative"] {color:var(--queue-poor);}
+.seo-admin-review-queue .seo-review-score-values [data-tone="warning"] {color:var(--queue-warning);}
+.seo-admin-review-queue .seo-review-score-values [data-tone="good"],.seo-admin-review-queue [data-delta="positive"] {color:var(--queue-good);}
+.seo-admin-review-queue .seo-review-unavailable {max-width:140px;text-align:right;font-size:11px;}
+.seo-admin-review-queue .seo-compact-review-toolbar {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+.seo-admin-review-queue .seo-review-toggle {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 9px;min-height:32px;box-sizing:border-box;border:1px solid var(--queue-toggle-border);border-radius:7px;background:var(--queue-toggle);color:var(--queue-copy);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.seo-admin-review-queue .seo-review-toggle:hover:not(:disabled),.seo-admin-review-queue .seo-review-toggle[aria-expanded="true"] {background:var(--queue-toggle-active);}
+.seo-admin-review-queue .seo-review-toggle:focus-visible {outline:2px solid var(--shivanya-color-primary,#2563eb);outline-offset:2px;}
+.seo-admin-review-queue .seo-review-toggle:disabled {cursor:default;opacity:.7;}
+.seo-admin-review-queue .seo-review-chevron {flex:none;transition:transform 180ms ease;transform:rotate(0deg);}
+.seo-admin-review-queue .seo-review-toggle[aria-expanded="true"] .seo-review-chevron {transform:rotate(180deg);}
+@media(prefers-reduced-motion:reduce){.seo-admin-review-queue .seo-review-chevron {transition:none;}}
+.seo-admin-review-queue .seo-compact-review-card .seo-review-actions {display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:center;width:auto;min-width:0;margin:0 0 0 auto;gap:6px;}
+.seo-admin-review-queue .seo-compact-review-card .seo-review-actions>button {display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-height:32px;width:auto;min-width:0;padding:0 9px;white-space:nowrap;font-size:12px;}
+.seo-admin-review-queue .seo-review-actions svg {flex:none;}
+.seo-admin-review-queue .seo-compact-review-comparison {border-top:1px solid var(--shivanya-color-border,#e2e8f0);padding-top:8px;display:grid;gap:8px;min-width:0;}
+.seo-admin-review-queue .seo-compact-review-comparison[hidden] {display:none;}
+.seo-admin-review-queue .seo-compact-review-comparison .seo-correction-diff {padding:0;font-size:12px;color:var(--queue-copy);}
+.seo-admin-review-queue .seo-review-diff-grid {gap:8px;margin-top:4px;}
+.seo-admin-review-queue .seo-review-diff-grid>div {padding:8px;border-radius:7px;color:var(--queue-copy);}
+.seo-admin-review-queue .seo-review-diff-grid>div[data-side="before"] {background:var(--queue-before);border-color:var(--queue-before-border);}
+.seo-admin-review-queue .seo-review-diff-grid>div[data-side="proposed"] {background:var(--queue-proposed);border-color:var(--queue-proposed-border);}
+.seo-admin-review-queue .seo-review-diff-grid>div>small {display:flex;align-items:center;gap:5px;color:var(--queue-copy);font-weight:600;}
+.seo-admin-review-queue .seo-review-diff-grid>div[data-side="before"]>small>svg {color:var(--queue-poor);}
+.seo-admin-review-queue .seo-review-diff-grid>div[data-side="proposed"]>small>svg {color:var(--queue-good);}
+.seo-admin-review-queue .seo-review-diff-grid p {color:var(--queue-copy);font-size:12px;line-height:1.45;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.seo-admin-review-queue .seo-queue-pagination {padding:8px 0 0;gap:8px;align-items:center;}
+.seo-admin-review-queue .seo-queue-page-size {font-size:12px;white-space:nowrap;}
+.seo-admin-review-queue .seo-queue-bone {display:block;height:10px;margin:3px 0;max-width:100%;}
+@media(max-width:700px){
+  .seo-admin-review-queue .seo-compact-review-card {padding:8px;gap:7px;}
+  .seo-admin-review-queue .seo-review-score-values {font-size:15px;}
+  .seo-admin-review-queue .seo-review-toggle,.seo-admin-review-queue .seo-compact-review-card .seo-review-actions>button {padding-inline:6px;font-size:11px;gap:4px;}
+  .seo-admin-review-queue .seo-review-diff-grid {grid-template-columns:minmax(0,1fr);}
+  .seo-admin-review-queue .seo-queue-pagination .admin-pagination {flex-wrap:wrap;width:100%;justify-content:flex-end;}
+}

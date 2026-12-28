@@ -347,3 +347,25 @@ test("Admin SEO review queue uses one back link and matching refresh beside stat
  assert.match(skeleton,/seo-queue-refresh" disabled aria-label="Refresh SEO review queue"/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\) var\(--seo-queue-control-height\)/);
 });
+
+test("Admin SEO corrections use compact review actions and ten-row server pagination",()=>{
+ const queue=read("../../components/admin/SeoCorrectionQueue.tsx");
+ const layout=read("../../components/admin/SeoReviewQueueLayout.tsx");
+ const css=read("../../components/admin/seo-correction-queue.css");
+ const skeleton=read("../../components/admin/ManagementPageSkeleton.tsx");
+ assert.match(queue,/admin\?"&page="\+page:""/);
+ assert.match(queue,/setData\(null\);setPage\(1\);setStatus\(next\)/);
+ assert.match(queue,/aria-expanded=\{expanded\} aria-controls=\{changesId\}/);
+ assert.match(queue,/data-tone=\{scoreTone\(item.before_score\)\}/);
+ assert.match(queue,/data-tone=\{scoreTone\(item.proposed_score\)\}/);
+ assert.match(queue,/data-side="before"/);
+ assert.match(queue,/data-side="proposed"/);
+ assert.match(queue,/onPage=\{changePage\}/);
+ assert.match(layout,/SEO_REVIEW_PAGE_SIZE=10/);
+ assert.match(layout,/<ManagementPaginationNav/);
+ assert.match(layout,/Array.from\(\{length:SEO_REVIEW_PAGE_SIZE\}/);
+ assert.match(skeleton,/kind==="seoReview"&&!staff\?<SeoReviewQueueSkeleton\/>/);
+ assert.match(css,/transition:transform 180ms ease/);
+ assert.match(css,/transform:rotate\(180deg\)/);
+ assert.match(css,/\.seo-compact-review-comparison\[hidden\] \{display:none;\}/);
+});

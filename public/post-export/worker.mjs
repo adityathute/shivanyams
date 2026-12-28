@@ -47,6 +47,19 @@ self.onmessage=async ({data})=>{
       await zip.add("AI-INSTRUCTIONS.md",instructions);
       const blob=zip.finish(count+reports.length+6);
       self.postMessage({type:"ready",blob});
+    }else if(data?.type==="bundle"){
+      const bundle=new JsonZip(true);
+      await bundle.addArchive("all-posts.zip",data.posts);
+      self.postMessage({type:"progress",count:1});
+      await bundle.addArchive("schemas-and-ai-instructions.zip",data.kit);
+      self.postMessage({type:"progress",count:2});
+      for(const [index,name] of ["content-audit","adsense-readiness","statistics"].entries()){
+        await bundle.add("reports/"+name+".json",data.reports[name]);
+        self.postMessage({type:"progress",count:3+index});
+      }
+      await bundle.add("manifest.json",data.manifest);
+      self.postMessage({type:"progress",count:6});
+      self.postMessage({type:"ready",blob:bundle.finish(6)});
     }else throw new Error("Invalid export command.");
   }catch(error){
     zip=new JsonZip();count=0;reports=[];adsensePolicy=null;

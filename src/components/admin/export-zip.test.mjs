@@ -50,3 +50,20 @@ test("partial, duplicate and unsafe exports are rejected",async()=>{
   assert.ok(zip.finish(1).size>0);
   assert.throws(()=>zip.finish(1),/Incomplete/);
 });
+
+test("full export preserves nested ZIP bytes and rejects unsafe bundle paths",async()=>{
+  const inner=new JsonZip();
+  await inner.add("jobs/1-first.json",{post:{}});
+  const nested=inner.finish(1);
+  const bundle=new JsonZip(true);
+  await bundle.addArchive("all-posts.zip",nested);
+  await assert.rejects(bundle.addArchive("../bad.zip",nested),/Invalid/);
+  await assert.rejects(bundle.addArchive("schemas-and-ai-instructions.zip",new Blob(["not a zip".repeat(3)])),/signature/);
+  await bundle.addArchive("schemas-and-ai-instructions.zip",nested);
+  for(const name of ["content-audit","adsense-readiness","statistics"])await bundle.add("reports/"+name+".json",{ok:true});
+  await bundle.add("manifest.json",{total:1});
+  const result=Buffer.from(await bundle.finish(6).arrayBuffer());
+  assert.equal(result.readUInt16LE(result.length-12),6);
+  const pos=30+result.readUInt16LE(26);
+  assert.deepEqual(result.subarray(pos,pos+nested.size),Buffer.from(await nested.arrayBuffer()));
+});

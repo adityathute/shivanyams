@@ -25,7 +25,7 @@ export async function runContentAudit<T=AuditReport>(signal:AbortSignal,onProgre
     }catch { /* Progress is optional; the audit response remains authoritative. */ }
     finally {pending=false;}
   };
-  const timer=runId?window.setInterval(()=>void readProgress(),500):undefined;
+  const timer=runId?window.setInterval(()=>void readProgress(),250):undefined;
   try {
   const response=await authenticatedFetch(getPortalApiUrl("admin/seo/content-audit/"),{
     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(runId?{manual:true,run_id:runId}:{manual:true}),cache:"no-store",signal,

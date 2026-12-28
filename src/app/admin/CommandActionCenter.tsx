@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { prepareFullExport, FULL_EXPORT_STEPS, type FullExportProgress } from "./full-export";
 import { useEffect, useRef, useState } from "react";
 import { runContentAudit, auditSummary, loadAdsenseReport, downloadAdsenseReport, downloadJsonReport, type AuditSummary, type AuditProgress } from "@/lib/admin-audit-actions";
 import {
@@ -67,17 +68,27 @@ const validCount = (value: unknown): value is number => typeof value === "number
 
 export function CommandActionCenter({ counts, summary, onAuditComplete }: { counts: AdminNotificationCounts; summary:CommandSummary|null; onAuditComplete:(audit:AuditSummary)=>void }) {
   const controller=useRef<AbortController|null>(null);
-  const [busy,setBusy]=useState<"audit"|"report"|"stats"|null>(null);
+  const [busy,setBusy]=useState<"audit"|"report"|"stats"|"all"|null>(null);
   const [progress,setProgress]=useState<AuditProgress|null>(null);
+  const [bundleProgress,setBundleProgress]=useState<FullExportProgress|null>(null);
+  const [bundleUrl,setBundleUrl]=useState<string|null>(null);
+  const urlRef=useRef<string|null>(null);
+  useEffect(()=>()=>{if(urlRef.current)URL.revokeObjectURL(urlRef.current);},[]);
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>()=>controller.current?.abort(),[]);
-  async function run(kind:"audit"|"report"|"stats"){
+  async function run(kind:"audit"|"report"|"stats"|"all"){
     if(controller.current)return;
     const current=new AbortController();
-    controller.current=current;setBusy(kind);setFailed(false);setMessage("");setProgress(null);
+    controller.current=current;setBusy(kind);setFailed(false);setMessage("");setProgress(null);setBundleProgress(null);setBundleUrl(null);if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
     try{
-      if(kind==="audit"){
+      if(kind==="all"){
+        const blob=await prepareFullExport({signal:current.signal,summary,onAudit:onAuditComplete,onScan:setProgress,onProgress:setBundleProgress});
+        current.signal.throwIfAborted();
+        const url=URL.createObjectURL(blob);urlRef.current=url;setBundleUrl(url);
+        const anchor=document.createElement("a");anchor.href=url;anchor.download="shivanyams-full-export.zip";document.body.appendChild(anchor);anchor.click();anchor.remove();
+        setMessage("Full export download started.");
+      }else if(kind==="audit"){
         const report=await runContentAudit(current.signal,value=>{if(!current.signal.aborted)setProgress(value);});
         if(current.signal.aborted)return;
         onAuditComplete(auditSummary(report));
@@ -111,14 +122,15 @@ export function CommandActionCenter({ counts, summary, onAuditComplete }: { coun
       </div>
     </div>
     <div className="command-action-primary">
-      <ExportManagerButton/>
-      <ImportPostButton/>
+      <ExportManagerButton disabled={busy!==null}/>
+      <ImportPostButton disabled={busy!==null}/>
+      <button type="button" className="command-bundle-trigger" disabled={busy!==null} aria-busy={busy==="all"} title="Download all published posts, schemas and reports in one ZIP" onClick={()=>void run("all")}><DownloadIcon size={14}/><span>Download All</span></button>
       <button type="button" className="command-audit-trigger" disabled={busy!==null} aria-busy={busy==="audit"} aria-label="Refresh Content Audit" title="Refresh Content Audit" onClick={()=>void run("audit")}><RefreshGlyph size={14} spinning={busy==="audit"}/><span>Refresh Audit</span></button>
       <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} title="Download full AdSense Readiness JSON" onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense JSON</span></button>
       <button type="button" className="command-stats-trigger" disabled={busy!==null} aria-busy={busy==="stats"} title="Download full statistics report JSON" onClick={()=>void run("stats")}><DownloadIcon size={14}/><span>Stats Report</span></button>
     </div>
     {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>
-      {busy==="audit"||progress?.phase==="complete"?<AuditProgressPanel progress={progress} running={busy==="audit"}/>:busy==="report"?"Preparing AdSense report…":busy==="stats"?"Preparing statistics report…":message}
+      {bundleProgress?<FullExportPanel progress={bundleProgress} scan={progress} failed={failed} message={message} url={bundleUrl}/>:busy==="audit"||progress?.phase==="complete"?<AuditProgressPanel progress={progress} running={busy==="audit"}/>:busy==="report"?"Preparing AdSense report…":busy==="stats"?"Preparing statistics report…":message}
     </div>}
     <div className="command-action-groups">
       {actionGroups.map(group => <div key={group.label} className="command-action-group">
@@ -149,10 +161,37 @@ function AuditProgressPanel({progress,running}:{progress:AuditProgress|null;runn
   const label=complete?"Audit completed":progress?.phase==="comparing"||progress?.phase==="complete"?"Comparing and finalizing posts…":progress?.phase==="failed"?"Audit request finishing…":total===null?"Preparing published catalogue…":"Scanning published posts…";
   return <div className="command-audit-detail" data-complete={complete}>
     <div className="command-audit-detail-heading"><strong>{label}</strong><strong>{percentage===null?"—%":<CommandNumber value={percentage} decimals={1} suffix="%"/>}</strong></div>
-    <div className="command-audit-track" role="progressbar" aria-label="Post scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage??undefined}>
+    <div className="command-audit-track" data-running={running} role="progressbar" aria-label="Post scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage??undefined}>
       {percentage===null?<span className="command-audit-indeterminate"/>:<span className="command-audit-fill" style={{width:percentage+"%"}}/>}
     </div>
     <div className="command-audit-counts">{[["Scanned",total===null?null:processed],["Remaining",total===null?null:Math.max(0,total-processed)],["Total posts",total]].map(([name,value])=><div key={String(name)}><small>{name}</small><strong><CommandNumber value={typeof value==="number"?value:null}/></strong></div>)}</div>
+    {running&&<AuditElapsed/>}
     {!complete&&percentage===100&&<small>Scan complete; audit is saved only after cross-post comparison.</small>}
+  </div>;
+}
+
+function AuditElapsed(){
+  const [start]=useState(()=>Date.now());
+  const [seconds,setSeconds]=useState(0);
+  useEffect(()=>{const id=window.setInterval(()=>setSeconds(Math.floor((Date.now()-start)/1000)),1000);return()=>window.clearInterval(id);},[start]);
+  return <small>Processing · {Math.floor(seconds/60)}m {seconds%60}s · waiting for verified updates</small>;
+}
+
+function FullExportPanel({progress,scan,failed,message,url}:{progress:FullExportProgress;scan:AuditProgress|null;failed:boolean;message:string;url:string|null}){
+  const done=progress.stage===FULL_EXPORT_STEPS.length&&!!url;
+  const percent=done?100:Math.min(99.9,(progress.stage+(progress.fraction??0))/FULL_EXPORT_STEPS.length*100);
+  return <div className="command-audit-detail command-full-export" data-complete={done}>
+    <div className="command-audit-detail-heading"><strong>{failed?"Export failed":done?"Full export completed":"Preparing full export…"}</strong><strong><CommandNumber value={percent} decimals={1} suffix="%"/></strong></div>
+    <div className="command-audit-track" data-running={!done&&!failed} role="progressbar" aria-label="Overall export progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span className="command-audit-fill" style={{width:percent+"%"}}/></div>
+    {FULL_EXPORT_STEPS.map((label,i)=>{
+      const complete=i<progress.stage,active=i===progress.stage&&!failed&&!done;
+      return <div className="command-export-step" key={label} data-active={active} data-complete={complete}>
+        <div className="command-export-step-label"><span>{complete?"✓":active?<RefreshGlyph size={14} spinning/>:"○"}</span><strong>{label}</strong><small>{complete?"Done":active?progress.fraction===null?"Working…":<CommandNumber value={progress.fraction*100} decimals={1} suffix="%"/>:"Pending"}</small></div>
+        {active&&<><small>{progress.detail}</small><div className="command-audit-track" data-running="true">{progress.fraction===null?<span className="command-audit-indeterminate"/>:<span className="command-audit-fill" style={{width:progress.fraction*100+"%"}}/>}</div>{i===0&&<AuditProgressPanel progress={scan} running/>}</>}
+      </div>;
+    })}
+    {failed&&<p role="alert">{message}</p>}
+    {!done&&!failed&&<AuditElapsed/>}
+    {done&&<a className="admin-secondary-button" href={url!} download="shivanyams-full-export.zip">Download ZIP again</a>}
   </div>;
 }

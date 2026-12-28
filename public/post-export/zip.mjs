@@ -26,19 +26,33 @@ function header(size,signature){
   return {bytes,view};
 }
 export class JsonZip {
-  constructor(){
+  constructor(bundle=false){
+    this.bundle=bundle;
     this.local=[];this.central=[];this.names=new Set();this.offset=0;this.centralSize=0;this.raw=0;this.finished=false;
   }
   async add(name,document){
+    if(this.bundle){
+      if(!["reports/content-audit.json","reports/adsense-readiness.json","reports/statistics.json","manifest.json"].includes(name)||!document||typeof document!=="object"||Array.isArray(document))throw new Error("Invalid bundle report.");
+      return this.write(name,encoder.encode(JSON.stringify(document,null,2)));
+    }
     if(this.finished||this.names.size>=MAX_FILES)throw new Error("Archive file limit reached.");
     if(typeof name!=="string"||name.includes(String.fromCharCode(0))||!/^([a-z-]+)\/[1-9]\d*-[^/\\]+\.json$/u.test(name)&&!/^reports\/(?:individual\/[1-9]\d*-report|combined-seo-report|combined-audit-report|combined-adsense-readiness|combined-issues|export-summary)\.json$/u.test(name)&&name!=="AI-INSTRUCTIONS.md"||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
     if(!document||(typeof document!=="object"&&!(name==="AI-INSTRUCTIONS.md"&&typeof document==="string"))||Array.isArray(document))throw new Error("Invalid export document.");
+    return this.write(name,encoder.encode(name==="AI-INSTRUCTIONS.md"?document:JSON.stringify(document,null,2)));
+  }
+  async addArchive(name,blob){
+    if(!this.bundle||!["all-posts.zip","schemas-and-ai-instructions.zip"].includes(name)||!(blob instanceof Blob)||blob.size<22||blob.size>MAX_ZIP)throw new Error("Invalid nested ZIP.");
+    const magic=new Uint8Array(await blob.slice(0,4).arrayBuffer());
+    if(magic[0]!==80||magic[1]!==75||magic[2]!==3||magic[3]!==4)throw new Error("Invalid nested ZIP signature.");
+    return this.write(name,new Uint8Array(await blob.arrayBuffer()),true);
+  }
+  async write(name,data,stored=false){
+    if(this.finished||this.names.size>=MAX_FILES||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
     const filename=encoder.encode(name);
     if(filename.length>65535)throw new Error("Export filename is too long.");
-    const data=encoder.encode(name==="AI-INSTRUCTIONS.md"?document:JSON.stringify(document,null,2));
     if(this.raw+data.length>MAX_RAW)throw new Error("Export exceeds browser memory limit. Narrow category or status.");
     const crc=crc32(data);
-    const {method,blob}=await compress(data);
+    const {method,blob}=stored?{method:0,blob:new Blob([data])}:await compress(data);
     const localSize=30+filename.length+blob.size;
     const centralSize=46+filename.length;
     if(this.offset+localSize+this.centralSize+centralSize+22>MAX_ZIP)throw new Error("ZIP exceeds 128 MiB. Narrow category or status.");

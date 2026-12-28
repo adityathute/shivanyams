@@ -51,7 +51,7 @@ export function CommandTrafficSkeleton() {
 function ActionSkeleton() {
   return <section className="command-center-card command-action-center admin-post-skeleton command-skeleton" aria-busy="true" aria-label="Loading action center">
     <div className="command-center-heading command-action-heading"><div><h2><Bone width="105px" height="16px"/></h2><p><Bone width="135px"/></p></div><div className="command-action-total"><Bone width="42px" height="26px"/></div></div>
-    <div className="command-action-primary">{["Export Manager","Import Post","Refresh Audit","AdSense JSON","Stats Report"].map(label=><div className="command-action-primary-placeholder" key={label}><Bone width="14px" height="14px"/><span className="command-action-placeholder-label"><span>{label}</span></span></div>)}</div>
+    <div className="command-action-primary">{["Export Manager","Import Post","Download All","Refresh Audit","AdSense JSON","Stats Report"].map(label=><div className="command-action-primary-placeholder" key={label}><Bone width="14px" height="14px"/><span className="command-action-placeholder-label"><span>{label}</span></span></div>)}</div>
     <div className="command-action-groups">{actionGroups.map(group=><div className="command-action-group" key={group.label}><h3>{group.label}</h3><div className="command-action-rows">{group.items.map(item=><div className="command-action-link" key={item.label}><span className="command-action-icon"><Bone width="16px" height="16px"/></span><span className="command-action-label">{item.label}</span>{item.count&&<span className="command-action-count"><Bone width="28px" height="1em"/></span>}<span className="command-action-arrow"><Bone width="14px" height="14px"/></span></div>)}</div></div>)}</div>
   </section>;
 }

@@ -2,56 +2,22 @@
 
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { DownloadIcon, Select } from "shivanya-ui";
-import { adminFetch } from "../../app/admin/admin-utils";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { ModalCloseButton } from "./ModalCloseButton";
+import { preparePostZip } from "@/lib/prepare-post-zip";
 import { postExportFilename } from "../../lib/post-export-filename";
 import "./export-manager.css";
 
 const categories = [["jobs","Jobs"],["schemes","Schemes"],["exams","Examination"],["admit-cards","Admit Cards"],["results","Results"],["guides","Guides"],["videos","Videos"],["tools","Tools"]];
-const BATCH_SIZE=20;
-type Plan = {token:string;total:number;parts:number;part_size:number};
-type DocumentBatch = {part:number;documents:{name:string;document:object}[];adsense_policy?:object;report_instructions?:string};
-type WorkerReply = {type:"progress"|"batch-done";count:number}|{type:"ready";blob:Blob}|{type:"error";message:string};
 type Stage = "idle"|"planning"|"json"|"zip"|"ready";
 type Ready = {blob:Blob;filename:string; naming:Parameters<typeof postExportFilename>[0]};
 
 export type ExportManagerHandle = {open:()=>void};
 
-function workerRequest(worker:Worker, message:object, expected:"batch-done"|"ready", signal:AbortSignal, progress:(count:number)=>void):Promise<WorkerReply>{
-  return new Promise((resolve,reject)=>{
-    const timeout=window.setTimeout(()=>{cleanup();reject(new Error("Browser ZIP processing timed out. Narrow the export or try again."));},120000);
-    function cleanup(){
-      window.clearTimeout(timeout);
-      worker.removeEventListener("message",receive);
-      worker.removeEventListener("error",failed);
-      worker.removeEventListener("messageerror",failed);
-      signal.removeEventListener("abort",abort);
-    }
-    function abort(){cleanup();reject(new DOMException("Export canceled","AbortError"));}
-    function failed(){cleanup();reject(new Error("Browser ZIP worker failed."));}
-    function receive(event:MessageEvent<WorkerReply>){
-      const reply=event.data;
-      if(reply.type==="progress"){progress(reply.count);return;}
-      cleanup();
-      if(reply.type==="error")reject(new Error(reply.message));
-      else if(reply.type===expected)resolve(reply);
-      else reject(new Error("Unexpected ZIP worker response."));
-    }
-    if(signal.aborted){abort();return;}
-    signal.addEventListener("abort",abort,{once:true});
-    worker.addEventListener("message",receive);
-    worker.addEventListener("error",failed);
-    worker.addEventListener("messageerror",failed);
-    try{worker.postMessage(message);}catch(error){cleanup();reject(error);}
-  });
-}
-
-export function ExportManagerButton({staff=false,allowedCategories,canExportOthers=false,ref}:{staff?:boolean;allowedCategories?:string[];canExportOthers?:boolean;ref?:Ref<ExportManagerHandle>}={}){
+export function ExportManagerButton({staff=false,allowedCategories,canExportOthers=false,disabled=false,ref}:{staff?:boolean;allowedCategories?:string[];canExportOthers?:boolean;disabled?:boolean;ref?:Ref<ExportManagerHandle>}={}){
   const titleId=useId();
   const dialog=useRef<HTMLDialogElement>(null);
   const controller=useRef<AbortController|null>(null);
-  const workerRef=useRef<Worker|null>(null);
   const downloadUrls=useRef(new Set<string>());
   const [scope,setScope]=useState(staff?"mine":"all");
   const [category,setCategory]=useState("all");
@@ -69,74 +35,34 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
   const stageLabel=stage==="planning"?"Checking export scope…":stage==="json"?"Preparing JSON files…":stage==="zip"?"Finalizing ZIP…":stage==="ready"?"ZIP ready to download":"Ready to prepare";
 
   useEffect(()=>{const urls=downloadUrls.current;return()=>{
-    controller.current?.abort();workerRef.current?.terminate();
+    controller.current?.abort();
     for(const url of urls)URL.revokeObjectURL(url);
     urls.clear();
   };},[]);
 
   function reset(){
     controller.current?.abort();controller.current=null;
-    workerRef.current?.terminate();workerRef.current=null;
     setStage("idle");setTotal(0);setProcessed(0);setReady(null);setSent(false);setError("");
   }
   function open(){if(dialog.current?.open)return;reset();setCategory("all");if(staff&&!canExportOthers)setScope("mine");dialog.current?.showModal();}
   useImperativeHandle(ref,()=>({open}));
   function close(){reset();dialog.current?.close();}
-  async function request(body:object,signal:AbortSignal){
-    const response=await adminFetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal,cache:"no-store"});
-    if(!response.ok){
-      const data=await response.json().catch(()=>({}));
-      throw new Error(typeof data.detail==="string"?data.detail:"Export failed ("+response.status+").");
-    }
-    return response;
-  }
   async function prepare(){
     if(controller.current||!validCategory)return;
     reset();
     const active=new AbortController();
     controller.current=active;setStage("planning");
-    let worker:Worker|null=null;
     try{
-      const response=await request({action:"plan",scope,category,status:staff&&scope==="accessible"?"published":status,part_size:BATCH_SIZE},active.signal);
-      const plan=await response.json() as Plan;
+      const selectedStatus=staff&&scope==="accessible"?"published":status;
+      const result=await preparePostZip({endpoint,scope,category,status:selectedStatus,signal:active.signal,onProgress:p=>{
+        if(!active.signal.aborted){setStage(p.phase);setTotal(p.total);setProcessed(p.processed);}
+      }});
       if(active.signal.aborted)return;
-      if(!plan.token||!Number.isInteger(plan.total)||plan.total<1||plan.total>10000||plan.part_size!==BATCH_SIZE||plan.parts!==Math.ceil(plan.total/BATCH_SIZE))throw new Error("Invalid export plan.");
-      setTotal(plan.total);setStage("json");
-      const exportedCategories = new Set<string>();
-      let singleSlug = "";
-      for(let part=1;part<=plan.parts;part++){
-        const batchResponse=await request({action:"documents",token:plan.token,part},active.signal);
-        const batch=await batchResponse.json() as DocumentBatch;
-        if(active.signal.aborted)return;
-        const expected=Math.min(BATCH_SIZE,plan.total-(part-1)*BATCH_SIZE);
-        if(batch.part!==part||!Array.isArray(batch.documents)||batch.documents.length!==expected)throw new Error("Incomplete export batch.");
-        for (const entry of batch.documents) {
-          const document = entry.document as {category?: string; post?: {slug?: string}};
-          if (typeof document.category === "string") exportedCategories.add(document.category);
-          if (plan.total === 1) singleSlug = document.post?.slug || "";
-        }
-        if(!worker){worker=new Worker("/post-export/worker.mjs",{type:"module"});workerRef.current=worker;}
-        const reply=await workerRequest(worker,{type:"batch",documents:batch.documents,adsense_policy:batch.adsense_policy,report_instructions:batch.report_instructions},"batch-done",active.signal,count=>{
-          if(!active.signal.aborted)setProcessed(count);
-        });
-        if(reply.type!=="batch-done"||reply.count!==Math.min(part*BATCH_SIZE,plan.total))throw new Error("Unexpected prepared file count.");
-      }
-      if(active.signal.aborted)return;
-      if(!worker)throw new Error("No export documents prepared.");
-      setStage("zip");
-      const result=await workerRequest(worker,{type:"finish",total:plan.total},"ready",active.signal,()=>{});
-      if(active.signal.aborted)return;
-      if(result.type!=="ready"||!(result.blob instanceof Blob)||!result.blob.size)throw new Error("Invalid prepared ZIP.");
-      const naming = {categories:[...exportedCategories], count:plan.total, slug:singleSlug, scope, status:staff&&scope==="accessible"?"published":status, extension:"zip" as const};
-      setReady({blob:result.blob,filename:postExportFilename(naming),naming});
-      setStage("ready");
+      const naming={categories:result.categories,count:result.total,slug:result.slug,scope,status:selectedStatus,extension:"zip" as const};
+      setReady({blob:result.blob,filename:postExportFilename(naming),naming});setStage("ready");
     }catch(err){
       if(!active.signal.aborted){setStage("idle");setTotal(0);setProcessed(0);setReady(null);setError(err instanceof Error?err.message:"Export failed.");}
-    }finally{
-      worker?.terminate();
-      if(workerRef.current===worker)workerRef.current=null;
-      if(controller.current===active)controller.current=null;
-    }
+    }finally{if(controller.current===active)controller.current=null;}
   }
   function download(){
     if(!ready||busy)return;
@@ -150,7 +76,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
     setSent(true);
   }
   return <>
-    <button type="button" className="admin-secondary-button admin-export-manager-trigger" onClick={open}><DownloadIcon size={16}/><span>Export Manager</span></button>
+    <button type="button" className="admin-secondary-button admin-export-manager-trigger" disabled={disabled} onClick={open}><DownloadIcon size={16}/><span>Export Manager</span></button>
     <dialog ref={dialog} className="admin-analytics-modal admin-export-manager-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();close();}}>
       <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Prepare one JSON ZIP with V8 audit, SEO, AdSense and AI review instructions.</p></div><ModalCloseButton onClick={close}/></header>
       <div className="admin-export-manager-body">

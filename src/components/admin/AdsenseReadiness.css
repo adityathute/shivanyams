@@ -62,19 +62,19 @@
 .adsense-readiness .readiness-tabs{flex:0 0 auto;width:auto;flex-wrap:nowrap;padding:3px;box-sizing:border-box}
 .adsense-readiness .readiness-tabs button{white-space:nowrap;min-height:30px;padding:5px 9px}
 .adsense-readiness .readiness-tab-short{display:none}
-.adsense-readiness .readiness-filters{display:grid;grid-template-columns:minmax(100px,1fr) minmax(130px,160px) minmax(130px,160px);flex:1;gap:8px;min-width:0}
+.adsense-readiness .readiness-toolbar > .readiness-filters{display:grid;grid-template-columns:minmax(100px,1fr) minmax(130px,160px) minmax(130px,160px);flex:1;gap:8px;min-width:0;align-items:center}
 .adsense-readiness .readiness-filters .management-search{--management-search-height:38px;min-width:0;width:100%}
-.adsense-readiness .readiness-filters .shivanya-select-field{min-width:0;max-width:none;width:100%}
-.adsense-readiness .readiness-filters .shivanya-select-control{position:relative;width:100%;min-width:0}
-.adsense-readiness .readiness-filters select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;max-width:none;height:38px;box-sizing:border-box;padding:0 28px 0 10px;cursor:pointer}
+.adsense-readiness .readiness-toolbar .readiness-filters > .shivanya-select-field{min-width:0;max-width:none;width:100%}
+.adsense-readiness .readiness-toolbar .readiness-filters .shivanya-select-control{position:relative;width:100%;min-width:0}
+.adsense-readiness .readiness-toolbar .readiness-filters select.shivanya-select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;max-width:none;height:38px;min-height:38px;box-sizing:border-box;padding:0 28px 0 10px;cursor:pointer;display:block;margin:0}
 .adsense-readiness .readiness-filters .shivanya-select-arrow{right:12px;pointer-events:none}
-@media(max-width:1050px){.adsense-readiness .readiness-toolbar{flex-wrap:wrap}.adsense-readiness .readiness-filters{flex:1 1 100%}}
+@media(max-width:1050px){.adsense-readiness .readiness-toolbar{flex-wrap:wrap}.adsense-readiness .readiness-toolbar > .readiness-filters{flex:1 1 100%}}
 @media(max-width:700px){
  .adsense-readiness .readiness-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
  .adsense-readiness .readiness-tabs{width:100%;gap:4px}
  .adsense-readiness .readiness-tabs button{flex:1;min-width:0;padding-inline:5px}
  .adsense-readiness .readiness-tab-full{display:none}
  .adsense-readiness .readiness-tab-short{display:inline}
- .adsense-readiness .readiness-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
- .adsense-readiness .readiness-filters .management-search{grid-column:1/-1}
+ .adsense-readiness .readiness-toolbar > .readiness-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adsense-readiness .readiness-toolbar .readiness-filters > .management-search{grid-column:1/-1}
 }

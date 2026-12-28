@@ -93,8 +93,12 @@ def traffic_records_query(scope, metric, params):
     """Allow nested histories without dropping the parent dashboard window."""
     post = metric in ("post_views", "post_visitors")
     query = scope.views(post=post)
-    if params.get("visitor_scope") == "active":
+    visitor_scope = params.get("visitor_scope")
+    if visitor_scope == "active":
         query = query.filter(viewed_at__gte=scope.upper - timedelta(minutes=5))
+    elif metric == "website_views" and visitor_scope in ("registered", "anonymous"):
+        registered = scope.identities.registered_website_events()
+        query = query.filter(registered if visitor_scope == "registered" else ~registered)
     visitor = params.get("visitor_id")
     path = params.get("path")
     post_id = params.get("post_id")
@@ -122,7 +126,7 @@ def metric_records(scope, metric, offset, limit, params):
     visitor_scope = params.get("visitor_scope")
     if visitor_scope is not None and not (
         (metric == "website_visitors" and visitor_scope in ("anonymous", "active"))
-        or (metric == "website_views" and visitor_scope == "active")
+        or (metric == "website_views" and visitor_scope in ("active", "registered", "anonymous"))
     ):
         raise ValidationError({"visitor_scope": "Invalid visitor scope for this metric."})
     if metric == "tags":

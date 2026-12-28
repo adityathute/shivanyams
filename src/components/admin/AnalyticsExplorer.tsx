@@ -181,7 +181,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   }
   // Only link scopes the records API can reproduce without dropping filters.
   function exactRecords(steps: Step[]): string | undefined {
-    if (staffLevel !== undefined || !report || !["today","yesterday","24h","7","30","180","365","all"].includes(period)) return;
+    if (staffLevel !== undefined || !report || !["today","yesterday","24h","7","30","90","180","365","all"].includes(period)) return;
     if (source !== "website" && source !== "post") return;
     const params = new URLSearchParams({period, as_of:report.end});
     for (const step of steps) {

@@ -197,3 +197,15 @@ test("explorer reporting date and source remain stable in admin links", () => {
   }
   assert.equal(parseExplorerSource("bad"),"website");
 });
+
+
+test("traffic intelligence links retain 90-day period and resolved view scopes", () => {
+  assert.equal(parsePeriod("90"), "90");
+  const stamp = "2026-12-28T08:00:00Z";
+  for (const scope of ["registered", "anonymous"]) {
+    const link = new URL(recordHref("website_views", "90", stamp, scope), "https://example.invalid");
+    assert.equal(link.searchParams.get("visitor_scope"), scope);
+    assert.equal(link.searchParams.get("period"), "90");
+    assert.equal(link.searchParams.get("as_of"), stamp);
+  }
+});

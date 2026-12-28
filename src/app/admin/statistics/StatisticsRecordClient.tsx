@@ -47,7 +47,7 @@ function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDism
       visitor_id: visitor, ...(postTraffic && nested.post_id ? {post_id:nested.post_id} : {}), ...(!postTraffic && nested.path ? {path:nested.path} : {}),
     })});
   }
-  if (metric === "website_views" && typeof row.path === "string" && cutoff) links.push({label:"All views of this path", href:recordHref("website_views",period,cutoff,visitorScope === "active" ? "active" : undefined,{path:row.path})});
+  if (metric === "website_views" && typeof row.path === "string" && cutoff) links.push({label:"All views of this path", href:recordHref("website_views",period,cutoff,visitorScope,{path:row.path})});
   if (postId && cutoff) {
     for (const [key,label] of [["post_views","Post views"],["post_visitors","Post visitors"],["questions","Questions"],["comments","Comments"],["likes","Likes"],["dislikes","Dislikes"],["shares","Shares"],["saved","Saved posts"],["reports","Reports"]] as const) {
       if (metric !== key || !nested.post_id) links.push({label,href:recordHref(key,period,cutoff,undefined,{post_id:postId})});
@@ -147,7 +147,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
     <div className="statistics-record-summary">
       <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : <ResponsiveNumber value={total}/>}</strong></div>
       <div><small>Total in this scope</small><strong>{!loading && (detail?.scope_total ?? accounts?.scope_total) != null ? <ResponsiveNumber value={detail?.scope_total ?? accounts?.scope_total}/> : "—"}</strong></div>
-      <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
+      <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? (metric==="website_views"?" · anonymous views":" · anonymous visitors") : visitorScope === "registered" ? " · registered views" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
       <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
     </div>
     {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Selected scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+statisticsLabel(value,key)).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
@@ -211,9 +211,9 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const raw = params.get("as_of");
   const cutoff = isTimestamp(raw) ? raw : undefined;
   const requestedScope = params.get("visitor_scope");
-  const visitorScope = (metric === "website_visitors" && requestedScope === "anonymous") || (["website_visitors","website_views"].includes(metric) && requestedScope === "active") ? requestedScope : undefined;
+  const visitorScope = (metric === "website_visitors" && (requestedScope === "anonymous" || requestedScope === "active")) || (metric === "website_views" && (requestedScope === "active" || requestedScope === "anonymous" || requestedScope === "registered")) ? requestedScope : undefined;
   const nested = readNestedScope(metric, params);
-  const title = nested.answered ? (nested.answered==="yes"?"Answered Questions":"Unanswered Questions") : nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
+  const title = nested.answered ? (nested.answered==="yes"?"Answered Questions":"Unanswered Questions") : nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "registered" ? "Registered Website Views" : visitorScope === "anonymous" ? (metric === "website_views" ? "Anonymous Website Views" : "Anonymous Visitors") : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
     <div className="statistics-record-nav">
       <Link className="statistics-back management-back-button" href={statisticsHref(params.get("from")==="engagement"?"engagement":params.get("from")==="traffic"?"traffic":"details", period)}><ArrowLeftIcon size={16} aria-hidden="true"/><span>Back to Statistics</span></Link>

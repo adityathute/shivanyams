@@ -6,6 +6,7 @@ export const PERIOD_OPTIONS: { value: StatisticsPeriod; label: string }[] = [
   { value: "24h", label: "Last 24 Hours" },
   { value: "7", label: "Last 7 Days" },
   { value: "30", label: "Last 30 Days" },
+  { value: "90", label: "Last 3 Months" },
   { value: "180", label: "Last 6 Months" },
   { value: "365", label: "Last 1 Year" },
   { value: "all", label: "All Time" },
@@ -50,7 +51,7 @@ export const RECORD_METRICS = [
 ] as const;
 export type MetricKey = typeof RECORD_METRICS[number][0];
 export type RecordKey = MetricKey | "auth-accounts" | "auth-registrations";
-export type VisitorScope = "anonymous" | "active";
+export type VisitorScope = "anonymous" | "active" | "registered";
 
 export function isRecordKey(value: string): value is RecordKey {
   return value === "auth-accounts" || value === "auth-registrations" || RECORD_METRICS.some(([key]) => key === value);
@@ -85,7 +86,7 @@ export type NestedRecordScope = Partial<Record<"visitor_id" | "path" | "post_id"
 export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: string, visitorScope?: VisitorScope, nested: NestedRecordScope = {}) {
   const params = new URLSearchParams({ period });
   if (asOf && metric !== "auth-accounts") params.set("as_of", asOf);
-  if ((metric === "website_visitors" || (metric === "website_views" && visitorScope === "active")) && visitorScope) params.set("visitor_scope", visitorScope);
+  if (visitorScope && ((metric === "website_visitors" && visitorScope !== "registered") || metric === "website_views")) params.set("visitor_scope", visitorScope);
   if (metric !== "auth-accounts" && metric !== "auth-registrations") {
     for (const key of ["visitor_id", "path", "post_id", "comment_id", "tag", "device", "language", "category", "view_type", "answered"] as const) {
       if (nested[key]) params.set(key, nested[key]);

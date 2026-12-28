@@ -15,14 +15,11 @@ import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import AdminLiveHeader from "./AdminLiveHeader";
 import AdminKpiRow, { type CommandSummary } from "./AdminKpiRow";
-import { statisticsExplorerHref } from "./statistics/statistics-navigation";
+import { CommandTraffic } from "./CommandTraffic";
 import "./command-center.css";
 
 type Summary = CommandSummary;
-const number = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-IN") : "—";
 const responsive = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? <CommandNumber value={value}/> : "—";
-const timestamp = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value)) + " IST" : "—";
-const periodLabels = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
 
 function useSummary(account: string | null) {
   const [snapshot, setSnapshot] = useState<{ account: string; data: Summary } | null>(null);
@@ -97,22 +94,12 @@ export default function AdminCommandCenter() {
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   if (loading) return <AdminLoadingSkeleton fullPage />;
   if (!isAdmin || !account) return null;
-  const maxViews = Math.max(1, ...(summary?.daily.map(row => row.views) ?? []));
   return <CommandNumberMotion><main className="admin-page"><div className="admin-shell command-center">
     <AdminLiveHeader key={account} account={account}/>
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
     <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
     <div className="command-center-main">
-      <section className="command-center-card command-center-traffic">
-        <div className="command-center-heading"><div><h2>Traffic intelligence</h2><p>Public website activity · IST</p></div><Link href="/admin/statistics?section=overview&period=7" prefetch={false}>Full statistics →</Link></div>
-        <div className="command-center-traffic-totals">{(["visitors","website"] as const).map(source=><Link key={source} href={statisticsExplorerHref(source,"7",summary?.checked_at)} prefetch={false}><small>{source==="visitors"?"Visitors":"Views"} · last 7 days</small><strong>{responsive(summary?.periods["7"][source==="visitors"?"visitors":"views"])}</strong></Link>)}</div>
-        <div className="command-center-chart" role="group" aria-label="Page views for the last seven calendar dates, including today">
-          {summary?.daily.map(row => <div key={row.day} className="command-center-chart-column" title={`${row.day}: ${number(row.views)} views`}><small>{responsive(row.views)}</small><div className="command-center-chart-track"><div style={{ height: `${row.views / maxViews * 100}%` }} className="command-center-chart-bar"/></div><small>{row.day.slice(-2)}</small></div>)}
-          {!summary && <p>{refreshing ? "Loading traffic…" : "Traffic data unavailable"}</p>}
-        </div>
-        <small>Last 7 calendar dates · today is partial · Updated {timestamp(summary?.checked_at)}</small>
-        <table className="command-center-table"><thead><tr><th>Period</th><th>Visitors</th><th>Views</th></tr></thead><tbody>{periodLabels.map(([key,label]) => <tr key={key}><th scope="row">{label}</th><td>{summary?<Link href={statisticsExplorerHref("visitors",key,summary.checked_at)} prefetch={false} aria-label={label+" visitors"}>{responsive(summary.periods[key].visitors)}</Link>:"—"}</td><td>{summary?<Link href={statisticsExplorerHref("website",key,summary.checked_at)} prefetch={false} aria-label={label+" website views"}>{responsive(summary.periods[key].views)}</Link>:"—"}</td></tr>)}</tbody></table>
-      </section>
+      <CommandTraffic key={account} account={account}/>
       <ActionCenter counts={counts}/>
     </div>
   </div></main></CommandNumberMotion>;

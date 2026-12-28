@@ -1,7 +1,7 @@
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 
-export type StatisticsPeriod = "today" | "yesterday" | "24h" | "7" | "30" | "180" | "365" | "all";
+export type StatisticsPeriod = "today" | "yesterday" | "24h" | "7" | "30" | "90" | "180" | "365" | "all";
 type Views<K extends string, V = string> = Record<K, V> & { views: number };
 type Totals<K extends string> = Record<K, string> & { total: number };
 type Definitions = Record<string, string>;
@@ -225,7 +225,7 @@ export type AuthAccountRecords = {
 
 export async function fetchStatisticRecords(
   metric: string, period: StatisticsPeriod, asOf: string | undefined,
-  offset: number, limit: number, signal: AbortSignal, visitorScope?: "anonymous" | "active",
+  offset: number, limit: number, signal: AbortSignal, visitorScope?: "anonymous" | "active" | "registered",
   filters: Readonly<Record<string, string>> = {},
 ): Promise<StatisticsRecords> {
   const params = new URLSearchParams({ metric, period, offset: String(offset), limit: String(limit) });

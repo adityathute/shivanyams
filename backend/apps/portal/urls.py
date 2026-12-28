@@ -29,6 +29,7 @@ from .admin_content_audit import (
     StaffContentAudit,
 )
 from .admin_command_summary import AdminCommandSummary
+from .admin_command_traffic import AdminCommandTraffic
 from .admin_command_inventory import AdminCommandInventory
 from .admin_vps_health import AdminVpsHealth
 from .admin_live_views import AdminLiveWebsiteViews
@@ -248,6 +249,7 @@ urlpatterns = [
     path("staff/notification-counts/", StaffNotificationCounts.as_view(), name="staff-notification-counts"),
     path("admin/notification-counts/", AdminNotificationCounts.as_view(), name="admin-notification-counts"),
     path("admin/command-summary/", AdminCommandSummary.as_view(), name="admin-command-summary"),
+    path("admin/command-traffic/", AdminCommandTraffic.as_view(), name="admin-command-traffic"),
     path("admin/command-inventory/", AdminCommandInventory.as_view(), name="admin-command-inventory"),
     path("admin/vps-health/", AdminVpsHealth.as_view(), name="admin-vps-health"),
     path("admin/live-website-views/", AdminLiveWebsiteViews.as_view(), name="admin-live-website-views"),

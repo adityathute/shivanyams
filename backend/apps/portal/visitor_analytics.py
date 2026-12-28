@@ -162,6 +162,14 @@ class VisitorAnalytics:
         )
         return WebsiteView.objects.filter(query)
 
+    def registered_website_events(self):
+        """Same resolved account definition as event_identity_keys, for exact view drilldowns."""
+        browsers = {browser for browser, owners in self.owners.items() if len(owners) == 1}
+        legacy = {raw for browser in browsers for raw in self.legacy_browsers.get(browser, ())}
+        return ~Q(auth_user_id="") | (Q(auth_user_id="") & (
+            Q(browser_key__in=browsers) | Q(browser_key="", visitor__visitor_id__in=legacy)
+        ))
+
     def profiles(self, auth_ids):
         profiles = {}
         for visitor in WebsiteVisitor.objects.filter(auth_user_id__in=auth_ids).only("auth_user_id", "full_name", "browser", "last_seen_at").order_by("-last_seen_at").iterator(chunk_size=2000):

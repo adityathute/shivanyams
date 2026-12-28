@@ -23,7 +23,7 @@ from .models import (
 )
 from .visitor_analytics import VisitorAnalytics
 
-PERIODS = {"today": None, "yesterday": None, "24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
+PERIODS = {"today": None, "yesterday": None, "24h": 1, "7": 7, "30": 30, "90": 90, "180": 180, "365": 365, "all": None}
 SNAPSHOTS = frozenset({"edited", "drafts", "review", "tags", "subscribers"})
 METRICS = (
     "users", "website_views", "website_visitors", "questions",

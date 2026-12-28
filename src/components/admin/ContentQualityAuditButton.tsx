@@ -3,16 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
+import { downloadJsonReport, printIndividualReport, runContentAudit } from "../../lib/admin-audit-actions";
+import type { SeoAuditTarget } from "./PostSeoAuditModal";
 import { ModalCloseButton } from "./ModalCloseButton";
 import { ContentAuditEvidence, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
 
 type AuditRow = ContentAuditEvidenceRow & {priority: string};
-type Result = { row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean; snapshot?:boolean };
+type Result = { row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean; snapshot?:boolean; stale?:boolean; compared_published_posts?:number; can_refresh_catalogue?:boolean; limitations?:string };
 function Findings({result, snapshot, onCorrect, editHref}: {result: Result; snapshot: boolean}&AuditCorrectionProps) {
   const row=result.row;
   if(!row)return <p className="seo-audit-note">No saved published audit for this post. An administrator can refresh the full Content Audit.</p>;
   return <section className="seo-audit-check content-quality-findings">
-    <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?"Snapshot; may be outdated":"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
+    <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?(result.stale===false?"Saved catalogue snapshot":result.stale?"Outdated catalogue snapshot":"Saved snapshot; freshness unknown"):"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
+    {snapshot&&typeof result.compared_published_posts==="number"&&<p className="seo-audit-note">Catalogue snapshot: {result.compared_published_posts} published posts compared.</p>}
+    {result.limitations&&<p className="seo-audit-note">{result.limitations}</p>}
     {result.cross_post_details_restricted&&<p className="seo-audit-note">Cross-post details are restricted for staff.</p>}
     <ContentAuditEvidence row={row} comparison={snapshot} onCorrect={onCorrect} editHref={editHref}/>
   </section>;
@@ -54,6 +58,57 @@ export function ContentItemFindings({kind,id,editHref}:{kind:"post"|"submission"
     void load();return()=>controller.abort();
   },[kind,id]);
   return error?<p role="alert" className="admin-error">{error}</p>:result?<Findings result={result} snapshot={result.snapshot===true} editHref={editHref}/>:<p role="status" className="seo-audit-note">Loading content audit…</p>;
+}
+
+export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const running=useRef<AbortController|null>(null);
+  const [result,setResult]=useState<Result|null>(null);
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(true);
+  const [refreshing,setRefreshing]=useState(false);
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();return()=>{running.current?.abort();if(node?.open)node.close();};},[]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    void (async()=>{try{
+      const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/item/"+target.kind+"/"+target.id+"/"),{cache:"no-store",signal:controller.signal});
+      if(!response.ok)throw new Error("Content audit unavailable ("+response.status+").");
+      const value:Result=await response.json();if(!controller.signal.aborted)setResult(value);
+    }catch(err){if(!controller.signal.aborted){setResult(null);setError(err instanceof Error?err.message:"Audit unavailable.");}}
+    finally{if(!controller.signal.aborted)setBusy(false);}})();
+    return()=>controller.abort();
+  },[target.kind,target.id,revision]);
+  function reload(){setBusy(true);setError("");setRevision(v=>v+1);}
+  async function refreshCatalogue(){
+    if(running.current||!result?.can_refresh_catalogue)return;
+    const controller=new AbortController();running.current=controller;setRefreshing(true);setError("");
+    try{await runContentAudit(controller.signal);if(!controller.signal.aborted)reload();}
+    catch(err){if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Catalogue audit failed.");}
+    finally{if(!controller.signal.aborted){running.current=null;setRefreshing(false);}}
+  }
+  function exportReport(print=false){
+    if(!result?.row)return;
+    const data={report_type:"post-content",target:{kind:target.kind,id:target.id,title:target.title},...result};
+    if(print)printIndividualReport("Post Content Audit",data);else downloadJsonReport(data,"post-"+target.id+"-content-audit");
+  }
+  function close(){if(!refreshing)onClose();}
+  return <dialog ref={dialog} className="seo-audit-dialog content-quality-dialog individual-content-dialog" aria-label="Post Content Audit" onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+    <div className="seo-audit-modal-layout">
+      <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT QUALITY</span><h2>Post Content Audit</h2></div><ModalCloseButton label="Close content audit" disabled={refreshing} onClick={close}/></header>
+      <div className="seo-audit-modal-body">
+        <div className="seo-audit-post-meta"><div><small>{target.kind==="post"?"Post":"Submission"} #{target.id}</small><h3 className="seo-audit-post-title">{target.title}</h3></div></div>
+        {error&&<p role="alert" className="admin-error">{error}</p>}
+        {refreshing?<p role="status" className="seo-audit-note">Running the bounded full published catalogue audit…</p>:busy?<p role="status" className="seo-audit-note">Loading content audit…</p>:result&&<Findings result={result} snapshot={result.snapshot===true} editHref={target.editHref}/>}
+      </div>
+      <footer className="seo-audit-modal-footer">
+        <button type="button" className="admin-secondary-button" disabled={busy||refreshing} onClick={reload}>Reload report</button>
+        {result?.can_refresh_catalogue&&<button type="button" className="admin-primary-button" disabled={busy||refreshing} onClick={()=>{if(window.confirm("Recheck all published posts to update cross-post evidence?"))void refreshCatalogue();}}>Recheck catalogue</button>}
+        <button type="button" className="admin-secondary-button" disabled={busy||refreshing||!result?.row} onClick={()=>exportReport()}>Download JSON</button>
+        <button type="button" className="admin-secondary-button" disabled={busy||refreshing||!result?.row} onClick={()=>exportReport(true)}>PDF / Print</button>
+      </footer>
+    </div>
+  </dialog>;
 }
 
 type Props={category:string;document:object;postId?:number|null;className?:string;label?:string}&AuditCorrectionProps;

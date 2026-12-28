@@ -6,6 +6,7 @@ from uuid import UUID
 
 from .audit_run_progress import AuditRunProgress, read_audit_progress
 
+from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -39,6 +40,27 @@ REPORT_SERVICE = "content-audit"
 
 def saved_report():
     return SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values_list("latest", flat=True).first() or None
+
+
+def snapshot_stale(post, report):
+    try:
+        checked = parse_datetime(report.get("checked_at") or "")
+        if checked and timezone.is_naive(checked):
+            checked = timezone.make_aware(checked)
+    except (TypeError, ValueError):
+        checked = None
+    return checked is None or bool(post.updated_at and post.updated_at > checked)
+
+
+def document_result(post):
+    # Only a single authorized saved document, cached by its revision.
+    key = f"content-audit-document:{AUDIT_VERSION}:{post.pk}:{post.updated_at.isoformat()}"
+    result = cache.get(key)
+    if result is None:
+        row = audit_rows([(post.pk, post.category.slug, audit_post_document(post))])[0]
+        result = {"row": row, "checked_at": timezone.now().isoformat()}
+        cache.set(key, result, 300)
+    return result
 
 
 def valid_run_id(value):
@@ -190,9 +212,18 @@ class ContentAuditScores(PrivateStaffView):
                 checked = timezone.make_aware(checked)
         except (TypeError, ValueError):
             checked = None
-        return Response({"scores": {key: {**value, "checked_at": checked_at,
+        result = {key: {**value, "checked_at": checked_at,
             "stale": checked is None or bool(updated[key] and updated[key] > checked)}
-            for key, value in scores.items() if key in ids}})
+            for key, value in scores.items() if key in ids}
+        # A new post has no catalogue score. Give visible rows a provisional
+        # document-only score without silently running a full catalogue audit.
+        if not all_scores:
+            missing = ids - result.keys()
+            for post in posts.filter(pk__in=missing).select_related("category"):
+                local = document_result(post)
+                result[str(post.pk)] = {**content_audit_summary(local["row"]),
+                    "checked_at": local["checked_at"], "stale": False, "document_only": True}
+        return Response({"scores": result})
 
 
 class ContentItemAudit(PrivateStaffView):
@@ -214,7 +245,11 @@ class ContentItemAudit(PrivateStaffView):
                 if row:
                     row = {**row, "audit_score": content_audit_score(row)}
                     return Response({"row": row if admin else staff_safe_row(row), "checked_at": report.get("checked_at"),
-                                     "snapshot": True, "cross_post_details_restricted": not admin})
+                                     "snapshot": True, "stale": snapshot_stale(post, report),
+                                     "compared_published_posts": report.get("compared_published_posts"),
+                                     "can_refresh_catalogue": admin, "cross_post_details_restricted": not admin})
+                return Response({**document_result(post), "snapshot": False, "can_refresh_catalogue": admin,
+                                 "limitations": "Document-only score; no catalogue snapshot. Recheck the published catalogue for cross-post evidence."})
             category, data = post.category.slug, audit_post_document(post)
         elif kind == "submission":
             items = StaffSubmission.objects.all()
@@ -226,7 +261,7 @@ class ContentItemAudit(PrivateStaffView):
             raise ValidationError("Invalid audit item type.")
         row = audit_rows([(item_id, category, data)])[0]
         return Response({"row": row, "checked_at": timezone.now().isoformat(), "snapshot": False,
-                         "limitations": "Saved document only; no cross-post comparison."})
+                         "can_refresh_catalogue": False, "limitations": "Saved document only; no cross-post comparison."})
 
 
 class ContentDocumentAudit(PrivateStaffView):

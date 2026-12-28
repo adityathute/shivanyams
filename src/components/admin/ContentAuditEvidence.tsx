@@ -37,7 +37,7 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
     ["Government domains",row.government_domain_links??"—"],
     ["Dates / Documents",row.structured_dates+" / "+row.structured_documents],
     ...(typeof row.image_references==="number"?[["Saved image references",row.image_references],["Invalid image URLs",row.invalid_image_references??0],["Missing image titles",row.missing_image_titles??0],["PDF URL candidates",row.pdf_reference_candidates??0],["HTTP / local references",`${row.http_asset_references??0} / ${row.local_asset_references??0}`],...(comparison?[["Reused image URLs (informational)",row.reused_image_references??0]]:[])]:[]),
-    ...(comparison?[["Repeated passages",row.repeated_passages]]:[]),
+    ...(comparison?[["Cross-post repeated passages",row.repeated_passages]]:[]),
     ...(comparison&&typeof row.shared_narrative_pct_en==="number"?[["Shared substantial text · EN / MR / HI", [row.shared_narrative_pct_en,row.shared_narrative_pct_mr,row.shared_narrative_pct_hi].map(n=>`${n??0}%`).join(" / ")]]:[]),
   ];
   const evidence=[

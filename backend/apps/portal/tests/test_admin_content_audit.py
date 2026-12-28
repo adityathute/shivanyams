@@ -237,3 +237,20 @@ class AdminContentAuditTests(TestCase):
         self.assertFalse(result.data["snapshot"])
         self.assertIsInstance(result.data["row"]["audit_score"], int)
         self.assertEqual(self.client.get(scores, {"ids": str(draft.pk)}).data["scores"], {})
+
+    def test_new_published_post_has_document_score_until_catalogue_refresh(self):
+        self.admin()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        new = Post.objects.create(category=self.category, slug="new-guide", title_en="New guide",
+                                  status=Post.Status.PUBLISHED, published_at=timezone.now())
+        endpoint = reverse("content-audit-scores")
+        detail = reverse("content-item-audit", args=["post", new.pk])
+        with patch("apps.portal.admin_content_audit.build_published_audit") as builder:
+            score = self.client.get(endpoint, {"ids": str(new.pk)}).data["scores"][str(new.pk)]
+            self.assertTrue(score["document_only"])
+            self.assertEqual(score["score"], self.client.get(detail).data["row"]["audit_score"])
+            builder.assert_not_called()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        score = self.client.get(endpoint, {"ids": str(new.pk)}).data["scores"][str(new.pk)]
+        self.assertNotIn("document_only", score)
+        self.assertTrue(self.client.get(detail).data["snapshot"])

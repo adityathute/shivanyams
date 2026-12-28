@@ -1,6 +1,7 @@
 """Read-only saved-content audit with the same rules as table scores."""
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
@@ -51,7 +52,7 @@ class PostSeoAudit(PrivateStaffView):
                 permitted_seo_target(item, access)
             except PermissionDenied:
                 editable = False
-        return Response({**result, "editable_fields": editable_fields(result) if editable else [],
+        return Response({**result, "checked_at": timezone.now().isoformat(), "editable_fields": editable_fields(result) if editable else [],
                          "seo_values": {field: data.get(field, [] if field == "meta_keywords" else "") for field in FIELDS},
                          "current_values": {field: data.get(field, "") for field in ("title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "featured_image_url", "slug")}, "base_token": token(item) if editable else "", "admin": admin, "title": title, "slug": slug, "status": status, "version": version,
                          "category": category, "languages": ["en", "mr", "hi"] if category == "guides" else ["en"]})

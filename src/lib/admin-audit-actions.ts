@@ -92,3 +92,18 @@ export function auditWorkPercent(value:AuditProgress|null):number|null {
   if(value.phase==="saving")return 99;
   return null;
 }
+
+/** Printable individual report; use text nodes so saved content cannot inject HTML. */
+export function printIndividualReport(title:string,report:unknown){
+  const page=window.open("","_blank");
+  if(!page){window.alert("Allow pop-ups to print this report.");return;}
+  page.opener=null;
+  const doc=page.document;doc.title=title;
+  const style=doc.createElement("style");style.textContent="body{font:14px system-ui;color:#172033;margin:28px}h1{font-size:24px}h2{font-size:16px;margin:20px 0 6px}dl{margin:0}dt{font-weight:700;margin-top:8px}dd{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}section{border-bottom:1px solid #ddd;padding-bottom:12px}@media print{body{margin:0}}";doc.head.append(style);
+  const heading=doc.createElement("h1");heading.textContent="SHIVANYAMS — "+title;doc.body.append(heading);
+  function render(parent:HTMLElement,value:unknown,label:string){
+    const section=doc.createElement("section"),h=doc.createElement("h2");h.textContent=label.replaceAll("_"," ");section.append(h);parent.append(section);
+    if(value&&typeof value==="object"){const dl=doc.createElement("dl");section.append(dl);for(const [key,item] of Object.entries(value)){if(item&&typeof item==="object")render(section,item,key);else{const dt=doc.createElement("dt"),dd=doc.createElement("dd");dt.textContent=key.replaceAll("_"," ");dd.textContent=String(item??"—");dl.append(dt,dd);}}}else{const p=doc.createElement("p");p.textContent=String(value??"—");section.append(p);}
+  }
+  render(doc.body,report,"Individual report");page.focus();page.print();
+}

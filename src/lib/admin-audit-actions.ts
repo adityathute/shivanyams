@@ -22,7 +22,7 @@ export async function runContentAudit<T=AuditReport>(signal:AbortSignal,onProgre
       if(active&&value&&Number.isSafeInteger(value.processed)&&value.processed>=0&&
         (value.total===null||Number.isSafeInteger(value.total)&&value.total>=value.processed)&&
         ["preparing","scanning","comparing","finalizing","saving","complete","failed"].includes(value.phase)&&
-        (value.phase_total==null||Number.isSafeInteger(value.phase_total)&&value.phase_total>=0&&typeof value.phase_processed==="number"&&Number.isSafeInteger(value.phase_processed)&&value.phase_processed>=0&&value.phase_processed<=value.phase_total)){const key=JSON.stringify([value.processed,value.total,value.phase,value.phase_processed,value.phase_total]);if(key!==lastProgress){lastProgress=key;onProgress?.(value);}}
+        (value.phase_total==null||Number.isSafeInteger(value.phase_total)&&value.phase_total>=0&&typeof value.phase_processed==="number"&&Number.isSafeInteger(value.phase_processed)&&value.phase_processed>=0&&value.phase_processed<=value.phase_total)){const confirmed:AuditProgress=value.phase==="complete"?{...value,phase:"saving"}:value;const key=JSON.stringify([confirmed.processed,confirmed.total,confirmed.phase,confirmed.phase_processed,confirmed.phase_total]);if(key!==lastProgress){lastProgress=key;onProgress?.(confirmed);}}
     }catch { /* Progress is optional; the audit response remains authoritative. */ }
     finally {pending=false;}
   };

@@ -16,10 +16,20 @@
 .command-kpi-loading .command-center-number { min-height:1.2em; }
 .command-skeleton .command-live-clock > :is(span,time,small) { display:block; max-width:100%; }
 .command-skeleton .command-live-clock .command-skeleton-bone { margin-inline-start:auto; }
-.command-skeleton .command-live-digits .command-skeleton-bone { margin-block:.1em; }
 .command-skeleton .command-skeleton-traffic-link { color:var(--cc-accent); font-size:.78rem; }
 .command-skeleton .command-traffic-foot small { flex:1; }
 .command-skeleton .command-traffic-tile-top > .command-skeleton-bone { flex:0 0 14px; }
 .command-skeleton .command-traffic-table button { opacity:1; }
-.command-skeleton .command-action-total { min-height:2.16rem; }
 @media(prefers-reduced-motion:reduce){.command-kpi-loading .command-kpi-placeholder{animation:none}}
+
+/* Skeleton bars are positioned inside the same line boxes as real text. */
+.command-skeleton-line { position:relative; display:block; width:100%; min-width:0; }
+.command-skeleton-line-text { visibility:hidden; }
+.command-skeleton-line > .command-skeleton-bone { position:absolute; top:50%; left:0; transform:translateY(-50%); }
+.command-live-clock .command-skeleton-line > .command-skeleton-bone { left:auto; right:0; }
+.command-live-clock > :is(span,time,small) { max-width:100%; }
+.command-skeleton .command-live-clock > :is(span,time,small) { width:100%; }
+.command-skeleton .command-live-top > strong { width:22px; }
+.command-skeleton .command-traffic-table td .command-skeleton-bone { left:50%; transform:translate(-50%,-50%); }
+.command-skeleton .command-action-total .command-skeleton-line { min-width:3ch; }
+@media(max-width:359px){.command-live-clock .command-skeleton-line > .command-skeleton-bone{left:0;right:auto}}

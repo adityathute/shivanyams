@@ -188,3 +188,10 @@
 .command-center :is(a,button,select,.command-center-metrics,.command-traffic-table-wrap):focus:not(:focus-visible) { outline:none; }
 .command-center :is(.command-center-metrics,.command-traffic-table-wrap):focus-visible { outline:2px solid var(--cc-accent); outline-offset:-2px; }
 .command-center .command-center-metric :is(a,button):focus-visible { outline:2px solid var(--kpi-accent); outline-offset:1px; }
+
+/* Reserve the same text rhythm on first load and when the actual values arrive. */
+.command-live-digits { min-block-size:1.15em; }
+.command-live-clock small[lang="mr"] { min-block-size:2.6em; }
+.command-center .command-kpi-value > .command-kpi-percentage { flex:0 0 48%; }
+.command-kpi-percentage > span:first-child { min-height:1.15em; }
+.command-kpi-details strong { min-block-size:1.25em; }

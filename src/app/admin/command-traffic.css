@@ -45,7 +45,7 @@
 .command-traffic-legend i { width:10px; height:10px; border-radius:2px; }
 .command-traffic-tooltip { margin-top:.55rem; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; font-size:.77rem; min-height:2.1rem; }
 .command-traffic-tooltip strong { color:var(--cc-text); }
-.command-traffic-empty { min-height:150px; display:grid; place-items:center; }
+.command-traffic-empty { min-height:246px; margin:0; display:grid; place-items:center; text-align:center; }
 .command-traffic-table-wrap { overflow:auto; border:1px solid var(--cc-border); border-radius:.65rem; scrollbar-width:thin; }
 .command-traffic-table { border-collapse:collapse; width:100%; min-width:1120px; table-layout:fixed; font-size:.76rem; font-variant-numeric:tabular-nums; }
 .command-traffic-table th,.command-traffic-table td { padding:.6rem .35rem; text-align:center; border-bottom:1px solid var(--cc-border); overflow-wrap:anywhere; }
@@ -74,3 +74,7 @@
   .command-traffic .command-traffic-heading select.shivanya-select { padding-inline:7px 24px; }
   .command-traffic .command-traffic-heading .shivanya-select-arrow { right:9px; }
 }
+
+.command-traffic-chart-panel > .command-traffic-empty { min-height:calc(246px + 3.5rem); }
+.command-traffic-table :is(th,td) { line-height:1.35; }
+.command-traffic-tile-growth > small { min-block-size:1.35em; line-height:1.35; }

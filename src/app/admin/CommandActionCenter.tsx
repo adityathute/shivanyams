@@ -228,7 +228,8 @@ function ProgressTrack({target,display,running,label}:{target:number|null;displa
 function AuditProgressPanel({progress,running,onDismiss,inBundle=false}:{progress:AuditProgress|null;running:boolean;onDismiss?:()=>void;inBundle?:boolean}){
   const total=progress?.total??null,processed=progress?.processed??0;
   const complete=progress?.phase==="complete"&&!running;
-  const percentage=auditWorkPercent(progress);
+  const measured=auditWorkPercent(progress);
+  const percentage=measured===null?null:complete?100:Math.min(99,measured);
   const shown=useProgressMotion(percentage,complete);
   const scanned=useProgressMotion(total===null?null:processed,complete);
   const shownCount=scanned===null?null:Math.min(processed,Math.floor(scanned));

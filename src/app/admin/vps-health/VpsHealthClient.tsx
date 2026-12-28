@@ -1,8 +1,9 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
@@ -51,7 +52,7 @@ function HealthWorkspace() {
   return <div className="statistics-dashboard vps-health-page">
     <header className="admin-topbar statistics-header">
       <div><span className="admin-eyebrow">SHIVANYAMS SYSTEM MONITORING</span><h1>VPS Health</h1><p>Read-only host snapshot · no host commands or external probes from this page.</p></div>
-      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/> Dashboard</Link><button type="button" className="admin-secondary-button" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshIcon size={16}/> Refresh</button></div>
+      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/> Dashboard</Link><button type="button" className="admin-secondary-button" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={loading}/> Refresh</button></div>
     </header>
     <section className="statistics-definition-panel vps-health-overview" aria-busy={loading}>
       <div className="vps-health-heading"><div><small>Overall status</small><h2 data-tone={tone} role="status">{status}</h2></div><div><small>Host uptime</small><strong>{uptime}</strong></div></div>

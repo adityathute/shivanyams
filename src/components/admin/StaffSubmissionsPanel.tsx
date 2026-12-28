@@ -1,4 +1,5 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { postExportFilename } from "../../lib/post-export-filename";
 
@@ -10,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { AdminNotificationCount } from "./AdminNotificationCount";
 import { useAuth } from "shivanya-auth";
-import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon, ArrowLeftIcon, RefreshIcon, ClipboardIcon, ChevronLeftIcon, ChevronRightIcon, Input, Select, PlusIcon, EditIcon, FileTextIcon } from "shivanya-ui";
+import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon, ArrowLeftIcon, ClipboardIcon, ChevronLeftIcon, ChevronRightIcon, Input, Select, PlusIcon, EditIcon, FileTextIcon } from "shivanya-ui";
 import StaffDocumentEditor from "./StaffDocumentEditor";
 import { ImportPostButton } from "./PostTransfer";
 import { StaffLoadingFooter } from "./AdminLoadingSkeleton";
@@ -58,6 +59,7 @@ function Workspace({ admin }: { admin: boolean }) {
   const [author,setAuthor] = useState("");
   const [category,setCategory] = useState("");
   const [revision, refresh] = useState(0);
+  const [listingRefreshing,setListingRefreshing]=useState(false);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
@@ -88,7 +90,7 @@ function Workspace({ admin }: { admin: boolean }) {
         const grants = admin ? null : await request<Config>("staff/dashboard/", { signal: controller.signal });
         const data = await request<Listing>(endpoint + "?" + new URLSearchParams({page:String(page),status:filter,...(admin?{q:query,author,category}:{})}), { signal: controller.signal });
         if (controller.signal.aborted) return;
-        setConfig(grants); setListing(data); setError("");
+        setConfig(grants); setListing(data); setError(""); setListingRefreshing(false);
         if (!initialized.current) {
           initialized.current = true;
           const params = new URLSearchParams(window.location.search);
@@ -116,7 +118,7 @@ function Workspace({ admin }: { admin: boolean }) {
           }
         }
       } catch (failure) {
-        if (!controller.signal.aborted) { setListing(null); setConfig(null); setError(message(failure)); }
+        if (!controller.signal.aborted) { setListing(null); setConfig(null); setError(message(failure)); setListingRefreshing(false); }
       }
     }
     void load();
@@ -183,7 +185,7 @@ function Workspace({ admin }: { admin: boolean }) {
   }
   const canSubmit = config?.configured_permissions.includes("posts.submit");
   return <main className={"admin-page staff-submissions"+(!admin?" staff-my-submissions":"")}><div className="admin-shell">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => refresh(value => value + 1)}><RefreshIcon size={16}/><span>Refresh</span></button></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={busy||listingRefreshing} aria-busy={listingRefreshing} onClick={() => {setListingRefreshing(true);refresh(value => value + 1);}}><RefreshGlyph size={16} spinning={listingRefreshing}/><span>Refresh</span></button></div></header>
     {notice && <div className="staff-submission-notice" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={()=>setNotice("")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}{error && <pre className="admin-error" role="alert">{error}</pre>}
     {!listing&&!error&&<section className="admin-post-panel"><div className="submission-toolbar"><div className="submission-toolbar-heading"><div><h2>{admin?"Review submissions":"My submissions"}</h2><p>Loading submissions…</p></div></div><div className={"submission-filters"+(admin?" submission-filters-admin":"")}><span className="admin-post-placeholder staff-loading-placeholder staff-loading-control"/></div>{!admin&&<div className="submission-shortcuts">{Array.from({length:3},(_,i)=><span key={i} className="admin-post-placeholder staff-loading-placeholder staff-loading-control"/>)}</div>}</div><PostTableSkeleton variant="submissions" staff={!admin} actions={admin ? 2 : 3}/><StaffLoadingFooter/></section>}
     {listing && <section className="admin-post-panel">

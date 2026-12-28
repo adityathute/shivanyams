@@ -1,4 +1,5 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, PlusIcon, RefreshIcon, UsersIcon, StocksIcon, FolderOpenIcon, HistoryIcon, ClipboardIcon, EditIcon, FileTextIcon, ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CheckIcon } from "shivanya-ui";
+import { ArrowLeftIcon, PlusIcon, UsersIcon, StocksIcon, FolderOpenIcon, HistoryIcon, ClipboardIcon, EditIcon, FileTextIcon, ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CheckIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
@@ -205,7 +206,7 @@ export default function StaffPage() {
           <div><span className="admin-eyebrow">SHIVANYAMS TEAM MANAGEMENT</span><h1>Staff</h1><p>Manage staff permissions, post ownership and activity.</p></div>
           <div className="admin-top-actions staff-header-actions">
             <Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
+            <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshGlyph size={16} spinning={busy}/><span>Refresh</span></button>
             <Link href="/admin/staff/review" className="admin-secondary-button"><ClipboardIcon size={16}/><span>Review Queue</span><AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
             <Link href="/admin/staff/statistics" className="admin-secondary-button"><StocksIcon size={16}/><span>Statistics</span></Link>
             <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16}/><span>Add Staff</span></button>

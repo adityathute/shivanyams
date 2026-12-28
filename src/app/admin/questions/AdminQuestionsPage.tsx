@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin/question CSS imports remain; question API payload and mutation contract need verification before marking clean.
 
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
@@ -19,7 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, QuestionMarkCircleIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, QuestionMarkCircleIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
@@ -193,7 +194,7 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
           <div className="admin-top-actions admin-questions-header-actions">
             <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadQuestions()} disabled={loadingRows}>
-              <RefreshIcon size={16} /><span>Refresh</span>
+              <RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span>
             </button>
           </div>
         </header>

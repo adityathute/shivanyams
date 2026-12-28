@@ -1,4 +1,5 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -7,7 +8,7 @@ import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftIcon, RefreshIcon, Select, StocksIcon } from "shivanya-ui";
+import { ArrowLeftIcon, Select, StocksIcon } from "shivanya-ui";
 import { fetchStatisticsV2, isStatisticsV2, isTimestamp, type StatisticsV2, type StatisticsPeriod, type StatisticsMetric } from "./statistics-api";
 import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, statisticsExplorerHref, parseExplorerSource, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
 import { TrafficStatistics } from "./TrafficStatistics";
@@ -188,7 +189,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       <div className="statistics-controls">
         <Link href="/admin" className="admin-secondary-button management-back-button" aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"><ArrowLeftIcon size={16}/> Back</Link>
         {!isExplorer && <><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(statisticsHref(section, parsePeriod(event.target.value)), { scroll: false })} />
-        <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshIcon size={16} /></button></>}
+        <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshGlyph size={16} spinning={refreshing}/></button></>}
       </div>
     </header>
     <nav className="statistics-nav" aria-label="Statistics sections">

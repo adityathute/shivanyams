@@ -1,4 +1,5 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
@@ -7,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, Avatar, CloseIcon, IconButton, MailIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Avatar, CloseIcon, IconButton, MailIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
@@ -186,7 +187,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
           </div>
           <div className="admin-top-actions admin-comments-header-actions">
             <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshIcon size={16} /><span>Refresh</span></button>
+            <button type="button" className="admin-secondary-button" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
           </div>
         </header>
 

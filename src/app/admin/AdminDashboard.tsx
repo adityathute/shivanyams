@@ -13,6 +13,7 @@
 // Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../components/admin/ResponsiveNumber";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
@@ -36,19 +37,8 @@ import {
   CloseIcon,
   Select,
   DownloadIcon,
-  RefreshIcon,
   PlusIcon,
-  StocksIcon,
-  MessagesIcon,
-  MailIcon,
-  ReportIcon,
-  QuestionMarkCircleIcon,
-  TagIcon,
   AnalyticsIcon,
-  GridIcon,
-  GlobeIcon,
-  BadgeIcon,
-  UsersIcon,
   SearchIcon,
   FilterIcon,
   ChevronDownIcon,
@@ -62,10 +52,9 @@ import {
   normalizeCategorySlug,
 } from "../../components/portal/category/CategoryGrid";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
-import { ExportManagerButton, type ExportManagerHandle } from "../../components/admin/ExportManager";
+import { ExportManagerButton } from "../../components/admin/ExportManager";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
-import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
 import { PostVersionBadge } from "../../components/admin/PostVersionBadge";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
@@ -357,7 +346,7 @@ function AdminInitialSkeleton() {
     <div className="admin-shell admin-post-skeleton">
       <header className="admin-topbar">
         <div><span className="admin-post-placeholder admin-auth-eyebrow" /><span className="admin-post-placeholder admin-auth-title" /><span className="admin-post-placeholder admin-auth-description" /></div>
-        <div className="admin-top-actions">{Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}</div>
+        <div className="admin-top-actions admin-posts-header-actions">{Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}</div>
       </header>
       <section className="admin-post-panel">
         <div className="admin-panel-heading"><span className="admin-post-placeholder admin-auth-title" /></div>
@@ -377,7 +366,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
-  const notificationCounts=useAdminNotificationCounts(isAdmin && user?.id != null && !statisticsMode ? String(user.id) : null);
   const [posts, setPosts] = useState<AdminPost[]>([]);
   const [usersCount, setUsersCount] = useState(0);
   const [websiteViewsCount, setWebsiteViewsCount] = useState(0);
@@ -450,7 +438,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [analyticsEventsPage, setAnalyticsEventsPage] = useState(1);
   const [analyticsPageSize, setAnalyticsPageSize] = useState(10);
   const [exportingJson, setExportingJson] = useState(false);
-  const exportManagerRef = useRef<ExportManagerHandle>(null);
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsRefreshing, setPostsRefreshing] = useState(false);
   const adminRevisionRef = useRef<string | null>(null);
@@ -1641,26 +1628,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     }
   }
 
-  const dashboardActions: {href:string;label:string;icon:React.ReactNode;countKey?:keyof AdminNotificationCounts;countLabel?:string}[] = [
-    { href: "/admin/contact-messages", label: "Contact", countKey: "contact" as keyof AdminNotificationCounts, countLabel: "new messages", icon: <MailIcon size={16} /> },
-    { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
-    { href: "/admin/seo", label: "SEO", countKey: "seo" as keyof AdminNotificationCounts, countLabel: "pending SEO reviews", icon: <GlobeIcon size={16} /> },
-    { href: "/admin/achievements", label: "Achievements", countKey: "achievements" as keyof AdminNotificationCounts, countLabel: "unread achievements", icon: <BadgeIcon size={16} /> },
-    { href: "/admin/comments", label: "Comments", countKey: "comments" as keyof AdminNotificationCounts, countLabel: "pending moderation", icon: <MessagesIcon size={16} /> },
-    { href: "/admin/questions", label: "Questions", countKey: "questions" as keyof AdminNotificationCounts, countLabel: "unanswered questions", icon: <QuestionMarkCircleIcon size={16} /> },
-    { href: "/admin/reports", label: "Reports", countKey: "reports" as keyof AdminNotificationCounts, countLabel: "open reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
-    { href: "/admin/notifications", label: "Content Hub", countKey: "content" as keyof AdminNotificationCounts, countLabel: "pending notices", icon: <GridIcon size={16} /> },
-    { href: "/admin/staff", label: "Staff", countKey: "staff" as keyof AdminNotificationCounts, countLabel: "pending reviews", icon: <UsersIcon size={16} /> },
-  ];
-
-  const actionCount=(action:typeof dashboardActions[number])=>action.countKey?notificationCounts[action.countKey]:undefined;
-  const actionHref=(action:typeof dashboardActions[number])=>{
-    if(!actionCount(action))return action.href;
-    const filters:Record<string,string>={contact:"new",comments:"pending",questions:"unanswered",reports:"open"};
-    const filter=action.countKey?filters[action.countKey]:undefined;
-    return filter?action.href+"?status="+filter:action.href;
-  };
-  const notificationTotal=dashboardActions.reduce((sum,action)=>sum+(actionCount(action)??0),0);
   if (loading) return <AdminInitialSkeleton />;
   if (!isAdmin) return null;
 
@@ -1693,32 +1660,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <h1>Post Management</h1>
             <p>Manage posts, publishing status and website content.</p>
           </div>
-          <div className="admin-top-actions admin-dashboard-header-actions">
-            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Dashboard</span></Link>
-            {dashboardActions.map(action => (
-              <Link key={action.href} href={actionHref(action)} className={"admin-secondary-button admin-dashboard-desktop-action"+(action.countKey==="content"||action.countKey==="staff"?" admin-dashboard-upper-action":"")}>
-                {action.icon}<span>{action.label}</span><AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/>
-              </Link>
-            ))}
-            <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
-              <DropdownTrigger className="admin-secondary-button">Dashboard Actions <AdminNotificationCount count={notificationTotal} label="actionable items"/></DropdownTrigger>
-              <DropdownContent>
-                {dashboardActions.map(action => (
-                  <DropdownItem key={action.href} icon={action.icon} onClick={() => router.push(actionHref(action))}>
-                    <span className="admin-notification-menu-label">{action.label}<AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/></span>
-                  </DropdownItem>
-                ))}
-                <DropdownItem icon={<DownloadIcon size={16}/>} onClick={()=>exportManagerRef.current?.open()}>Export Manager</DropdownItem>
-              </DropdownContent>
-            </Dropdown>
-            <Link href="/admin/statistics" className="admin-secondary-button admin-statistics-action"><StocksIcon size={16} /><span>Statistics</span></Link>
-            <span className="admin-dashboard-desktop-break" aria-hidden="true" />
-            <ImportPostButton />
-            <ExportManagerButton ref={exportManagerRef}/>
-            <Link href="/admin/add-post" className="admin-primary-button admin-dashboard-add-post">
-              <PlusIcon size={16} />
-              <span>Add New Post</span>
-            </Link>
+          <div className="admin-top-actions admin-posts-header-actions">
+            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
+            <ImportPostButton/>
+            <ExportManagerButton/>
+            <Link href="/admin/add-post" className="admin-primary-button"><PlusIcon size={16}/><span>Add New Post</span></Link>
           </div>
         </header>
 
@@ -1756,7 +1702,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 aria-label="Refresh admin posts"
                 title="Refresh"
               >
-                <RefreshIcon size={16} />
+                <RefreshGlyph size={16} spinning={postsLoading || postsRefreshing}/>
               </button>
             </div>
           </div>

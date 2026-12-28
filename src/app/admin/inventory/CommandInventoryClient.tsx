@@ -1,8 +1,9 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
@@ -50,7 +51,7 @@ function Inventory({ metric }: { metric: CommandInventoryMetric }) {
   return <div className="statistics-dashboard">
     <header className="admin-topbar statistics-header">
       <div><span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span><h1>{labels[metric]}</h1><p>{definitions[metric]}</p></div>
-      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/> Dashboard</Link><Link href="/admin/posts" className="admin-secondary-button">Manage posts</Link><button className="admin-secondary-button" type="button" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshIcon size={16}/> Refresh</button></div>
+      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/> Dashboard</Link><Link href="/admin/posts" className="admin-secondary-button">Manage posts</Link><button className="admin-secondary-button" type="button" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={loading}/> Refresh</button></div>
     </header>
     <nav className="statistics-nav" aria-label="Inventory sections">{COMMAND_INVENTORY_METRICS.map(key=><Link key={key} href={commandInventoryHref(key)} prefetch={false} aria-current={key===metric?"page":undefined}>{labels[key]}</Link>)}</nav>
     <p className="admin-statistics-note">Current snapshot · dashboard totals may be older by the cache interval. Pending and Edited can overlap.{shown?" Updated "+date(shown.checked_at)+".":""}</p>

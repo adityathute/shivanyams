@@ -1,9 +1,10 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, RefreshIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon, Input } from "shivanya-ui";
+import { ArrowLeftIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon, Input } from "shivanya-ui";
 import { PostTableSkeleton } from "../../../components/admin/PostManagementTable";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { StaffCategoryBadge } from "../../../components/staff/StaffPostBadges";
@@ -37,7 +38,7 @@ function Targets() {
   }, [key,revision]);
   const current = result?.key === key+":"+revision ? result : null;
   return <main className="admin-page staff-submissions staff-revisions"><div className="admin-shell">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>Propose Revision</h1><p>Only permitted posts are listed. Live content stays unchanged until administrator publication.</p></div><div className="admin-top-actions"><Link href="/staff" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/><span className="management-back-full">Back to Manage Site</span><span className="management-back-short">Back</span></Link><button type="button" className="admin-secondary-button" disabled={!current} onClick={()=>setRevision(value=>value+1)}><RefreshIcon size={16}/><span>Refresh</span></button></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>Propose Revision</h1><p>Only permitted posts are listed. Live content stays unchanged until administrator publication.</p></div><div className="admin-top-actions"><Link href="/staff" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/><span className="management-back-full">Back to Manage Site</span><span className="management-back-short">Back</span></Link><button type="button" className="admin-secondary-button" disabled={!current} onClick={()=>setRevision(value=>value+1)}><RefreshGlyph size={16} spinning={!current}/><span>Refresh</span></button></div></header>
     <section className="admin-post-panel">
       <div className="submission-toolbar">
         <div className="submission-toolbar-heading"><div><h2><HistoryIcon size={18}/> Revision targets</h2><p>{current?.data?current.data.total+" matching posts":"Find a post to propose an update."}</p></div></div>

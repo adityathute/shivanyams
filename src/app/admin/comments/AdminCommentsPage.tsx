@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
@@ -19,7 +20,7 @@ import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, Avatar, ConfirmDialog, CloseIcon, AlertCircleIcon as DislikeIcon, IconButton, FavoriteIcon as LikeIcon, MessagesIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Avatar, ConfirmDialog, CloseIcon, AlertCircleIcon as DislikeIcon, IconButton, FavoriteIcon as LikeIcon, MessagesIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
@@ -162,7 +163,7 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Comments & Replies</h1><p>Review community discussions and reply to community members.</p></div>
           <div className="admin-top-actions admin-comments-header-actions">
             <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("pending");setPage(1);}}>Pending moderation <AdminNotificationCount count={loadingRows ? notificationCounts.comments : allComments.filter(row => row.status === "pending").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies"><RefreshIcon size={16} /><span>Refresh</span></button>
+            <button type="button" className="admin-secondary-button" onClick={() => void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies"><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
           </div>
         </header>
         <section className="admin-post-panel admin-comments-panel">

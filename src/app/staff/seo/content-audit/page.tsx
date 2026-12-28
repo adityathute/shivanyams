@@ -1,8 +1,9 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { useAuth } from "shivanya-auth";
 import { authenticatedFetch } from "../../../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../../../../components/portal/category/CategoryGrid";
@@ -41,7 +42,7 @@ function StaffAudit({accountId}:{accountId:string}){
   },[report,query,priority,category,editable]);
   const pages=Math.max(1,Math.ceil(rows.length/15)), current=Math.min(page,pages-1);
   return <main className="admin-page statistics-workspace"><div className="admin-shell"><div className="seo-dashboard-layout content-audit">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span><h1>Content Quality Audit</h1><p>Saved findings for published posts in your permitted categories.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button management-back-button" href="/staff"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to Manage Site</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" onClick={()=>{setResult(null);setRevision(value=>value+1);}}><RefreshIcon size={16} decorative/>Reload</button><Link className="admin-secondary-button" href="/staff/seo/adsense-readiness">AdSense Readiness Audit</Link></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span><h1>Content Quality Audit</h1><p>Saved findings for published posts in your permitted categories.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button management-back-button" href="/staff"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to Manage Site</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={!result} onClick={()=>{setResult(null);setRevision(value=>value+1);}}><RefreshGlyph size={16} spinning={!result}/>Reload</button><Link className="admin-secondary-button" href="/staff/seo/adsense-readiness">AdSense Readiness Audit</Link></div></header>
     {!result?<AdminLoadingSkeleton/>:result.error?<p className="admin-error" role="alert">{result.error}</p>:!report?<section className="admin-post-panel audit-panel"><p className="audit-note">No published audit has been saved yet. An administrator must run the full catalogue audit. You can check any working document in the post editor.</p></section>:<>
       <section className="admin-post-panel audit-panel"><div className="audit-summary">
         <div className="audit-stat"><small>Permitted posts</small><strong>{report.rows.length}</strong></div>

@@ -1,8 +1,9 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
 import { groups, runWebsiteAudit, type AuditReport } from "./website-audit";
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
@@ -48,7 +49,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
   return <div className="seo-dashboard-layout">
     <header className="admin-topbar">
       <div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div>
-      <div className="admin-top-actions seo-header-actions" data-busy={busy}><Link className="admin-secondary-button management-back-button" href="/admin"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link><Link className="admin-secondary-button" href="/admin/seo/content-audit">Content Audit</Link><Link className="admin-secondary-button seo-queue-link" href="/admin/seo/review"><span>SEO Review Queue</span><AdminNotificationCount count={counts.seo} label="pending SEO reviews"/></Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy||!restored}><RefreshIcon size={16} decorative/><span>{busy ? "Auditing…" : "Run website audit"}</span></button>{busy && <button type="button" className="admin-secondary-button seo-cancel-audit" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
+      <div className="admin-top-actions seo-header-actions" data-busy={busy}><Link className="admin-secondary-button management-back-button" href="/admin"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link><Link className="admin-secondary-button" href="/admin/seo/content-audit">Content Audit</Link><Link className="admin-secondary-button seo-queue-link" href="/admin/seo/review"><span>SEO Review Queue</span><AdminNotificationCount count={counts.seo} label="pending SEO reviews"/></Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy||!restored}><RefreshGlyph size={16} spinning={busy}/><span>{busy ? "Auditing…" : "Run website audit"}</span></button>{busy && <button type="button" className="admin-secondary-button seo-cancel-audit" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
     </header>
     <section className="admin-post-panel seo-website-panel">
       <div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div></div>

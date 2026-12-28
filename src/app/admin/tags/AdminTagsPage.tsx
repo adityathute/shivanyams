@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
@@ -19,7 +20,7 @@ import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, ConfirmDialog, Modal, RefreshIcon, Select, TagIcon } from "shivanya-ui";
+import { ArrowLeftIcon, ConfirmDialog, Modal, Select, TagIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber, slugify } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -195,7 +196,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
           <div className="admin-top-actions admin-tags-header-actions">
             <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadTags()} disabled={loadingTags}>
-              <RefreshIcon size={16} />
+              <RefreshGlyph size={16} spinning={loadingTags}/>
               <span>Refresh</span>
             </button>
           </div>

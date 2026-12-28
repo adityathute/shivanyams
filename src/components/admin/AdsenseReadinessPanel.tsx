@@ -1,9 +1,10 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import Link from "next/link";
-import { ArrowLeftIcon, RefreshIcon, DownloadIcon } from "shivanya-ui";
+import { ArrowLeftIcon, DownloadIcon } from "shivanya-ui";
 import { loadAdsenseReport, downloadAdsenseReport } from "@/lib/admin-audit-actions";
 import "./AdsenseReadiness.css";
 
@@ -47,7 +48,7 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   const pages=Math.max(1,Math.ceil(rows.length/15)),current=Math.min(page,pages-1);
   const high=report?.posts.filter(row=>row.findings.some(f=>f.priority==="high")).length??0;
   return <div className="seo-dashboard-layout content-audit adsense-readiness">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/>Content Audit</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={load}><RefreshIcon size={16} decorative/>{busy?"Loading…":report?"Refresh report":"Load report"}</button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/>Content Audit</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={load}><RefreshGlyph size={16} spinning={busy}/>{busy?"Loading…":report?"Refresh report":"Load report"}</button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
     <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading"><div><h2>Readiness overview</h2><p>Saved content findings, not a Google approval score. No automatic audit.</p></div></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}

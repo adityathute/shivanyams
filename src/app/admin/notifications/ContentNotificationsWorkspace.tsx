@@ -4,13 +4,14 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminNotificationCount } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
@@ -79,6 +80,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [manualRefreshing,setManualRefreshing]=useState(false);
   const [controlBusy, setControlBusy] = useState(false);
   const [controlError, setControlError] = useState("");
   const control = inbox?.source_monitoring.control;
@@ -110,10 +112,10 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
             setInboxPending(true);
             return;
           }
-          setInbox(data); setError(""); setInboxPending(false);
+          setInbox(data); setError(""); setInboxPending(false); setManualRefreshing(false);
         }
       } catch {
-        if (!controller.signal.aborted) setError("Unable to load notifications.");
+        if (!controller.signal.aborted) { setError("Unable to load notifications."); setManualRefreshing(false); }
       }
     }
     void load();
@@ -164,7 +166,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
           <div className="admin-top-actions">
             <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={reload} aria-label="Refresh notifications"><RefreshIcon size={16} />{!staff && <span>Refresh</span>}</button>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/>{!staff && <span>Refresh</span>}</button>
           </div>
         </header>
         {control && <section className="admin-post-panel">

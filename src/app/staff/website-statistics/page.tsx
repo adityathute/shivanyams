@@ -1,4 +1,5 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -7,7 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, RefreshIcon, Select, ChevronLeftIcon, ChevronRightIcon, StocksIcon } from "shivanya-ui";
+import { ArrowLeftIcon, Select, ChevronLeftIcon, ChevronRightIcon, StocksIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminLoadingSkeleton, StaffReportSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { StaffCategoryBadge, staffDate } from "../../../components/staff/StaffPostBadges";
@@ -64,7 +65,7 @@ function WebsiteStatistics() {
   const activeSection = tabs.includes(section) ? section : "Overview";
   const show = (name:string) => activeSection !== "Explorer" && (!extended || activeSection === name);
   return <main className="admin-page statistics-workspace staff-website-statistics"><div className="admin-shell statistics-dashboard">
-    <header className="admin-topbar statistics-header"><div><span className="admin-eyebrow">SHIVANYAMS WEBSITE ANALYTICS</span><h1><StocksIcon size={24}/> Website Statistics</h1><p>Monitor aggregate public website traffic and content performance.</p></div><div className="statistics-controls"><Link href="/staff" className="admin-secondary-button management-back-button management-back-icon-desktop" aria-label="Back to Manage Site" title="Back to Manage Site"><ArrowLeftIcon size={16}/><span className="management-back-short">Back</span></Link><Select size="sm" aria-label="Reporting period" value={period} options={periods} onChange={event=>setPeriod(event.target.value)}/><button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={!current} onClick={()=>refresh(value=>value+1)}><RefreshIcon size={16}/></button></div></header>
+    <header className="admin-topbar statistics-header"><div><span className="admin-eyebrow">SHIVANYAMS WEBSITE ANALYTICS</span><h1><StocksIcon size={24}/> Website Statistics</h1><p>Monitor aggregate public website traffic and content performance.</p></div><div className="statistics-controls"><Link href="/staff" className="admin-secondary-button management-back-button management-back-icon-desktop" aria-label="Back to Manage Site" title="Back to Manage Site"><ArrowLeftIcon size={16}/><span className="management-back-short">Back</span></Link><Select size="sm" aria-label="Reporting period" value={period} options={periods} onChange={event=>setPeriod(event.target.value)}/><button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={!current} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={!current}/></button></div></header>
     <div className="statistics-period-status" role="status"><span>Reporting period · {report?(report.start?staffDate(report.start)+" – ":"All history through ")+staffDate(report.end)+" IST":"India Standard Time"}</span><small>{!current?"Updating…":report?"Calendar periods · IST · Public traffic only":""}</small></div>
     {navigationReport&&<nav className="statistics-nav" aria-label="Statistics sections">{tabs.map(name=><a key={name} href={"#stats-"+name.toLowerCase().replaceAll(" ","-")} aria-current={activeSection===name?"page":undefined} onClick={event=>{event.preventDefault();setSection(name);}}>{name}</a>)}</nav>}
     {!current?<StaffReportSkeleton kind="website"/>:current.error?<div className="statistics-error" role="alert">{current.error}<button type="button" className="admin-secondary-button" onClick={()=>refresh(value=>value+1)}>Retry</button></div>:report&&<div className="statistics-stack">

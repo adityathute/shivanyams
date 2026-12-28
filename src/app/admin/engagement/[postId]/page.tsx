@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS and broad engagement API typing remain; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
 
@@ -29,7 +30,6 @@ import {
   ReportsIcon as ReportIcon,
   ShareIcon,
   UsersIcon,
-  RefreshIcon,
   ArrowLeftIcon,
 } from "shivanya-ui";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
@@ -347,7 +347,7 @@ export default function AdminPostEngagementPage() {
               aria-label="Refresh engagement data"
               title="Refresh"
             >
-              <RefreshIcon size={16} />
+              <RefreshGlyph size={16} spinning={loadingData}/>
               <span>Refresh</span>
             </button>
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { VisitorActivityProfile } from "./VisitorActivityProfile";
 import { statisticsLabel } from "../../../lib/statistics-labels";
@@ -8,7 +9,7 @@ import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Select } from "shivanya-ui";
 import { StatisticsAccess } from "./StatisticsAccess";
 import { fetchAuthAccountRecords, fetchStatisticRecords, isTimestamp, type AuthAccountRecords, type StatisticsRecords, type StatisticsPeriod, type StatisticsRow } from "./statistics-api";
 import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope, type NestedRecordScope, RECORD_METRICS, isRecordKey } from "./statistics-navigation";
@@ -148,7 +149,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
       <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : <ResponsiveNumber value={total}/>}</strong></div>
       <div><small>Total in this scope</small><strong>{!loading && (detail?.scope_total ?? accounts?.scope_total) != null ? <ResponsiveNumber value={detail?.scope_total ?? accounts?.scope_total}/> : "—"}</strong></div>
       <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? (metric==="website_views"?" · anonymous views":" · anonymous visitors") : visitorScope === "registered" ? " · registered views" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
-      <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
+      <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshGlyph size={16} spinning={loading}/></button>
     </div>
     {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Selected scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+statisticsLabel(value,key)).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
     {<form className="statistics-record-filters" onSubmit={apply}>

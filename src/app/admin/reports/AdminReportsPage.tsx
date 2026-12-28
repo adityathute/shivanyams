@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
@@ -19,7 +20,7 @@ import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, Avatar, ConfirmDialog, RefreshIcon, ReportIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Avatar, ConfirmDialog, ReportIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
@@ -149,7 +150,7 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Reports</h1><p>Review and manage reports submitted against posts, comments, and replies.</p></div>
           <div className="admin-top-actions admin-reports-header-actions">
             <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("open");setPage(1);}}>Open reports <AdminNotificationCount count={loadingRows ? notificationCounts.reports : reports.filter(row => row.status === "open").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadReports()} disabled={loadingRows} aria-label="Refresh reports"><RefreshIcon size={16} /><span>Refresh</span></button>
+            <button type="button" className="admin-secondary-button" onClick={() => void loadReports()} disabled={loadingRows} aria-label="Refresh reports"><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
           </div>
         </header>
         <section className="admin-post-panel admin-reports-panel">

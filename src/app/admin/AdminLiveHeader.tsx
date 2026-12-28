@@ -3,6 +3,7 @@
  * Cleanup Status: Not Reviewed; existing live header and SDK RefreshIcon; shared ResponsiveNumber reused.
  */
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useRef, useState } from "react";
 import { RefreshIcon } from "shivanya-ui";
@@ -150,7 +151,7 @@ export default function AdminLiveHeader({ account }: { account: string }) {
   const cutoff = range === "60s" || range === "5m" ? snapshot?.checked_at : snapshot?.history[range].checked_at;
   if (!snapshot && !stale) return <CommandHeaderSkeleton/>;
   return <header className="command-center-hero command-live-header">
-    <div className="command-live-top"><h1>SHIVANYAMS · COMMAND CENTER</h1><button type="button" aria-label="Refresh live views" title="Refresh live views" onClick={() => { setManualSpin(true); setRevision(value => value + 1); }} disabled={refreshing || manualSpin} data-animating={manualSpin} className="command-live-refresh"><RefreshIcon size={17} style={{ color: "inherit" }}/></button></div>
+    <div className="command-live-top"><h1>SHIVANYAMS · COMMAND CENTER</h1><button type="button" aria-label="Refresh live views" title="Refresh live views" onClick={() => { setManualSpin(true); setRevision(value => value + 1); }} disabled={refreshing || manualSpin} data-animating={manualSpin||refreshing} className="command-live-refresh"><RefreshGlyph size={17} spinning={manualSpin||refreshing}/></button></div>
     <div className="command-live-main">
       <div className="command-live-counter"><div className="command-live-label"><i data-stale={stale || !snapshot}/>{stale ? "LAST KNOWN WEBSITE VIEWS" : "LIVE WEBSITE VIEWS"}</div><strong className="command-live-digits" title="All recorded public and classified website views; excludes post events and dashboard routes">{snapshot ? <CommandNumber value={snapshot.total}/> : "—"}</strong><small className="command-live-rate">{totalRecent === undefined ? "—" : <><CommandNumber value={totalRecent / 60} decimals={1} prefix="+"/>/sec avg · 60s</>}</small><small>All time{snapshot && ` · ${clockFormat.format(new Date(snapshot.total_checked_at ?? snapshot.checked_at))}`}</small></div>
       <TrafficWave samples={samples} minutes={snapshot?.minute_buckets} range={range} mode={mode} onMode={setMode} cutoff={cutoff}/>

@@ -1,0 +1,5 @@
+.management-refresh-glyph { display:inline-grid; place-items:center; flex-shrink:0; align-self:center; line-height:0; transform-origin:center; vertical-align:middle; }
+.management-refresh-glyph > svg { display:block; width:100%; height:100%; margin:0; transform-box:view-box; transform:translate(-8.36%,-13.74%); color:inherit; }
+.management-refresh-glyph[data-spinning="true"] { animation:management-refresh-spin .85s linear infinite; }
+@keyframes management-refresh-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .management-refresh-glyph[data-spinning="true"] { animation:none; } }

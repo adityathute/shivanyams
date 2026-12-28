@@ -1,11 +1,12 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { parseAuditPriority } from "../../statistics/statistics-navigation";
 import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
 import { runContentAudit } from "@/lib/admin-audit-actions";
@@ -114,7 +115,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
     download(data,"content-audit-"+stamp+"."+format,format==="csv"?"text/csv;charset=utf-8":"application/json");
   }
   return <div className="seo-dashboard-layout content-audit">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Content Quality Audit</h1><p>Read-only published post and tag review.</p></div><div className="admin-top-actions"><Link href="/admin/seo" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to SEO</span><span className="management-back-short">Back</span></Link><button type="button" className="admin-primary-button" disabled={busy||restoring} onClick={()=>void run()}><RefreshIcon size={16} decorative/>{busy?"Auditing…":report?"Refresh content audit":"Run content audit"}</button><Link className="admin-secondary-button" href="/admin/seo/adsense-readiness">AdSense Readiness Audit</Link></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Content Quality Audit</h1><p>Read-only published post and tag review.</p></div><div className="admin-top-actions"><Link href="/admin/seo" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to SEO</span><span className="management-back-short">Back</span></Link><button type="button" className="admin-primary-button" disabled={busy||restoring} onClick={()=>void run()}><RefreshGlyph size={16} spinning={busy}/>{busy?"Auditing…":report?"Refresh content audit":"Run content audit"}</button><Link className="admin-secondary-button" href="/admin/seo/adsense-readiness">AdSense Readiness Audit</Link></div></header>
     <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading"><div><h2>Content audit overview</h2><p>Manual full-catalogue comparison. Filter individual posts or select a batch after completion.</p></div></div>
       {error&&<p className="admin-error" role="alert">{error}{report?" Previous report retained.":""}</p>}

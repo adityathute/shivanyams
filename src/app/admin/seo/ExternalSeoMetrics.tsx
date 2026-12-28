@@ -1,8 +1,9 @@
 "use client";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon, Select } from "shivanya-ui";
+import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "./index-coverage.css";
@@ -66,7 +67,7 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
   const totalPages=Math.max(1,Math.ceil(rows.length/15));
   const currentPage=Math.min(page,totalPages-1);
   return <article className="admin-post-panel seo-website-panel seo-page-rankings">
-    <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button" disabled={busy||!state?.configured} onClick={refresh}><RefreshIcon size={15} decorative/>{busy?"Refreshing…":"Refresh rankings"}</button></div>
+    <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button seo-ranking-refresh" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh rankings</span></button></div>
     {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
     {!report&&<p role="status">{busy?"Collecting page rankings…":"No saved page ranking report yet."}</p>}
@@ -76,7 +77,7 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
         <div className="seo-ranking-search"><input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></div>
         <div className="seo-ranking-sort"><Select size="sm" fullWidth aria-label="Sort page rankings" value={sort} options={[{value:"clicks",label:"Most clicks"},{value:"impressions",label:"Most impressions"},{value:"position",label:"Best average position"}]} onChange={event=>{setSort(event.target.value as typeof sort);setPage(0);}}/></div>
       </div>
-      <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table"><thead><tr><th scope="col">Page URL</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg. position</th><th scope="col">Position change</th></tr></thead><tbody>
+      <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table seo-ranking-table"><thead><tr><th scope="col">Page URL</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg. position</th><th scope="col">Position change</th></tr></thead><tbody>
       {rows.slice(currentPage*15,currentPage*15+15).map(row=>{
         const delta=row.current&&row.previous?row.previous.position-row.current.position:null;
         return <tr key={row.url}><td style={{overflowWrap:"anywhere"}}>{row.url}</td><td>{display(row.current?.clicks)}</td><td>{display(row.current?.impressions)}</td><td>{display(row.current?row.current.ctr*100:null,"%")}</td><td>{display(row.current?.position)}</td><td>{delta==null?"—":delta>0?display(delta)+" better":delta<0?display(-delta)+" worse":"Unchanged"}</td></tr>;
@@ -169,12 +170,12 @@ export function ExternalSeoMetrics(){
   async function refreshAll(){for(const service of services){if(data[service.id]?.configured)await load(service.id,true);}}
   const anyBusy=Object.values(busy).some(Boolean);
   return <section className="admin-post-panel seo-website-panel seo-external-panel">
-    <div className="admin-panel-heading seo-metrics-heading"><div><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div><button type="button" className="admin-secondary-button seo-metric-load" disabled={anyBusy} onClick={()=>void refreshAll()}><RefreshIcon size={15} decorative/><span>Refresh all</span></button></div>
+    <div className="admin-panel-heading seo-metrics-heading"><div><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div><button type="button" className="admin-secondary-button seo-metric-load" disabled={anyBusy} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button></div>
     {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
     <div className="seo-external-grid seo-persistent-grid">{services.filter(service=>service.id!=="pagespeed"&&service.id!=="pagespeed-desktop"||service.id===device).map(service=>{
       const state=data[service.id],value=state?.report;
       return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className="seo-external-card" key={service.id}>
-        <div className="seo-metric-card-heading"><h3>{service.id.startsWith("pagespeed")?"PageSpeed Insights":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={!!busy[service.id]||state?.configured===false} onClick={()=>void load(service.id,true)}><RefreshIcon size={15} decorative/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
+        <div className="seo-metric-card-heading"><h3>{service.id.startsWith("pagespeed")?"PageSpeed Insights":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={!!busy[service.id]||state?.configured===false} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
         {service.id.startsWith("pagespeed")&&<div className="seo-audit-tabs">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>}
         <p>{service.description}</p>
         {value&&<Report service={service.id} value={value} previous={state.previous}/>}

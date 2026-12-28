@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { TAGS_PAGE_SIZE, TagsRowsSkeleton, TagsPaginationSkeleton } from "@/components/admin/TagsLoadingSkeleton";
@@ -282,9 +283,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
             <div className="admin-table-footer">
               <span>Showing {firstTag}–{lastTag} of {formatCompactNumber(filteredTags.length)} tags</span>
               <div className="admin-pagination">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
-                <span>Page {page} of {pageCount}</span>
-                <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+                <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
               </div>
             </div>
           ) : null}

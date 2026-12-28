@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -95,9 +96,7 @@ function AccountPicker({ target, page, revision, onPage, selected, onSelect, ena
         <span><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.email}</small></span>
       </label>)}
       <div className="staff-directory-pagination">
-        <button type="button" className="admin-secondary-button" disabled={page === 1} onClick={() => onPage(page - 1)}><ChevronLeftIcon size={14}/><span>Previous</span></button>
-        <span>Directory page {page}</span>
-        <button type="button" className="admin-secondary-button" disabled={!data.has_next} onClick={() => onPage(page + 1)}><span>Next</span><ChevronRightIcon size={14}/></button>
+        <ManagementPaginationNav page={page} canNext={data.has_next} onPage={onPage}/>
       </div>
     </>}
   </section>;

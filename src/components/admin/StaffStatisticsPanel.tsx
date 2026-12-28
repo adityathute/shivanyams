@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementPageSkeleton } from "./ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -35,7 +36,7 @@ const total = (values: Counts) => Object.values(values).reduce((sum, value) => s
 function Pagination<T>({ data, onPage }: { data: Page<T>; onPage: (page: number) => void }) {
   const last = Math.max(1, Math.ceil(data.total / data.page_size));
   return <div className="admin-table-footer"><span>{data.total} records</span><div className="admin-pagination">
-    <button type="button" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}><ChevronLeftIcon size={14}/><span>Previous</span></button><span>Page {data.page} of {last}</span><button type="button" disabled={data.page >= last} onClick={() => onPage(data.page + 1)}><span>Next</span><ChevronRightIcon size={14}/></button>
+    <ManagementPaginationNav page={data.page} pages={last} onPage={onPage}/>
   </div></div>;
 }
 function Metrics({ values }: { values: { title: string; value: number | string }[] }) {

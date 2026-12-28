@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS and broad engagement API typing remain; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
@@ -444,9 +445,7 @@ export default function AdminPostEngagementPage() {
                       <option value={25}>25 rows</option>
                       <option value={50}>50 rows</option>
                     </select>
-                    <button type="button" disabled={safePage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
-                    <span>Page {safePage} of {pageCount}</span>
-                    <button type="button" disabled={safePage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next</button>
+                    <ManagementPaginationNav page={safePage} pages={pageCount} onPage={setPage}/>
                   </div>
                 </div>
               )}

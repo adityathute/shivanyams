@@ -4,6 +4,7 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ContentHubSkeleton, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, HubFilterIcon, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -29,9 +30,7 @@ function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, noun, onPage
     <div className="admin-table-footer notification-pagination">
       <span>Showing {start}–{end} of {total} {noun}</span>
       <div className="admin-pagination">
-        <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
-        <span>Page {page} of {last}</span>
-        <button type="button" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</button>
+        <ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
       </div>
     </div>
   );

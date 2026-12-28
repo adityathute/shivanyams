@@ -10,7 +10,8 @@
 // Visitor grouping: existing admin table, links and pagination reused; canonical visitor drill-down and page scope; no UI components or CSS added. Runtime pending.
 // React F: precompile filter inputs, single-pass status totals, memoize analytics sorting and shared view lookup; local verification pending.
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -204,9 +205,7 @@ function AnalyticsPagination({
             </select>
           </label>
         )}
-        <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Previous</button>
-        <span>Page {page} of {pageCount}</span>
-        <button type="button" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>Next</button>
+        <ManagementPaginationNav page={page} pages={pageCount} onPage={onPageChange}/>
       </div>
     </div>
   );
@@ -2007,21 +2006,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 <option value={25}>25 rows</option>
                 <option value={50}>50 rows</option>
               </select>
-              <button
-                disabled={postsLoading || page <= 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Previous
-              </button>
-              <span>
-                Page {page} of {pageCount}
-              </span>
-              <button
-                disabled={postsLoading || page >= pageCount}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Next
-              </button>
+              <ManagementPaginationNav page={page} pages={pageCount} disabled={postsLoading} onPage={setPage}/>
             </div>
           </div>
         </section>

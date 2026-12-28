@@ -1,0 +1,30 @@
+/* Shared Admin/Staff pagination, matching the approved Content Quality Audit pilot. */
+div.management-pagination-nav {--management-page-height:34px;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;max-width:100%;flex:0 0 auto;}
+div.management-pagination-nav > button.management-page-button {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  height:var(--management-page-height);min-height:var(--management-page-height);max-height:var(--management-page-height);
+  width:auto;min-width:0;max-width:none;padding:0 9px;margin:0;gap:4px;white-space:nowrap;
+  font:inherit;font-size:12px;font-weight:600;line-height:1;
+  border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:7px;
+  background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text-primary,#172943);cursor:pointer;
+}
+div.management-pagination-nav > button.management-page-boundary {width:var(--management-page-height);min-width:var(--management-page-height);padding:0;}
+div.management-pagination-nav > button.management-page-button:disabled {opacity:.5;cursor:not-allowed;}
+div.management-pagination-nav > button.management-page-button:hover:not(:disabled) {border-color:var(--shivanya-color-primary,#2563eb);color:var(--shivanya-color-primary,#2563eb);}
+div.management-pagination-nav > button.management-page-button:focus-visible {outline:2px solid var(--shivanya-color-primary,#2563eb);outline-offset:1px;}
+div.management-pagination-nav > button.management-page-button svg {flex:none;}
+div.management-pagination-nav > .management-page-position {min-width:5ch;text-align:center;white-space:nowrap;font-size:12px;color:var(--shivanya-color-text-secondary,#64748b);font-variant-numeric:tabular-nums;}
+@media(max-width:700px){
+  div.management-pagination-nav {--management-page-height:32px;gap:4px;justify-content:space-between;width:100%;flex:1 0 100%;}
+  div.management-pagination-nav > button.management-page-button {padding-inline:6px;font-size:11px;}
+  div.management-pagination-nav > button.management-page-boundary {padding:0;}
+  div.management-pagination-nav > .management-page-position {min-width:0;font-size:11px;}
+  .admin-table-footer .admin-pagination:has(>.management-pagination-nav),
+  .statistics-workspace .statistics-pagination .admin-pagination:has(>.management-pagination-nav),
+  .seo-ranking-pagination-controls:has(>.management-pagination-nav) {display:flex;flex-wrap:wrap;width:100%;max-width:100%;overflow:visible;justify-content:flex-end;gap:6px;}
+}
+@media(max-width:370px){
+  div.management-pagination-nav {gap:3px;flex-wrap:wrap;}
+  div.management-pagination-nav > button.management-page-button {padding-inline:4px;}
+  div.management-pagination-nav > button.management-page-boundary {padding:0;}
+}

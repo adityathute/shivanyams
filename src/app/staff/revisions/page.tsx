@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -51,7 +52,7 @@ function Targets() {
       </div>
       {!current?<PostTableSkeleton staff variant="revisions" actions={1}/>:current.error?<div className="admin-error revision-error" role="alert">{current.error}</div>:current.data&&<>
         {current.data.rows.length===0?<div className="admin-empty submission-empty"><HistoryIcon size={30}/><strong>No matching posts</strong><p>Try another search or check your assigned categories and editing permissions.</p></div>:<div className="admin-table-wrap submission-table-wrap" role="region" aria-label="Revision targets" tabIndex={0}><table className="admin-post-table admin-post-table-stable admin-management-table staff-compact-management-table"><thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Action</th></tr></thead><tbody>{current.data.rows.map(row=><tr key={row.id}><td><div className="admin-post-select-row"><div><strong>{row.title_en}</strong><small>/{row.slug}</small></div></div></td><td><StaffCategoryBadge category={row.category__slug}/></td><td><div className="admin-row-actions"><Link href={"/staff/editor?target="+row.id+"&back="+encodeURIComponent("/staff")}><EditIcon size={14}/><span>Propose edit</span></Link></div></td></tr>)}</tbody></table></div>}
-        <div className="admin-table-footer"><span>{current.data.total} posts</span><div className="admin-pagination"><button type="button" disabled={page<=1} onClick={()=>setPage(value=>value-1)}><ChevronLeftIcon size={14}/><span>Previous</span></button><span>Page {page} of {Math.max(1,Math.ceil(current.data.total/current.data.page_size))}</span><button type="button" disabled={page*current.data.page_size>=current.data.total} onClick={()=>setPage(value=>value+1)}><span>Next</span><ChevronRightIcon size={14}/></button></div></div>
+        <div className="admin-table-footer"><span>{current.data.total} posts</span><div className="admin-pagination"><ManagementPaginationNav page={page} pages={Math.max(1,Math.ceil(current.data.total/current.data.page_size))} onPage={setPage}/></div></div>
       </>}
     </section></div></main>;
 }

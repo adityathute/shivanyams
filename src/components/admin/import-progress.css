@@ -142,3 +142,20 @@ dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item 
 [data-theme="dark"] dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-dropzone{color:#93c5fd}
 [data-theme="dark"] dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button{color:#fca5a5}
 @media(prefers-reduced-motion:reduce){dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button svg{transition:none}dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button:hover svg{transform:none}}
+
+/* Compact import heading: match the icon and text block, not the generic analytics typography. */
+dialog.admin-post-import-dialog > .admin-analytics-header{padding:12px 16px;gap:10px;align-items:center}
+dialog.admin-post-import-dialog .post-import-heading{display:flex;align-items:center;gap:10px;min-width:0}
+dialog.admin-post-import-dialog .post-import-heading-icon{flex:0 0 36px;width:36px;height:36px;border-radius:9px;display:grid;place-items:center}
+dialog.admin-post-import-dialog .post-import-heading-icon svg{width:20px;height:20px;display:block}
+dialog.admin-post-import-dialog .post-import-heading>div{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+dialog.admin-post-import-dialog .post-import-heading h2{margin:0;font-size:16px;line-height:1.25;letter-spacing:normal}
+dialog.admin-post-import-dialog .post-import-heading p{margin:0;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+@media(max-width:480px){
+  dialog.admin-post-import-dialog > .admin-analytics-header{padding:10px 12px;gap:8px}
+  dialog.admin-post-import-dialog .post-import-heading{gap:8px}
+  dialog.admin-post-import-dialog .post-import-heading-icon{flex-basis:32px;width:32px;height:32px;border-radius:8px}
+  dialog.admin-post-import-dialog .post-import-heading-icon svg{width:18px;height:18px}
+  dialog.admin-post-import-dialog .post-import-heading h2{font-size:15px}
+  dialog.admin-post-import-dialog .post-import-heading p{font-size:11px}
+}

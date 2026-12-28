@@ -129,3 +129,12 @@
  .achievement-overview-actions>button{width:34px;min-width:34px;padding:0}
  .achievement-overview-actions>button>span:not(.management-refresh-glyph){display:none}
 }
+
+/* Keep collection status and checked count on opposite sides; timestamp below. */
+@media(max-width:620px){
+ .notification-admin .notification-summary .notification-summary-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center}
+ .notification-admin .notification-summary .notification-summary-heading>.notification-status{justify-self:start;max-width:100%;font-size:10px}
+ .notification-admin .notification-summary .notification-summary-heading>strong{justify-self:end;text-align:right;font-size:12px}
+ .notification-admin .notification-summary .notification-summary-heading>.notification-finished{grid-column:1/-1;justify-self:center;margin:0;text-align:center;width:100%}
+ .notification-admin .notification-summary .notification-summary-heading>.notification-finished .notification-bone{margin-inline:auto}
+}

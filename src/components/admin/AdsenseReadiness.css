@@ -105,3 +105,14 @@
  .adsense-readiness .audit-summary > .audit-stat:last-child{grid-column:auto}
  .adsense-readiness .audit-summary > .audit-stat{min-width:0;box-sizing:border-box;min-height:72px}
 }
+
+/* Loading geometry uses the live audit panels, controls and disclosure rows. */
+.adsense-readiness .readiness-toolbar-loading{min-width:0;display:contents}
+.adsense-readiness .readiness-skeleton-counter{display:flex;align-items:center;min-height:1.1em}
+.adsense-readiness .readiness-skeleton-counter .management-bone-wrap{display:flex;align-items:center;height:1.1em}
+.adsense-readiness .readiness-skeleton-row>summary{pointer-events:none;cursor:default}
+.adsense-readiness .readiness-skeleton-row>summary>span:first-child{min-width:0}
+.adsense-readiness .readiness-skeleton-row>summary strong{display:block;line-height:1.35}
+.adsense-readiness .readiness-skeleton-row .management-bone-wrap{display:inline-flex;align-items:center;max-width:100%;vertical-align:middle}
+.adsense-readiness .readiness-skeleton-row>summary>span:first-child strong>.management-bone-wrap{width:100%}
+.adsense-readiness .readiness-note-skeleton{display:grid;gap:4px;min-height:2.4em}

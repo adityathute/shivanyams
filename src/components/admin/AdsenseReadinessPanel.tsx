@@ -2,7 +2,7 @@
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
-import { ManagementRowsSkeleton, ReadinessMetricsSkeleton } from "./ManagementPageSkeleton";
+import { ReadinessRowsSkeleton, ReadinessMetricsSkeleton, ReadinessNoteSkeleton } from "./ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
@@ -56,12 +56,12 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
     <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading readiness-overview-heading"><div><h2>Readiness overview</h2><p>Saved content findings, not a Google approval score. No automatic audit.</p></div><div className="readiness-overview-actions"><button type="button" className="admin-secondary-button" aria-label="Download full JSON report" title="Download full JSON report" disabled={!report||busy} onClick={download}><DownloadIcon size={16} decorative/><span>Full report JSON</span></button><button type="button" className="admin-secondary-button" aria-label="Refresh report" title="Refresh report" aria-busy={busy} disabled={busy} onClick={load}><RefreshGlyph size={16} spinning={busy}/><span>Refresh report</span></button></div></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}
-      {!report&&busy&&<ReadinessMetricsSkeleton/>}
+      {!report&&busy&&<><ReadinessMetricsSkeleton/><ReadinessNoteSkeleton/></>}
       {!report&&!busy&&<p className="audit-status">Unable to display the report. Retry using Refresh report. No new catalogue audit is triggered.</p>}
       {report&&report.checked_at&&(report.audit_version??0)<8&&<p className="audit-status">Saved content audit uses older checks (V8 required). {staff?"Ask an administrator to refresh Content Quality Audit.":"Refresh Content Quality Audit, then reload this report."}</p>}
       {report&&<><div className="audit-summary">{[{name:"Total posts",n:report.posts.length,tone:"Total"},{name:"High priority",n:high,tone:"High"},{name:"Review required",n:report.summary.review_required??0,tone:"Review"},{name:"Stale evidence",n:report.summary.stale??0,tone:"Stale"},{name:"Not checked",n:report.summary.not_checked??0,tone:"Unchecked"},{name:"Manual review",n:report.summary.manual_review_required??0,tone:"Manual"}].map(stat=><div className="audit-stat" data-priority={stat.tone} key={stat.name}><small>{stat.name}</small><strong>{stat.n}</strong></div>)}</div><p className="audit-note">Content audit: {report.checked_at?new Date(report.checked_at).toLocaleString():"Not checked"}. {report.limitations} High priority may overlap other statuses.</p></>}
     </section>
-    {!report&&busy&&<section className="admin-post-panel audit-panel"><ManagementRowsSkeleton kind="adsense"/></section>}
+    {!report&&busy&&<section className="admin-post-panel audit-panel"><ReadinessRowsSkeleton pageSize={pageSize}/></section>}
     {report&&<section className="admin-post-panel audit-panel">
       <div className="readiness-toolbar"><div className="audit-tabs readiness-tabs"><button type="button" aria-label="Post findings" aria-pressed={tab==="posts"} onClick={()=>setTab("posts")}><span className="readiness-tab-full">Post findings</span><span className="readiness-tab-short">Posts</span></button>{report.website_checks.length>0&&<button type="button" aria-label="Website checks" aria-pressed={tab==="website"} onClick={()=>setTab("website")}><span className="readiness-tab-full">Website checks</span><span className="readiness-tab-short">Website</span></button>}<button type="button" aria-label="Policy references" aria-pressed={tab==="policies"} onClick={()=>setTab("policies")}><span className="readiness-tab-full">Policy references</span><span className="readiness-tab-short">Policies</span></button></div>
       {tab==="posts"&&<div className="readiness-filters"><ManagementSearch aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onValueChange={value=>{setQuery(value);setPage(0);}}/><Select size="sm" fullWidth aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}} options={[{value:"",label:"All categories"},...[...new Set(report.posts.map(row=>row.category))].sort().map(value=>({value,label:formatAdminCategoryLabel(value)}))]}/><Select size="sm" fullWidth aria-label="Readiness priority" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}} options={Object.keys(labels).map(value=>({value,label:label(value)}))}/></div>}</div>

@@ -125,3 +125,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Individual audit gap correction (28 Dec 2026)
 
 - Removed leftover 12px workspace-tab margin that doubled the body gap to 24px. Fixed report wrapper selector specificity and set its canvas/evidence wrappers to the same tinted modal body background, so metric/finding gutters do not show white. Rounded Other content and technical improvements, normalized header/body padding and section gaps, and retained mobile footer behavior. Scoped CSS only; browser/computed-style verification pending.
+
+## Portal focus outline correction (28 Dec 2026)
+
+- Source confirmed generic Admin native focus rules also targeted inner audit search input, creating an extra rectangular outline/border inside the existing outer focus ring. Excluded composite search inputs and added shared Portal focus styling, preserving visible outer keyboard focus, SDK controls and forced-colors accessibility. No blanket removal of keyboard focus. Local browser/build verification pending; SDK repository unchanged.

@@ -4845,11 +4845,11 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 
 /* Native Admin controls retain neutral keyboard focus.
    SDK text fields own their focus treatment (container or textarea), including validation states. */
-.management-route[data-workspace="admin"] { --admin-keyboard-focus:#64748b; }
-[data-theme="dark"] .management-route[data-workspace="admin"] { --admin-keyboard-focus:#b6c4d5; }
+.management-route[data-workspace="admin"] { --admin-keyboard-focus:#075be8; }
+[data-theme="dark"] .management-route[data-workspace="admin"] { --admin-keyboard-focus:#93c5fd; }
 .management-route[data-workspace="admin"] :is(a,button,input,textarea,select,[tabindex]):focus:not(:focus-visible) { outline:none!important; }
-.management-route[data-workspace="admin"] :is(input,textarea,select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):focus { box-shadow:none!important; border-color:var(--admin-border,var(--shivanya-color-border,#dfe6ee))!important; }
-.management-route[data-workspace="admin"] :is(a,button,input,textarea,[tabindex]):not(select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):focus-visible { outline:1px solid var(--admin-keyboard-focus)!important; outline-offset:2px!important; }
+.management-route[data-workspace="admin"] :is(input,textarea,select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input)):focus { box-shadow:none!important; border-color:var(--admin-border,var(--shivanya-color-border,#dfe6ee))!important; }
+.management-route[data-workspace="admin"] :is(a,button,input,textarea,[tabindex]):not(select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input)):focus-visible { outline:1px solid var(--admin-keyboard-focus)!important; outline-offset:2px!important; }
 /* Do not give native selects an outer focus outline. Match SDK specificity
    and use only the existing border for keyboard focus. */
 .management-route[data-workspace="admin"] :is(select,select.shivanya-select):focus { outline:none!important; outline-offset:0!important; box-shadow:none!important; }

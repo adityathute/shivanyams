@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { TAGS_PAGE_SIZE, TagsRowsSkeleton, TagsPaginationSkeleton } from "@/components/admin/TagsLoadingSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -216,10 +217,10 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
           </div>
 
           <div className="admin-filters admin-tags-filters">
-            <input
+            <ManagementSearch
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onValueChange={value=> setSearch(value)}
               placeholder="Search tags..."
               aria-label="Search tags"
             />

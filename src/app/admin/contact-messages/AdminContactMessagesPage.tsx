@@ -1,4 +1,5 @@
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -206,7 +207,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
 
           {summary ? <div className="admin-empty">Overview only. Message contents require Manage Contact permission.</div> : <>
           <div className="admin-filters admin-contact-messages-filters">
-            <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search sender, email, subject or message..." aria-label="Search messages" />
+            <ManagementSearch type="search" value={search} onValueChange={value=> { setSearch(value); setPage(1); }} placeholder="Search sender, email, subject or message..." aria-label="Search messages" />
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value as Filter); setPage(1); }} aria-label="Filter submission type" options={[{ value: "all", label: "All submissions" }, { value: "contact", label: "Contact enquiries" }, { value: "feedback", label: "Feedback" }]} />
             <Select size="sm" fullWidth value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setPage(1); }} aria-label="Filter message status" options={[{ value: "all", label: "All statuses" }, { value: "new", label: "New" }, { value: "read", label: "Read" }, { value: "replied", label: "Replied" }]} />
           </div>

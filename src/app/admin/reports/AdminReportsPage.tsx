@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -164,7 +165,7 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
             </div>
           </div>
           <div className="admin-filters admin-reports-filters">
-            <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search report, reason, user or post..." aria-label="Search reports" />
+            <ManagementSearch type="search" value={search} onValueChange={value=> { setSearch(value); setPage(1); }} placeholder="Search report, reason, user or post..." aria-label="Search reports" />
             <Select size="sm" fullWidth value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} aria-label="Filter status" options={[{ value: "all", label: "All statuses" }, { value: "open", label: "Open" }, { value: "reviewed", label: "Reviewed" }, { value: "dismissed", label: "Dismissed" }]} />
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter reported content type" options={[{ value: "all", label: "All types" }, { value: "posts", label: "Posts only" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>

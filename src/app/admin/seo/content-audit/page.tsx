@@ -1,4 +1,5 @@
 "use client";
+import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import { AUDIT_PAGE_SIZES, AuditPageHeader, AuditOverviewHeading, AuditLimitations, AuditToolbar, AuditPagination, AuditSummarySkeleton, AuditResultsSkeleton, ContentAuditSkeleton, AuditPostHeaders } from "./AuditLayout";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -156,7 +157,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
           <AuditPostHeaders sort={sort} onSort={field=>{setSort(old=>nextAuditSort(old,field));setPage(0);}}/>
         </tr></thead><tbody>{visible.map(row=><tr key={row.post_id} data-selected={selected.includes(row.post_id)}>
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
-          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category"><span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(row.category)]?.type || "tool"}`}>{normalizeCategorySlug(row.category).split("-").map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join(" ")}</span></td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
+          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category"><span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(row.category)]?.type || "tool"}`}>{formatAdminCategoryLabel(row.category)}</span></td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
           <td><div className="audit-row-actions"><PreviewAuditScoreButtons seo={row.seo_score} audit={row.audit_score??null} onOpen={tab=>setDetailTarget({target:{kind:"post",id:row.post_id,title:row.title,score:row.seo_score,editHref:editHref(row)},tab})}/><Link className="admin-secondary-button" href={editHref(row)}><PreviewActionIcon name="edit"/>Edit post</Link></div></td>
         </tr>)}
         {!visible.length&&<tr><td colSpan={7} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>

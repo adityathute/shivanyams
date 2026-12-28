@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin/question CSS imports remain; question API payload and mutation contract need verification before marking clean.
 
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -213,10 +214,10 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
           </div>
 
           <div className="admin-filters admin-questions-filters">
-            <input
+            <ManagementSearch
               type="search"
               value={search}
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+              onValueChange={value=> { setSearch(value); setPage(1); }}
               placeholder="Search question, answer or post..."
               aria-label="Search questions"
             />

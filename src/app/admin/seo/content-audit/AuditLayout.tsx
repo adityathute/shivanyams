@@ -1,5 +1,7 @@
 "use client";
 
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import Link from "next/link";
 import { ArrowLeftIcon, DownloadIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -30,8 +32,8 @@ export function AuditFilterSelect({label,value,options,onChange,disabled=false}:
 export function AuditToolbar({tab="posts",query="",category="",priority="",categories=[],count=0,disabled=false,onTab,onQuery,onCategory,onPriority,onExport}:{tab?:Tab;query?:string;category?:string;priority?:string;categories?:string[];count?:number;disabled?:boolean;onTab?:(value:Tab)=>void;onQuery?:(value:string)=>void;onCategory?:(value:string)=>void;onPriority?:(value:string)=>void;onExport?:(format:"csv"|"json")=>void}={}){
   return <div className="audit-toolbar" data-tab={tab}>
     <div className="audit-tabs" aria-label="Audit view"><button type="button" disabled={disabled} aria-pressed={tab==="posts"} onClick={()=>onTab?.("posts")}>Post audit</button><button type="button" disabled={disabled} aria-pressed={tab==="tags"} onClick={()=>onTab?.("tags")}>Tag audit</button></div>
-    <input className="audit-toolbar-search" aria-label={tab==="posts"?"Search posts":"Search tags"} placeholder={tab==="posts"?"Title, slug, ID or tag":"Search tags"} value={query} disabled={disabled} onChange={event=>onQuery?.(event.target.value)}/>
-    {tab==="posts"&&<><AuditFilterSelect label="Category" value={category} disabled={disabled} onChange={onCategory} options={[{value:"",label:"All categories"},...categories.map(value=>({value,label:value}))]}/><AuditFilterSelect label="Priority" value={priority} disabled={disabled} onChange={onPriority} options={[{value:"",label:"All priorities"},...AUDIT_PRIORITIES.map(value=>({value,label:value}))]}/></>}
+    <ManagementSearch className="audit-toolbar-search" aria-label={tab==="posts"?"Search posts":"Search tags"} placeholder={tab==="posts"?"Title, slug, ID or tag":"Search tags"} value={query} disabled={disabled} onValueChange={value=>onQuery?.(value)}/>
+    {tab==="posts"&&<><AuditFilterSelect label="Category" value={category} disabled={disabled} onChange={onCategory} options={[{value:"",label:"All categories"},...categories.map(value=>({value,label:formatAdminCategoryLabel(value)}))]}/><AuditFilterSelect label="Priority" value={priority} disabled={disabled} onChange={onPriority} options={[{value:"",label:"All priorities"},...AUDIT_PRIORITIES.map(value=>({value,label:value}))]}/></>}
     <div className="audit-toolbar-export" title={tab==="posts"?"Exports selected posts if selected, otherwise filtered posts.":"Exports filtered tags."}>
       {(["csv","json"] as const).map(format=><button key={format} type="button" className="admin-secondary-button" disabled={disabled||count===0} aria-label={"Export "+(tab==="tags"?"tags ":"")+format.toUpperCase()+" ("+count+")"} onClick={()=>onExport?.(format)}><DownloadIcon size={14}/><span><span className="audit-export-prefix">Export </span>{format.toUpperCase()} ({disabled?"—":count})</span></button>)}
     </div>

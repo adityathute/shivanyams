@@ -103,3 +103,29 @@
 .notification-admin .notification-summary .notification-summary-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .notification-admin .notification-summary .notification-summary-heading .notification-finished{margin-inline-start:auto;text-align:end;font-size:12px;font-weight:400;color:var(--admin-muted,#64748b);white-space:nowrap}
 @media(max-width:600px){.notification-admin .notification-summary .notification-summary-heading .notification-finished{font-size:11px;white-space:normal}}
+
+/* Compact actions for community, staff and system workspaces. */
+:is(.admin-questions-page,.admin-reports-page) .community-label-short{display:none}
+:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading h2{display:flex;align-items:center;gap:5px;justify-content:flex-start}
+:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading h2>.admin-notification-count{flex:none;align-self:center;margin:0;line-height:1;transform:none}
+:is(.admin-questions-page,.admin-reports-page) :is(.admin-questions-totals,.admin-reports-totals)>.community-panel-refresh,.workspace-panel-refresh{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;min-width:34px;min-height:34px;padding:0;margin:0;flex:none}
+:is(.admin-questions-page,.admin-reports-page) :is(.admin-questions-totals,.admin-reports-totals)>.community-panel-refresh{align-self:stretch;height:auto}
+.achievement-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.achievement-overview-actions{display:flex;align-items:center;gap:6px;flex:none}
+.achievement-overview-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;white-space:nowrap}
+.staff-stat-period>.workspace-panel-refresh{align-self:center}
+.vps-health-heading>.workspace-panel-refresh{margin-inline-start:auto}
+@media(max-width:760px){
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading{position:relative;align-items:stretch;flex-direction:column;text-align:start}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading>div:first-child{width:100%;padding:0 42px 0 0;margin:0;box-sizing:border-box;text-align:start;min-height:34px}
+ .admin-page.admin-questions-page .admin-panel-heading .admin-questions-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px;position:static}
+ .admin-page.admin-reports-page .admin-panel-heading .admin-reports-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px;position:static}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) :is(.admin-questions-totals,.admin-reports-totals)>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:4px 2px;gap:2px;min-height:42px;box-sizing:border-box}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .community-label-full{display:none}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .community-label-short{display:inline;font-size:10px;white-space:nowrap}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .community-panel-refresh{position:absolute;top:10px;inset-inline-end:10px;height:34px;min-height:34px}
+ .admin-page.admin-reports-page .admin-reports-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-page.admin-reports-page .admin-reports-filters>.management-search{grid-column:1/-1}
+ .achievement-overview-actions>button{width:34px;min-width:34px;padding:0}
+ .achievement-overview-actions>button>span:not(.management-refresh-glyph){display:none}
+}

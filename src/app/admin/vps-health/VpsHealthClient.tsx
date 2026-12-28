@@ -47,11 +47,11 @@ function HealthWorkspace() {
   return <div className="statistics-dashboard vps-health-page">
     <header className="admin-topbar statistics-header management-compact-header">
       <div><span className="admin-eyebrow">SHIVANYAMS SYSTEM MONITORING</span><h1>VPS Health</h1><p>Read-only host snapshot · no host commands or external probes from this page.</p></div>
-      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button management-icon-back" aria-label="Back to dashboard" title="Back to dashboard"><ArrowLeftIcon size={16}/><span>Dashboard</span></Link><button type="button" className="admin-secondary-button management-icon-refresh" aria-label="Refresh health snapshot" title="Refresh health snapshot" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={loading}/><span>Refresh</span></button></div>
+      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button management-icon-back" aria-label="Back to dashboard" title="Back to dashboard"><ArrowLeftIcon size={16}/><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link></div>
     </header>
     {loading&&!report?<HealthSkeleton/>:<>
     <section className="statistics-definition-panel vps-health-overview" aria-busy={loading}>
-      <div className="vps-health-heading"><div><small>Overall status</small><h2 data-tone={tone} role="status">{status}</h2></div><div><small>Host uptime</small><strong>{uptime}</strong></div></div>
+      <div className="vps-health-heading"><div><small>Overall status</small><h2 data-tone={tone} role="status">{status}</h2></div><div><small>Host uptime</small><strong>{uptime}</strong></div><button type="button" className="admin-secondary-button workspace-panel-refresh" aria-label="Refresh health snapshot" title="Refresh health snapshot" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={loading}/></button></div>
       <p>Sample: {snapshot?date(snapshot.checked_at):"—"} · Last read: {report?date(report.checked_at):"—"}</p>
       {stale&&<p role="status">Saved sample is older than three minutes. These values do not represent current health.</p>}
       {report&&!report.configured&&<p>Host monitoring is not configured. Activation is a separate production operation.</p>}

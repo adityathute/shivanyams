@@ -1,4 +1,4 @@
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ArrowLeftIcon } from "shivanya-ui";
 import { RefreshGlyph } from "../admin/RefreshGlyph";
@@ -9,11 +9,11 @@ function Line({ size = "medium" }: { size?: "short" | "medium" | "long" | "full"
   return <span className={`admin-post-placeholder achievement-placeholder achievement-placeholder--${size}`} />;
 }
 
-export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: { fullPage?: boolean; admin?: boolean }) {
+export function AchievementLoadingSkeleton({ fullPage = false, admin = false, showWebsiteRefresh = admin }: { fullPage?: boolean; admin?: boolean; showWebsiteRefresh?: boolean }) {
   const content = (
     <div className="achievement-loading-content admin-post-skeleton" role="status" aria-label="Loading achievements" aria-busy="true">
       <div aria-hidden="true" className="achievement-loading-panels">
-        <section className="admin-post-panel achievement-hero">
+        <section className="admin-post-panel achievement-hero"><div className="admin-panel-heading achievement-overview-heading"><h2>Achievement overview</h2><div className="achievement-overview-actions"><button type="button" disabled className="admin-secondary-button"><RefreshGlyph size={16} spinning/><span>Reload</span></button>{showWebsiteRefresh&&<button type="button" disabled className="admin-primary-button"><RefreshGlyph size={16}/><span>Refresh website totals</span></button>}</div></div>
           <div className="achievement-hero-highlight">
             <Line size="hero-medal" />
             <div className="achievement-loading-lines"><Line size="short" /><Line size="title" /><Line size="long" /></div>
@@ -47,7 +47,7 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: 
               <Line size="medal" /><div className="achievement-loading-lines"><Line size="long" /><Line size="medium" /></div><Line size="short" />
             </div>)}
           </div>
-          <div className="achievement-history-pagination"><Line size="short"/><ManagementPaginationNav disabled/></div>
+          <div className="admin-table-footer"><span>— results</span><div className="admin-pagination"><ManagementPageSize value={15} options={[10,15,25,30,50,100]} disabled onChange={()=>{}}/><ManagementPaginationNav disabled/></div></div>
         </section>
         <section className="admin-post-panel"><div className="admin-panel-heading"><div className="achievement-loading-lines"><Line size="title" /><Line size="medium" /></div><div className="achievement-loading-month"><Line size="control" /></div></div></section>
       </div>
@@ -61,7 +61,7 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: 
           <header className={"admin-topbar admin-post-skeleton achievement-loading-header"+(admin?" management-compact-header":"")} aria-hidden="true">
             {admin?<div><span className="admin-eyebrow">SHIVANYAMS · GROW TOGETHER</span><h1>Achievements</h1><p>Celebrate verified milestones and work towards the next goal.</p></div>:<div className="achievement-loading-lines"><Line size="short" /><Line size="title" /><Line size="long" /></div>}
             <div className="admin-top-actions">
-              {admin?<><span className="admin-secondary-button management-icon-back"><ArrowLeftIcon size={16}/><span>Back to dashboard</span></span><span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/><span>Reload</span></span><span className="admin-primary-button"><RefreshGlyph size={16}/><span>Refresh website totals</span></span></>:Array.from({ length: 2 }, (_, i) => <Line key={i} size="control" />)}
+              {admin?<><span className="admin-secondary-button management-icon-back"><ArrowLeftIcon size={16}/><span>Back to dashboard</span></span></>:Array.from({ length: 2 }, (_, i) => <Line key={i} size="control" />)}
             </div>
           </header>
           {admin && <nav className="achievement-tabs admin-post-skeleton achievement-loading-tabs" aria-hidden="true">

@@ -13,7 +13,7 @@
 "use client";
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { ManagementPageSkeleton, CommunityRowsSkeleton, ContactPaginationSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
@@ -194,24 +194,24 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
             <p>Review questions submitted by visitors and publish official answers in the post FAQ.</p>
           </div>
           <div className="admin-top-actions admin-questions-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" onClick={() => void loadQuestions()} disabled={loadingRows}>
-              <RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span>
-            </button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            
           </div>
         </header>
 
         <section className="admin-post-panel admin-questions-panel">
           <div className="admin-panel-heading admin-questions-panel-heading">
             <div>
-              <h2><QuestionMarkCircleIcon size={18} /> Post Questions</h2>
+              <h2><QuestionMarkCircleIcon size={18} /> Post Questions <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></h2>
               <p>{staff ? "Answer questions in your permitted categories." : "Publish answers to everyone or privately to the person who asked. You can also correct the question."}</p>
             </div>
             <div className="admin-questions-totals">
-              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(activeRows.length)}</>}</strong><span>Total questions</span></div>
-              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(unansweredCount)}</>}</strong><span>Awaiting answer</span></div>
-              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(answeredCount)}</>}</strong><span>Answered</span></div>
-            </div>
+              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(activeRows.length)}</>}</strong><span><span className="community-label-full">Total questions</span><span className="community-label-short">Total</span></span></div>
+              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(unansweredCount)}</>}</strong><span><span className="community-label-full">Awaiting answer</span><span className="community-label-short">Awaiting</span></span></div>
+              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(answeredCount)}</>}</strong><span><span className="community-label-full">Answered</span><span className="community-label-short">Answered</span></span></div>
+            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button community-panel-refresh" onClick={() => void loadQuestions()} disabled={loadingRows}>
+              <RefreshGlyph size={16} spinning={loadingRows}/>
+            </button></div>
           </div>
 
           <div className="admin-filters admin-questions-filters">
@@ -238,7 +238,7 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <ManagementRowsSkeleton kind="questions"/> : filteredRows.length === 0 ? (
+          {loadingRows ? <CommunityRowsSkeleton kind="questions" count={visibleRows.length||pageSize} readOnly={readOnly}/> : filteredRows.length === 0 ? (
             <div className="admin-empty">No questions match these filters.</div>
           ) : (
             <div className="admin-table-wrap admin-questions-table-wrap">
@@ -262,13 +262,13 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
             </div>
           )}
 
-          <div className="admin-table-footer">
+          {loadingRows?<ContactPaginationSkeleton pageSize={pageSize}/>:<div className="admin-table-footer">
             <span>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} of {filteredRows.length} results</span>
             <div className="admin-pagination">
               <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/>
               <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
             </div>
-          </div>
+          </div>}
         </section>
       </div>
 

@@ -74,8 +74,8 @@ export function CommandTraffic({account}:{account:string}) {
   const label=periodOptions.find(p=>p.value===period)?.label??period;
   return <section className="command-center-card command-center-traffic command-traffic" aria-busy={loading}>
     <div className="command-center-heading command-traffic-heading">
-      <div><h2>Traffic intelligence</h2><p>Public website activity · IST</p></div>
-      <Select size="sm" aria-label="Traffic reporting period" value={period} options={periodOptions} onChange={event=>setPeriod(event.target.value as TrafficPeriod)}/>
+      <div><h2 title="Traffic intelligence">Traffic intelligence</h2><p>Public website activity · IST</p></div>
+      <Select size="sm" aria-label="Traffic reporting period" title={label} value={period} options={periodOptions} onChange={event=>setPeriod(event.target.value as TrafficPeriod)}/>
     </div>
     {error&&<p role="alert" className="command-center-error">Traffic report unavailable. {snapshot?"Showing saved totals. ":""}<button type="button" className="admin-secondary-button" onClick={()=>retry(n=>n+1)}>Retry</button></p>}
     <div className="command-traffic-tiles">{primary.map(({key,icon:Icon})=><div key={key} className="command-traffic-tile">
@@ -84,8 +84,8 @@ export function CommandTraffic({account}:{account:string}) {
       {key==="ratio"?<small>{label} · average</small>:<div className="command-traffic-tile-growth"><Growth value={row?.growth[key]} period={period}/><small>{comparisonLabel(period)}</small></div>}
     </div>)}</div>
     <div className="command-traffic-chart-panel">
-      <div className="command-center-heading command-traffic-heading"><div><h2>Traffic breakdown</h2><p>{ready?(snapshot.chart.context?"Last 7 calendar dates · selected day highlighted":snapshot.chart.unit==="day"?"Daily intervals":snapshot.chart.unit==="week"?"Weekly intervals":snapshot.chart.unit==="month"?"Monthly intervals":"Yearly intervals"):"Selected reporting period"} · IST</p></div>
-      <Select size="sm" aria-label="Traffic chart type" value={mode} options={CHART_MODES.map(option=>({...option}))} onChange={event=>setMode(event.target.value as ChartMode)}/></div>
+      <div className="command-center-heading command-traffic-heading"><div><h2 title="Traffic breakdown">Traffic breakdown</h2><p>{ready?(snapshot.chart.context?"Last 7 calendar dates · selected day highlighted":snapshot.chart.unit==="day"?"Daily intervals":snapshot.chart.unit==="week"?"Weekly intervals":snapshot.chart.unit==="month"?"Monthly intervals":"Yearly intervals"):"Selected reporting period"} · IST</p></div>
+      <Select size="sm" aria-label="Traffic chart type" title={CHART_MODES.find(option=>option.value===mode)?.label} value={mode} options={CHART_MODES.map(option=>({...option}))} onChange={event=>setMode(event.target.value as ChartMode)}/></div>
       {ready?<CommandTrafficChart key={period+":"+mode} report={snapshot} mode={mode}/>:<p role="status" className="command-traffic-empty">{loading?"Loading chart…":"Chart unavailable"}</p>}
     </div>
     <div className="command-traffic-extra">
@@ -104,6 +104,6 @@ export function CommandTraffic({account}:{account:string}) {
         </tr>;
       })}</tbody></table>
     </div>
-    <div className="command-traffic-foot"><small>{snapshot?"Updated: "+stamp(snapshot.checked_at)+" IST":"No saved traffic report"} · Registered uses resolved visitor identity, not account totals. Visitors are distinct per window; do not add chart buckets. Growth unavailable for zero baseline/all time.</small><Link href={statisticsHref("overview",period)} prefetch={false}>Full statistics →</Link></div>
+    <div className="command-traffic-foot"><small>{snapshot?"Updated: "+stamp(snapshot.checked_at)+" IST":"No saved traffic report"}</small><Link href={statisticsHref("overview",period)} prefetch={false}>Full statistics →</Link></div>
   </section>;
 }

@@ -3,7 +3,7 @@
  * Cleanup Status: Not Reviewed; scoped single-row KPI rules; existing live header retained.
  */
 /* Follow the selected Shivanya theme, not OS prefers-color-scheme. */
-.command-center { min-width:0; --cc-card: var(--shivanya-color-surface, #fff); --cc-text: var(--shivanya-color-text, #172b4d); --cc-muted: var(--shivanya-color-text-secondary, #64748b); --cc-border: var(--shivanya-color-border, #e2e8f0); --cc-accent: #175cd3; display: grid; gap: .85rem; }
+.command-center { min-width:0; --cc-card: var(--shivanya-color-surface, #fff); --cc-text: var(--shivanya-color-text, #172b4d); --cc-muted: var(--shivanya-color-text-secondary, #64748b); --cc-border: var(--shivanya-color-border, #e2e8f0); --cc-accent: #175cd3; display: grid; gap:16px; container-type:inline-size; }
 [data-theme="dark"] .command-center { --cc-accent: #93c5fd; }
 .command-center-hero { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; padding:1.2rem; border-radius:1rem; background:linear-gradient(115deg,#142b50,#1b437a); color:#fff; }
 .command-center-hero h1 { margin:.25rem 0; color:inherit; font-size:clamp(1.4rem,3vw,1.9rem); }
@@ -16,8 +16,8 @@
 .command-center-card p,.command-center-card small { color:var(--cc-muted); font-size:.77rem; }
 .command-center-card p { margin:.4rem 0 .65rem; }
 .command-center-card a { color:var(--cc-accent); font-size:.78rem; text-decoration:none; }
-.command-center-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,25%); gap:.85rem; align-items:start; }
-.command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:.5rem; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; }
+.command-center-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,calc(25% - 12px)); gap:16px; align-items:start; }
+.command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:16px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; }
 /* White KPI surfaces in light theme; preserve accessible dark-theme colors. */
 .command-center-metrics { --kpi-bg:#fff; --kpi-border:#dfe6ee; --kpi-text:#172b4d; --kpi-muted:#52647b; --kpi-accent:#0e7490; --kpi-icon-bg:#e8f5f8; --kpi-good:#15803d; --kpi-warning:#a16207; --kpi-poor:#b91c1c; --kpi-placeholder:#e2e8f0; }
 [data-theme="dark"] .command-center-metrics { --kpi-bg:#263A50; --kpi-border:#ffffff20; --kpi-text:#e6edf5; --kpi-muted:#bfd0e2; --kpi-accent:#69d6dd; --kpi-icon-bg:#69d6dd18; --kpi-good:#86efac; --kpi-warning:#fcd34d; --kpi-poor:#fca5a5; --kpi-placeholder:#ffffff20; }
@@ -60,7 +60,8 @@
 .command-center-links a:hover { color:var(--cc-accent); }
 .command-center a:focus-visible,.command-center button:focus-visible { outline:2px solid var(--cc-accent); outline-offset:3px; }
 .command-center-error { border:1px solid var(--cc-border); border-radius:.6rem; padding:.65rem; color:var(--cc-text); margin:0; }
-@media(max-width:1023px) { .command-center-main { grid-template-columns:1fr; } }
+@container(max-width:1000px) { .command-center-main { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:1023px) { .command-center-main { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:639px) { .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } }
 
 /* TASK-005.03: compact Midnight Cyan header, isolated from dashboard cards. */
@@ -159,20 +160,25 @@
 .command-center .command-animated-number > .admin-responsive-number { max-width:100%; }
 .command-center .command-center-metric { position:relative; transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
 .command-center .command-center-metrics { padding:0; }
-/* Keep zero container padding; reserve hover/focus clearance inside each grid track.
-   Horizontal scrolling clips both axes, so z-index alone cannot fix the edges. */
-@media (hover:hover) and (pointer:fine) {
-  .command-center .command-center-metrics > .command-center-metric { margin:5px 5px 8px; }
-}
+/* Keep exactly 16px between cards and zero grid padding.
+   In scroll mode use an inset hover effect; outward scaling is only safe when
+   the eight desktop tracks fit, or when the mobile column is not clipped. */
 @media(hover:hover) and (pointer:fine) {
-  .command-center .command-center-metric:hover { z-index:1; transform:scale(1.012); border-color:var(--kpi-accent); box-shadow:0 2px 4px #0e749025; }
-  [data-theme="dark"] .command-center .command-center-metric:hover { box-shadow:0 2px 4px #0005; }
+  .command-center .command-center-metric:hover { border-color:var(--kpi-accent); box-shadow:inset 0 0 0 1px var(--kpi-accent),inset 0 -3px 8px #0e74900d; }
+  @container (min-width:1552px) {
+    .command-center-metrics { overflow:visible; }
+    .command-center .command-center-metric:hover { z-index:1; transform:scale(1.012); box-shadow:0 2px 5px #0e749025; }
+  }
+  @media(max-width:767px) {
+    .command-center .command-center-metric:hover { z-index:1; transform:scale(1.012); box-shadow:0 2px 5px #0e749025; }
+  }
 }
 @media(prefers-reduced-motion:reduce) { .command-center .command-center-metric { transition:none; } .command-center .command-center-metric:hover { transform:none; } }
-
-.command-action-center { align-self:start; gap:.55rem; }
+.command-action-center { align-self:start; min-width:0; gap:12px; }
 .command-action-center .command-action-groups { grid-template-columns:minmax(0,1fr); gap:.65rem; }
-.command-action-center .command-action-group .command-center-links a { min-height:2.2rem; }
+.command-action-center .command-action-group .command-center-links a { min-height:2.2rem; min-width:0; }
+.command-action-center .command-center-links a > span:first-child { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.command-action-center .command-action-count { flex-shrink:0; }
 .command-action-center .command-action-footer { margin-top:0; }
 @media(max-width:1023px) and (min-width:640px) {
   .command-action-center .command-action-groups { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }

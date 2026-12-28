@@ -1,21 +1,19 @@
 /* Scoped Traffic Intelligence; existing admin/SDK controls. */
-.command-traffic { --traffic-primary:#0e7490; --traffic-secondary:#94a3b8; --traffic-up:#15803d; --traffic-down:#b91c1c; gap:.9rem; }
+.command-traffic { --traffic-primary:#0e7490; --traffic-secondary:#94a3b8; --traffic-up:#15803d; --traffic-down:#b91c1c; gap:16px; }
 [data-theme="dark"] .command-traffic { --traffic-primary:#69d6dd; --traffic-secondary:#70849b; --traffic-up:#86efac; --traffic-down:#fca5a5; }
 .command-traffic { container-type:inline-size; }
-.command-traffic .command-traffic-heading { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:.65rem; }
+.command-traffic .command-traffic-heading { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:12px; }
 .command-traffic-heading > div:first-child { flex:1 1 auto; min-width:0; }
-.command-traffic-heading h2 { margin:0; }
-.command-traffic-heading p { margin:.25rem 0 0; }
+.command-traffic-heading h2 { display:block; margin:0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.command-traffic-heading p { margin:.25rem 0 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .command-traffic .command-traffic-heading .shivanya-select-field { flex:0 1 190px; width:190px; min-width:0; max-width:48%; margin-left:auto; }
 .command-traffic .command-traffic-chart-panel .command-traffic-heading .shivanya-select-field { flex-basis:245px; width:245px; max-width:55%; }
 .command-traffic .command-traffic-heading .shivanya-select-control { position:relative; min-width:0; }
 .command-traffic .command-traffic-heading select.shivanya-select { appearance:none; -webkit-appearance:none; width:100%; padding-inline:10px 30px; margin:0; text-overflow:ellipsis; }
 .command-traffic .command-traffic-heading .shivanya-select-arrow { position:absolute; top:50%; right:12px; left:auto; bottom:auto; margin:0; width:7px; height:7px; transform-origin:center; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
 .command-traffic .command-traffic-heading .shivanya-select-arrow.is-open { transform:translateY(-30%) rotate(225deg); }
-.command-traffic .command-traffic-heading select.shivanya-select:focus { outline:none; border-color:var(--cc-accent); box-shadow:0 0 0 2px var(--cc-border); }
-.command-traffic .command-traffic-heading select.shivanya-select:focus-visible { outline:2px solid var(--cc-accent); outline-offset:2px; }
 @media(prefers-reduced-motion:reduce) { .command-traffic .command-traffic-heading .shivanya-select-arrow { transition:none; } }
-.command-traffic-tiles,.command-traffic-extra { display:grid; gap:.55rem; grid-template-columns:repeat(6,minmax(0,1fr)); }
+.command-traffic-tiles,.command-traffic-extra { display:grid; gap:16px; grid-template-columns:repeat(6,minmax(0,1fr)); }
 .command-traffic-extra { grid-template-columns:repeat(4,minmax(0,1fr)); }
 .command-traffic-tile { display:grid; align-content:start; min-width:0; gap:.4rem; padding:.7rem; border:1px solid var(--cc-border); border-radius:.65rem; }
 .command-traffic-tile-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.3rem; }
@@ -29,15 +27,15 @@
 .command-traffic-growth[data-direction="down"] { color:var(--traffic-down); }
 .command-traffic-chart-panel { border:1px solid var(--cc-border); border-radius:.75rem; padding:.8rem; min-width:0; }
 .command-traffic-chart { min-width:0; }
-.command-traffic-chart svg { display:block; width:100%; height:auto; overflow:visible; }
+.command-traffic-chart svg { display:block; width:100%; height:auto; max-width:100%; overflow:hidden; }
 .command-traffic-chart svg text { font-size:11px; fill:var(--cc-muted); }
 .command-traffic-gridline { stroke:var(--cc-border); stroke-dasharray:3 4; }
 .command-traffic-series-0 { fill:var(--traffic-primary); background:var(--traffic-primary); }
 .command-traffic-series-1 { fill:var(--traffic-secondary); background:var(--traffic-secondary); }
 .command-traffic-highlight { fill:transparent; stroke:transparent; }
 .command-traffic-highlight[data-highlight="true"] { fill:var(--traffic-primary); fill-opacity:.07; stroke:var(--traffic-primary); stroke-opacity:.4; }
-.command-traffic-chart g:focus-visible { outline:none; }
-.command-traffic-chart g:focus-visible .command-traffic-highlight { stroke:var(--traffic-primary); stroke-opacity:1; }
+.command-traffic-chart svg g[tabindex]:focus { outline:none!important; }
+.command-traffic-chart svg g[tabindex]:focus-visible .command-traffic-highlight { stroke:var(--traffic-secondary); stroke-opacity:1; stroke-width:1.5; stroke-dasharray:3 2; }
 .command-traffic-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:.85rem; font-size:.75rem; color:var(--cc-muted); }
 .command-traffic-legend span { display:flex; align-items:center; gap:.35rem; }
 .command-traffic-legend i { width:10px; height:10px; border-radius:2px; }
@@ -57,9 +55,16 @@
 .command-traffic-foot { display:flex; justify-content:space-between; align-items:start; gap:.7rem; flex-wrap:wrap; }
 .command-traffic-foot small { flex:1; min-width:240px; }
 @container (max-width:940px) { .command-traffic-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@container (max-width:590px) { .command-traffic-tiles,.command-traffic-extra { grid-template-columns:repeat(2,minmax(0,1fr)); } .command-traffic-chart { overflow-x:auto; } .command-traffic-chart svg { min-width:560px; } }
-@container (max-width:380px) {
-  .command-traffic .command-traffic-heading { flex-wrap:wrap; }
-  .command-traffic .command-traffic-heading .shivanya-select-field { max-width:none; flex:0 1 100%; width:100%; }
+@container (max-width:590px) {
+  .command-traffic-tiles,.command-traffic-extra { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .command-traffic-chart-panel { padding:10px; }
+  .command-traffic-heading { gap:8px; }
+  .command-traffic .command-traffic-heading .shivanya-select-field,
+  .command-traffic .command-traffic-chart-panel .command-traffic-heading .shivanya-select-field { width:46%; flex:0 1 46%; max-width:46%; }
   .command-traffic-foot small { min-width:0; }
+}
+@container (max-width:320px) {
+  .command-traffic .command-traffic-heading { gap:6px; }
+  .command-traffic .command-traffic-heading select.shivanya-select { padding-inline:7px 24px; }
+  .command-traffic .command-traffic-heading .shivanya-select-arrow { right:9px; }
 }

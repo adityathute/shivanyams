@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CommandNumber } from "./CommandNumber";
 import { METRIC_LABELS, trafficChartMode, type TrafficBucket, type ChartMode, type TrafficReport } from "./command-traffic-types";
 
@@ -11,24 +11,38 @@ export function CommandTrafficChart({ report, mode }: {report:TrafficReport;mode
   const { keys, stacked }=trafficChartMode(mode);
   const buckets=report.chart.buckets;
   const [hover,setHover]=useState<number|null>(null);
+  const chartRef=useRef<HTMLDivElement>(null);
+  const [measuredWidth,setMeasuredWidth]=useState(1000);
+  useEffect(()=>{
+    const element=chartRef.current;
+    if(!element)return;
+    const measure=()=>setMeasuredWidth(Math.max(1,Math.floor(element.clientWidth)));
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(element);
+    return()=>observer.disconnect();
+  },[]);
   const selected=hover==null?undefined:buckets[hover];
   const max=Math.max(1,...buckets.map(b=>stacked?keys.reduce((sum,key)=>sum+b[key],0):Math.max(...keys.map(key=>b[key]))));
   const power=10**Math.floor(Math.log10(max/4));
   const rough=max/(4*power);
   const step=(rough<=1?1:rough<=2?2:rough<=5?5:10)*power;
   const limit=Math.max(4,4*step);
-  const width=1000, left=70, right=16, bottom=206, plot=172;
+  const width=Math.max(240,measuredWidth);
+  const compact=width<600;
+  const left=compact?42:70, right=compact?10:16, bottom=206, plot=172;
   const cell=(width-left-right)/Math.max(1,buckets.length);
-  const labels=Math.max(1,Math.ceil(buckets.length/12));
+  const labels=Math.max(1,Math.ceil(buckets.length/Math.max(2,Math.floor((width-left-right)/(compact?46:70)))));
+  const axisFormat=(n:number)=>compact&&n>=1000?Intl.NumberFormat("en-IN",{notation:"compact",maximumFractionDigits:1}).format(n):fmt(n);
   function tooltip(b:TrafficBucket) {
     return stamp(b.start)+" – "+stamp(b.end)+" IST · "+keys.map(key=>METRIC_LABELS[key]+": "+fmt(b[key])).join(" · ");
   }
-  return <div className="command-traffic-chart">
+  return <div ref={chartRef} className="command-traffic-chart">
     {!buckets.length?<p className="command-traffic-empty">No recorded traffic in this window.</p>:<svg viewBox={"0 0 "+width+" 246"} role="group" aria-label="Traffic by reporting interval, focus columns for details" onMouseLeave={()=>setHover(null)}>
-      {[0,1,2,3,4].map(i=><g key={i}><line x1={left} x2={width-right} y1={bottom-i*plot/4} y2={bottom-i*plot/4} className="command-traffic-gridline"/><text x={left-8} y={bottom-i*plot/4+4} textAnchor="end">{fmt(limit*i/4)}</text></g>)}
-      {buckets.map((b,i)=><g key={b.start} tabIndex={0} role="img" aria-label={tooltip(b)} onFocus={()=>setHover(i)} onBlur={()=>setHover(null)} onMouseEnter={()=>setHover(i)}>
+      {[0,1,2,3,4].map(i=><g key={i}><line x1={left} x2={width-right} y1={bottom-i*plot/4} y2={bottom-i*plot/4} className="command-traffic-gridline"/><text x={left-8} y={bottom-i*plot/4+4} textAnchor="end">{axisFormat(limit*i/4)}</text></g>)}
+      {buckets.map((b,i)=><g key={b.start} tabIndex={0} role="img" aria-label={tooltip(b)} onFocus={()=>setHover(i)} onBlur={()=>setHover(null)} onMouseEnter={()=>setHover(i)} onClick={()=>setHover(i)}>
         <title>{tooltip(b)}</title>
-        <rect x={left+i*cell+1} y={26} width={Math.max(0,cell-2)} height={bottom-22} rx={3} className="command-traffic-highlight" data-highlight={b.highlight||hover===i}/>
+        <rect x={left+i*cell+1} y={26} width={Math.max(0,cell-2)} height={bottom-26} rx={3} className="command-traffic-highlight" data-highlight={b.highlight||hover===i}/>
         {keys.map((key,j)=>{
           const sum=stacked?keys.slice(0,j+1).reduce((n,k)=>n+b[k],0):b[key];
           const bar=Math.min(56,cell*.68)/(stacked?1:keys.length);

@@ -4907,3 +4907,14 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .management-route .admin-page .admin-refresh-button > svg {
   display:block; flex-shrink:0; align-self:center; margin-block:0; vertical-align:middle;
 }
+
+/* Admin-only focus treatment. No double blue ring on click/select.
+   Keep visible neutral keyboard focus for accessibility and leave staff/public untouched. */
+.management-route[data-workspace="admin"] { --admin-keyboard-focus:#64748b; }
+[data-theme="dark"] .management-route[data-workspace="admin"] { --admin-keyboard-focus:#b6c4d5; }
+.management-route[data-workspace="admin"] :is(a,button,input,textarea,select,[tabindex]):focus:not(:focus-visible) { outline:none!important; }
+.management-route[data-workspace="admin"] :is(input,textarea,select):focus { box-shadow:none!important; border-color:var(--admin-border,var(--shivanya-color-border,#dfe6ee))!important; }
+.management-route[data-workspace="admin"] :is(a,button,input,textarea,select,[tabindex]):focus-visible { outline:1px dashed var(--admin-keyboard-focus)!important; outline-offset:2px!important; }
+.management-route[data-workspace="admin"] select:focus-visible { outline:none!important; border-color:var(--admin-keyboard-focus)!important; box-shadow:inset 0 0 0 1px var(--admin-keyboard-focus)!important; }
+.management-route[data-workspace="admin"] .command-traffic-chart svg g[tabindex]:focus { outline:none!important; }
+.management-route[data-workspace="admin"] .command-traffic-chart svg g[tabindex]:focus-visible .command-traffic-highlight { stroke:var(--admin-keyboard-focus); stroke-width:1.5; stroke-dasharray:3 2; stroke-opacity:1; }

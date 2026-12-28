@@ -69,3 +69,9 @@
   .seo-admin-review-queue .seo-compact-review-card .seo-review-actions>button {flex:1 1 auto;}
   .seo-admin-review-queue .seo-review-diff-grid {grid-template-columns:minmax(0,1fr);}
 }
+
+/* Loading uses the live card geometry and the same responsive action widths. */
+.seo-admin-review-queue .seo-compact-review-loading {min-width:0;}
+.seo-admin-review-queue .seo-compact-review-loading .seo-review-copy {min-width:0;}
+.seo-admin-review-queue .seo-compact-review-loading .seo-review-score-values {display:flex;align-items:center;}
+.seo-admin-review-queue .seo-queue-count .seo-queue-bone {display:inline-block;vertical-align:middle;}

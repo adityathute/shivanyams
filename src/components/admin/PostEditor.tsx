@@ -4412,7 +4412,7 @@ export default function PostEditor({
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">
-              <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
+              <button type="button" disabled={imageUploading||saving||autosaveBusy||autosaveState==="saving"||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
               {staffEditor?.canExport && staffDraftId && <button type="button" className="admin-secondary-button admin-post-export-trigger" disabled={saving||autosaveBusy} onClick={()=>void exportStaffDraft()}><DownloadIcon size={16} decorative/><span>Export JSON</span></button>}
               {!staffMode && (editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
               {!staffMode && !editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}

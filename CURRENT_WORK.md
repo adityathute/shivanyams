@@ -189,3 +189,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Shared inner focus outline correction (28 Dec 2026)
 
 - Removed the global forced 2px input focus outline introduced in ce879988; its three :not() selectors had higher specificity than composite search resets. Explicitly suppress inner focus outlines in shared search/tag controls, retaining the wrapper focus indicator and native/SDK keyboard focus elsewhere. Browser computed-style verification pending.
+
+## Editor footer preview action (28 Dec 2026)
+
+- Replaced bottom Cancel with Preview in shared new/edit post form. Reuses existing save-before-preview handler and validation, with eye icon and in-flight guards. Header Preview and other footer actions retained. No automatic publication. Browser/build verification pending.

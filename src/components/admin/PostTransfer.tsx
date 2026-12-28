@@ -36,15 +36,13 @@ function reviewValue(value: unknown) {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
-function ReviewChanges({ rows }: { rows: ImportRow[] }) {
+function ReviewChanges({ row, index, total, onSelect, busy }: { row: ImportRow; index:number; total:number; onSelect:(index:number)=>void; busy:boolean }) {
   const [language, setLanguage] = useState("all");
-  const [page,setPage]=useState(0);
-  const changed=rows.filter(row=>row.action==="update");
-  const current=Math.min(page,Math.max(0,Math.ceil(changed.length/5)-1));
-  return <section className="post-import-review" aria-label="Review changes">
-    <h3>Review changes</h3>
+  return <section className="post-import-review post-import-review-panel" aria-label="Review changes">
+    <div className="post-import-review-heading"><h3><ShieldCheckIcon size={17}/> Review changes</h3><small>{index+1} / {total}</small></div>
+    <h4 className="post-import-selected-title">{row.title}</h4>
     <Select label="Language" value={language} fullWidth size="md" options={[{value:"all",label:"All languages"},{value:"en",label:"English"},{value:"mr",label:"Marathi"},{value:"hi",label:"Hindi"}]} onChange={event => setLanguage(event.target.value)} />
-    {changed.slice(current*5,(current+1)*5).map(row => {
+    {row.action!=="update"?<p className="post-import-review-message">{row.action==="replace"?"Review the selected private draft replacement before importing.":"New draft — no existing values to compare."}</p>:[row].map(row => {
       const changes = row.changes || [];
       const visible = changes.filter(change => {
         const key = String(change.path[change.path.length - 1]);
@@ -57,7 +55,6 @@ function ReviewChanges({ rows }: { rows: ImportRow[] }) {
         groups.set(section, [...(groups.get(section) || []), change]);
       }
       return <article key={row.category + "/" + row.slug} className="post-import-review-post">
-        <h4>{row.title}</h4>
         {row.changes === undefined ? <p>Change preview unavailable. Check that the API is updated.</p> : !changes.length ? <p>No changes found.</p> : <>
           <p className="post-import-review-counts">{(["added","modified","removed"] as const).map(kind => <span key={kind} data-kind={kind}>{changes.filter(change => change.kind === kind).length} {kind}</span>)}</p>
           {changes.some(change => change.kind === "removed") && <Alert color="warning" title="Existing information will be removed">Review the removed values before confirming.</Alert>}
@@ -75,8 +72,50 @@ function ReviewChanges({ rows }: { rows: ImportRow[] }) {
         </>}
       </article>;
     })}
-    {changed.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>Posts {current*5+1}–{Math.min(changed.length,(current+1)*5)} of {changed.length}</small><button type="button" className="admin-secondary-button" disabled={(current+1)*5>=changed.length} onClick={()=>setPage(current+1)}>Next</button></div>}
+    {total>1&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={busy||index===0} onClick={()=>onSelect(index-1)}>Previous post</button><button type="button" className="admin-secondary-button" disabled={busy||index>=total-1} onClick={()=>onSelect(index+1)}>Next post</button></div>}
   </section>;
+}
+
+
+function ReviewConfirmation({checked,disabled,onChange,title,description}:{checked:boolean;disabled:boolean;onChange:(checked:boolean)=>void;title:string;description:string}){
+  return <label className="post-import-confirm-card" data-checked={checked} data-disabled={disabled}>
+    <input type="checkbox" checked={checked} disabled={disabled} onChange={event=>onChange(event.target.checked)}/>
+    <span className="post-import-confirm-copy"><strong>{title}</strong><small>{description}</small></span>
+    <ShieldCheckIcon size={20} aria-hidden="true"/>
+  </label>;
+}
+
+function ImportReview({rows,completed,staff,reviewOpen,busy,error}:{rows:ImportRow[];completed:boolean;staff:boolean;reviewOpen:boolean;busy:boolean;error:string}){
+  const [page,setPage]=useState(0);
+  const [selected,setSelected]=useState(0);
+  const [expanded,setExpanded]=useState(false);
+  const current=Math.min(page,Math.max(0,Math.ceil(rows.length/5)-1));
+  const index=Math.min(selected,Math.max(0,rows.length-1));
+  const active=rows[index];
+  const select=(i:number)=>{setSelected(i);setPage(Math.floor(i/5));};
+  const counts=[{label:"New posts",kind:"new",value:rows.filter(row=>row.action==="create").length},{label:"Updates",kind:"update",value:rows.filter(row=>row.action==="update"||row.action==="replace").length},{label:"Errors",kind:"error",value:error?"—":0}] as const;
+  const open=reviewOpen||completed||expanded;
+  // Allow collapsing after Review Import is opened, without losing review state.
+  const [collapsed,setCollapsed]=useState(false);
+  return <>
+    <section className="post-import-summary" aria-label={completed?"Import summary":"Validation summary"}>
+      <div className="post-import-summary-head">
+        <div className="post-import-review-heading"><h3><CheckCircleIcon size={17}/>{completed?"Import summary":"Validation summary"}</h3><small>{rows.length.toLocaleString("en-IN")} posts</small></div>
+        <div className="post-import-summary-counts">{counts.map(metric=><div key={metric.kind} data-kind={metric.kind}><small><span className="post-import-metric-symbol" aria-hidden="true">{metric.kind==="new"?"+":metric.kind==="update"?"↻":"!"}</span>{metric.label}</small><strong>{typeof metric.value==="number"?metric.value.toLocaleString("en-IN"):metric.value}</strong></div>)}</div>
+      </div>
+      <button type="button" className="post-import-list-toggle" aria-expanded={open&&!collapsed} onClick={()=>{if(open){setCollapsed(!collapsed);}else{setExpanded(true);setCollapsed(false);}}}><span>Review all {rows.length.toLocaleString("en-IN")} posts</span><span className="post-import-chevron" aria-hidden="true"/></button>
+      {open&&!collapsed&&<div className="post-import-list-body">
+        <ol className="post-import-result-list" start={current*5+1}>{rows.slice(current*5,(current+1)*5).map((row,i)=>{
+          const n=current*5+i;
+          const action=row.action==="update"?"Update":row.action==="replace"?"Replace":row.action==="create"?"New":row.action||"Post";
+          const content=<><span className="post-import-row-number">{String(n+1).padStart(2,"0")}</span><span className="post-import-row-copy"><strong>{row.title}</strong><small>{categories.find(([value])=>value===row.category)?.[1]||row.category}</small></span><span className="post-import-row-action" data-kind={row.action}>{action}</span><ArrowRightIcon size={14} aria-hidden="true"/></>;
+          return <li key={row.category+"/"+row.slug}>{completed&&!staff?<a className="post-import-result-card" href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{content}</a>:<button type="button" className="post-import-result-card" disabled={busy} aria-pressed={index===n} onClick={()=>select(n)}>{content}</button>}</li>;
+        })}</ol>
+        {rows.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={busy||current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{current*5+1}–{Math.min(current*5+5,rows.length)} of {rows.length}</small><button type="button" className="admin-secondary-button" disabled={busy||(current+1)*5>=rows.length} onClick={()=>setPage(current+1)}>Next</button></div>}
+      </div>}
+    </section>
+    {reviewOpen&&!completed&&active&&<ReviewChanges row={active} index={index} total={rows.length} onSelect={select} busy={busy}/>}
+  </>;
 }
 
 type DuplicateMatch = { title: string; slug: string; category: string; status: string; reasons: string[] };
@@ -352,9 +391,9 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         </section>
         {(files.length>0||progress)&&<ImportProgressPanel progress={progress} busy={busy&&pendingAction!=="kit"} action={progressAction} error={error} completed={completed}/>}
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
-        {validated && <section className="post-import-summary" aria-label="Validation summary"><h3>{completed?"Import summary":"Validation summary"}</h3><div className="post-import-summary-counts"><div><small>New posts</small><strong>{validated.filter(row=>row.action==="create").length.toLocaleString("en-IN")}</strong></div><div><small>Updates</small><strong>{validated.filter(row=>row.action==="update"||row.action==="replace").length.toLocaleString("en-IN")}</strong></div><div><small>Errors</small><strong>{error?"—":"0"}</strong></div></div><details open={reviewOpen||completed}><summary>Review {validated.length.toLocaleString("en-IN")} posts</summary><ul className="post-import-result-list">{validated.map(row => <li key={row.category+"/"+row.slug}>{completed && !staff ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></details></section>}
-        {reviewOpen && !completed && updates.length > 0 && <><ReviewChanges rows={updates} /><label className="post-import-review-confirm"><input type="checkbox" checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={event => setReviewConfirmed(event.target.checked)} /> I reviewed the changes and want to update the draft.</label></>}
-        {reviewOpen && !completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and want to proceed.</label></Alert>}
+        {validated&&<ImportReview rows={validated} completed={completed} staff={staff} reviewOpen={reviewOpen} busy={busy} error={error}/>}
+        {reviewOpen && !completed && updates.length > 0 && <ReviewConfirmation checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={setReviewConfirmed} title="I reviewed the changes" description="I confirm updating the selected drafts."/>}
+        {reviewOpen && !completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches}/><ReviewConfirmation checked={confirmed} disabled={busy} onChange={setConfirmed} title="I reviewed the matches" description="I confirm proceeding with these possible duplicates."/></Alert>}
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
       <footer className="post-import-footer post-import-progress-footer">

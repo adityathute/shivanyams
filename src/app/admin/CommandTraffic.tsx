@@ -86,7 +86,7 @@ export function CommandTraffic({account}:{account:string}) {
     <div className="command-traffic-tiles" tabIndex={0} role="region" aria-label="Ten traffic statistics, scroll horizontally if needed">{tiles.map(({key,label:metricLabel,icon:Icon})=><div key={key} className="command-traffic-tile">
       <div className="command-traffic-tile-top"><small title={metricLabel}>{metricLabel}</small><Icon size={16}/></div>
       <strong>{key==="ratio"?<CommandNumber value={row?.views_per_visitor} decimals={2}/>:key==="share"?<CommandNumber value={row&&row.visitors?row.registered/row.visitors*100:null} decimals={1} suffix="%"/>:<MetricLink metric={key} period={period} row={row}/>}</strong>
-      {key==="ratio"||key==="share"?<small title={label}>{label}</small>:<div className="command-traffic-tile-growth"><Growth value={row?.growth[key]} period={period}/><small title={comparisonLabel(period)}>{comparisonLabel(period)}</small></div>}
+      {key==="ratio"||key==="share"?<small title={label}>{label}</small>:<div className="command-traffic-tile-growth"><Growth value={row?.growth[key]} period={period}/><small title={comparisonLabel(period)}>{period==="all"?"No comparison":"vs previous"}</small></div>}
     </div>)}</div>
     <div className="command-traffic-chart-panel">
       <div className="command-center-heading command-traffic-heading"><div><h2 title="Traffic breakdown">Traffic breakdown</h2><p>{ready?(snapshot.chart.context?"Last 7 calendar dates · selected day highlighted":snapshot.chart.unit==="day"?"Daily intervals":snapshot.chart.unit==="week"?"Weekly intervals":snapshot.chart.unit==="month"?"Monthly intervals":"Yearly intervals"):"Selected reporting period"} · IST</p></div>

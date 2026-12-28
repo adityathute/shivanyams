@@ -199,7 +199,7 @@
 }
 
 /* Editor audit summary: scoped surfaces and score, separate from modal reports. */
-.post-editor-page .post-editor-quality-panel{--quality-soft:#e9eef5;--quality-card:#fff;--quality-border:#d4dde8;--quality-good:#15803d;--quality-warning:#b45309;--quality-poor:#dc2626;--quality-neutral:#64748b}
+.post-editor-page .post-editor-quality-panel{--quality-soft:#f8fafc;--quality-card:#fff;--quality-border:#dce4ee;--quality-good:#15803d;--quality-warning:#b45309;--quality-poor:#dc2626;--quality-neutral:#64748b}
 [data-theme="dark"] .post-editor-page .post-editor-quality-panel{--quality-soft:#172233;--quality-card:var(--shivanya-color-surface,#263447);--quality-border:#435268;--quality-good:#86efac;--quality-warning:#fcd34d;--quality-poor:#fca5a5;--quality-neutral:#cbd5e1}
 .post-editor-page .post-editor-quality-panel .quality-recheck{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .post-editor-page .post-editor-quality-panel .quality-score-summary{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--quality-border);border-radius:10px;background:var(--quality-soft);min-width:0}

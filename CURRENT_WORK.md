@@ -141,3 +141,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Editor audit placement (28 Dec 2026)
 
 - Owner requested Content Quality Audit between Post Settings and Search Engine Optimization. Moved the existing component into that position in the shared editor form; removed its former standalone bottom margin to use form spacing. No audit logic, permissions or save changes. Local browser/build verification pending.
+
+## Editor audit background match (28 Dec 2026)
+
+- Light-theme editor Content Quality Audit summary and metric surfaces now match the existing SEO score background (#f8fafc) and border (#dce4ee). Dark theme, modal surfaces, layout and logic unchanged. Browser verification pending.

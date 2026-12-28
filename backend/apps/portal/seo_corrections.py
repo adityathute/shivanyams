@@ -19,6 +19,7 @@ from .post_table_metadata import audit_document, saved_post_payload
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_submissions import access, permitted_target
+from .staff_management import management_page_size
 
 FIELDS = ("meta_title_en", "meta_title_mr", "meta_title_hi", "meta_description_en",
           "meta_description_mr", "meta_description_hi", "meta_keywords")
@@ -197,14 +198,14 @@ class SeoCorrectionQueue(PrivateStaffView):
         queryset = queryset.filter(status=status).order_by("-created_at", "-pk")
         # The Admin queue opts in to fixed ten-row pages. Preserve the legacy
         # response for existing callers and the Staff corrections view.
-        if admin and "page" in request.query_params:
+        if "page" in request.query_params:
             try:
                 requested = int(request.query_params["page"])
             except (TypeError, ValueError):
                 raise ValidationError("Invalid page.")
             if requested < 1:
                 raise ValidationError("Invalid page.")
-            paginator = Paginator(queryset, 10)
+            paginator = Paginator(queryset, management_page_size(request, default=10))
             page = paginator.page(min(requested, paginator.num_pages))
             return Response({"total": paginator.count, "page": page.number,
                              "page_size": paginator.per_page,

@@ -1,14 +1,14 @@
 "use client";
 
-import { ManagementPaginationNav } from "./ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "./ManagementPagination";
 import { managementPageRange } from "@/lib/management-pagination-state";
 import { ChevronDownIcon } from "shivanya-ui";
 
 export const SEO_REVIEW_PAGE_SIZE=10;
 
-export function SeoReviewQueueFooter({page=1,total=0,disabled=false,onPage}:{page?:number;total?:number;disabled?:boolean;onPage?:(page:number)=>void}={}){
-  const range=managementPageRange(total,SEO_REVIEW_PAGE_SIZE,page);
-  return <div className="admin-table-footer seo-queue-pagination" aria-busy={disabled}><span>{disabled?"— results":range.first+"–"+range.end+" of "+total+" results"}</span><div className="admin-pagination"><span className="management-fixed-page-size">Rows per page: {SEO_REVIEW_PAGE_SIZE}</span><ManagementPaginationNav page={range.page} pages={range.pages} disabled={disabled} onPage={onPage}/></div></div>;
+export function SeoReviewQueueFooter({page=1,total=0,pageSize=SEO_REVIEW_PAGE_SIZE,disabled=false,onPage,onSize}:{page?:number;total?:number;pageSize?:number;disabled?:boolean;onPage?:(page:number)=>void;onSize?:(size:number)=>void}={}){
+  const range=managementPageRange(total,pageSize,page);
+  return <div className="admin-table-footer seo-queue-pagination" aria-busy={disabled}><span>{disabled?"— results":range.first+"–"+range.end+" of "+total+" results"}</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} disabled={disabled||!onSize} onChange={size=>onSize?.(size)}/><ManagementPaginationNav page={range.page} pages={range.pages} disabled={disabled} onPage={onPage}/></div></div>;
 }
 
 export function SeoReviewQueueSkeleton(){

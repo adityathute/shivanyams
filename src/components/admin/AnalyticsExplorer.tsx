@@ -1,6 +1,6 @@
 "use client";
 
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { statisticsLabel } from "../../lib/statistics-labels";
 import { StatisticsDetailDialog } from "./StatisticsDetailDialog";
 import { StatisticsSkeleton } from "./StatisticsSkeleton";
@@ -47,8 +47,9 @@ function AggregateBreakdown({ endpoint, source, period, cutoff, trail, group, ro
 }) {
   const [dimension,setDimension]=useState(options[0]);
   const [offset,setOffset]=useState(0);
+  const [pageSize,setPageSize]=useState(15);
   const [state,setState]=useState<{query:string;report?:Report;error?:string}|null>(null);
-  const params=new URLSearchParams({source,period,as_of:cutoff,group:dimension??group,offset:String(offset),limit:"15"});
+  const params=new URLSearchParams({source,period,as_of:cutoff,group:dimension??group,offset:String(offset),limit:String(pageSize)});
   for(const step of trail)params.set(step.dimension,step.value);
   params.set(group,String(row.key));
   const query=params.toString();
@@ -72,7 +73,7 @@ function AggregateBreakdown({ endpoint, source, period, cutoff, trail, group, ro
       {current?.report?.results.map(item=><tr key={String(item.key)}><td>{groupLabel(dimension,item.key,item.label)}</td><td>{metricValue(item)}</td>{share&&<td>{item.views==null?"—":(100*item.views/row.views!).toFixed(1)+"%"}</td>}</tr>)}
       {!current?<tr><td colSpan={share?3:2}><StatisticsSkeleton kind="rows" count={5}/></td></tr>:!current.report?.results.length&&<tr><td colSpan={share?3:2}>{current.error??"No reportable groups."}</td></tr>}
     </tbody></table></div>
-    {current?.report&&(offset>0||current.report.next_offset!=null)&&<div className="statistics-breakdown-pagination"><span>{current.report.total_groups.toLocaleString("en-IN")} reportable groups</span><ManagementPaginationNav page={Math.floor(offset/15)+1} pages={Math.max(1,Math.ceil(current.report.total_groups/15))} canNext={current.report.next_offset!=null} onPage={page=>setOffset((page-1)*15)} onNext={()=>setOffset(current.report!.next_offset??offset)}/></div>}
+    {current?.report&&<div className="admin-table-footer"><span>{current.report.results.length?offset+1:0}–{current.report.results.length?offset+current.report.results.length:0}{current.report.total_groups==null?"":" of "+current.report.total_groups} results</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setOffset(0);}}/><ManagementPaginationNav page={Math.floor(offset/pageSize)+1} pages={Math.max(1,Math.ceil(current.report.total_groups/pageSize))} canNext={current.report.next_offset!=null} onPage={page=>setOffset((page-1)*pageSize)} onNext={()=>setOffset(current.report!.next_offset??offset)}/></div></div>}
     <p className="admin-statistics-note">Same reporting cutoff and selected filters. Suppressed groups and overlapping metrics may prevent the visible rows from adding up to the selected value.</p>
   </div>;
 }
@@ -85,6 +86,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   const [trail, setTrail] = useState<Step[]>([]);
   const [group, setGroup] = useState<Dimension>(initialSource === "workspace" ? "workflow_action" : initialSource === "usage" ? "usage_kind" : initialSource === "post_engagement" ? "interaction" : initialSource === "behaviour" ? "cohorts" : initialSource === "audience" ? "device" : initialSource === "classified" ? "event_scope" : initialSource === "sources" ? "provider" : initialSource === "network" ? "network" : initialSource === "visitors" ? "visitor_type" : "category");
   const [offset, setOffset] = useState(0);
+  const [pageSize,setPageSize]=useState(25);
   const [cutoff, setCutoff] = useState(initialCutoff);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ key: string; report?: Report; error?: string } | null>(null);
@@ -93,7 +95,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   const usageKind = trail.find(step => step.dimension === "usage_kind")?.value;
   const available = dimensions[source].filter(d => !(staffLevel !== undefined && d === "contributor") && !(source === "usage" && (usageKind ? (d === "tool" && usageKind !== "tools") || (d === "destination" && (usageKind !== "outbound" || staffLevel !== undefined)) || (d === "page" && usageKind === "search_history") : d !== "usage_kind")) && !(source === "behaviour" && staffLevel !== undefined && d !== "cohorts" && d !== "engagement") && !(staffLevel === 1 && d === "page") && !(staffLevel !== undefined && (d.startsWith("utm_") || d === "city")) && !(source === "classified" && ((staffLevel !== undefined && (d === "agent" || d === "page")) || (publicKind && (d === "agent" || d === "verification")) || (classifiedScope !== "website" && d === "page"))));
   const remaining = available.filter(d => !trail.some(step => step.dimension === d) && (source !== "post_engagement" || trail.length > 0 || d === "interaction") && (source !== "network" || trail.length > 0 || d === "network") && (source !== "classified" || (trail.length === 0 ? d === "event_scope" : !trail.some(step => step.dimension === "traffic_kind") ? d === "traffic_kind" : true)));
-  const params = new URLSearchParams({ source, period, group, offset: String(offset), limit: "25" });
+  const params = new URLSearchParams({ source, period, group, offset: String(offset), limit: String(pageSize) });
   if (cutoff) params.set("as_of", cutoff);
   for (const step of trail) params.set(step.dimension, step.value);
   const query = params.toString();
@@ -248,11 +250,8 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     {recordsHref && <Link className="analytics-explorer-record-link" href={recordsHref}>View individual records →</Link>}
     <div className="analytics-explorer-export"><span>Download displayed page</span><button type="button" disabled={!report} onClick={()=>downloadReport("json")}>Export page JSON</button><button type="button" disabled={!report} onClick={()=>downloadReport("csv")}>Export page CSV</button></div>
     {exportError&&<p role="alert">{exportError}</p>}
-    <div className="analytics-explorer-footer">
-      {trail.length>0&&<button type="button" onClick={()=>navigate(trail.length-1)}>← Back</button>}
-      <span>{report ? (report.total_groups ? (offset+1)+"–"+Math.min(offset+25,report.total_groups)+" of "+report.total_groups : "0 groups") : ""}</span>
-      {report&&<ManagementPaginationNav page={Math.floor(offset/25)+1} pages={Math.max(1,Math.ceil(report.total_groups/25))} canNext={report.next_offset!=null} onPage={page=>{pinWindow();setOffset((page-1)*25);}} onNext={()=>{if(report.next_offset!=null){pinWindow();setOffset(report.next_offset);}}}/> }
-    </div>
+    {trail.length>0&&<button type="button" onClick={()=>navigate(trail.length-1)}>← Back</button>}
+    {report&&<div className="admin-table-footer"><span>{report.results.length?offset+1:0}–{report.results.length?offset+report.results.length:0} of {report.total_groups} results</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{pinWindow();setPageSize(size);setOffset(0);}}/><ManagementPaginationNav page={Math.floor(offset/pageSize)+1} pages={Math.max(1,Math.ceil(report.total_groups/pageSize))} canNext={report.next_offset!=null} onPage={page=>{pinWindow();setOffset((page-1)*pageSize);}} onNext={()=>{if(report.next_offset!=null){pinWindow();setOffset(report.next_offset);}}}/></div></div>}
     <p className="analytics-explorer-note">{source==="workspace"?(report?.definition??"Recorded staff submission workflow actions."):source==="usage"?(report?.definition??"Recorded usage samples."):source==="post_engagement"?(report?.definition??"Post interaction rankings."):source==="behaviour"?(report?.definition??"Recorded behaviour summaries."):source==="audience"?"Approximate local GeoIP geography; at most 2,000 frequent IPs are looked up. Remaining views are Unknown. "+(report?.geo_available===false?"GeoIP database unavailable.":""):source==="classified"?"Recorded tracking events, not all HTTP requests. Website and post counts overlap; range_match indicates an official crawler IP range match.":source==="sources"?"Recorded referrers and campaign tags, not GA4 sessions. No referrer does not prove direct traffic.":source==="network"?"Masked IPv4 /24 and IPv6 /48 networks. Counts represent website views, not unique people.":source==="visitors"?"Resolved browser/account identities, not unique people or total registered accounts.":"Website and post views are separate recorded events, not unique people."} {report?.small_groups_suppressed?"Small staff groups are suppressed.":""}{report?" Cutoff: "+new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST.":""}</p>
       </div>
     </div>

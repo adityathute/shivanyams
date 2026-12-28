@@ -102,3 +102,8 @@
 .website-seo-workspace .seo-external-panel .seo-external-card dl>div{padding:4px 0}
 .website-seo-workspace :is(.seo-metric-load,.seo-ranking-refresh){width:32px;min-width:32px;min-height:32px}
 }
+
+/* Website SEO surfaces: use complete card borders instead of redundant header rules. */
+.website-seo-workspace .seo-website-panel>.admin-panel-heading{border-bottom:0;padding-bottom:0}
+.website-seo-workspace :is(.seo-website-panel,.seo-external-card,.seo-audit-summary,.seo-website-facts>div,.seo-metric-tile,.seo-ranking-dates>div){border:1px solid var(--admin-border,var(--shivanya-color-border,#dce4ee));border-radius:9px}
+@media(max-width:700px){.website-seo-workspace .seo-external-panel .seo-device-card{border:0;border-radius:0}}

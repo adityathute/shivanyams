@@ -217,3 +217,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Website SEO spacing refinement (28 Dec 2026)
 
 - Scoped compact spacing to Website SEO only: 12px desktop section gaps, 8px mobile gaps, reduced header/back-link spacing, centered refresh controls, reset report paragraph and definition-list margins, reduced card, metric, metadata, ranking and audit-check padding. Desktop equal-height report cards retained; mobile automatic footer whitespace removed. Browser/build verification pending.
+
+## Website SEO border refinement (28 Dec 2026)
+
+- Remove redundant internal header divider rules; keep consistent four-sided report card borders. Mobile embedded PageSpeed device panels remain borderless to avoid double nesting. Browser verification pending.

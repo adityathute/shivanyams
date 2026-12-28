@@ -103,7 +103,7 @@
 .command-live-clock > span { font-size:.75rem; font-weight:600; }
 .command-live-header small { color:#bfd0e2; font-size:.68rem; margin:0; }
 .command-live-header .command-live-rate { color:#69d6dd; }
-.command-live-clock small[lang="mr"] { color:#e6edf5; font-family:"Hind","Nirmala UI","Mangal",sans-serif; font-variant-numeric:normal; font-feature-settings:normal; font-size:.75rem; line-height:1.3; }
+.command-live-clock small[lang="mr"] { color:#e6edf5; font-family:"Nirmala UI","Mangal","Noto Sans Devanagari","Kohinoor Devanagari","Devanagari Sangam MN","Hind",sans-serif; font-variant-numeric:normal; font-feature-settings:normal; font-size:.75rem; line-height:1.3; }
 .command-live-activity { display:grid; min-width:0; gap:.25rem; border-left:1px solid #ffffff18; padding-left:.8rem; }
 .command-live-activity .command-live-top strong { color:#69d6dd; font-variant-numeric:tabular-nums; }
 .command-live-wave { display:block; width:100%; height:38px; overflow:visible; }

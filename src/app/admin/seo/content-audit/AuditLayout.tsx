@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftIcon, ChevronDownIcon, ChevronUpIcon } from "shivanya-ui";
+import { ArrowLeftIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import "./content-audit.css";
 
@@ -22,7 +22,7 @@ export function AuditLimitations(){
   return <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. Manual factual, link and translation verification required. Interactive limit: 1,500 posts; use CLI for larger catalogues.</p>;
 }
 export function AuditFilterSelect({label,value,options,onChange,disabled=false}:{label:string;value:string;options:{value:string;label:string}[];onChange?:(value:string)=>void;disabled?:boolean}){
-  return <div className="audit-filter-select"><select aria-label={label} value={value} disabled={disabled} onChange={event=>onChange?.(event.target.value)}>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select><span className="audit-filter-chevrons" aria-hidden="true"><ChevronUpIcon size={12}/><ChevronDownIcon size={12}/></span></div>;
+  return <div className="audit-filter-select"><Select size="sm" fullWidth aria-label={label} value={value} disabled={disabled} options={options} onChange={event=>onChange?.(event.target.value)}/></div>;
 }
 export function AuditToolbar({tab="posts",query="",category="",priority="",categories=[],count=0,disabled=false,onTab,onQuery,onCategory,onPriority,onExport}:{tab?:Tab;query?:string;category?:string;priority?:string;categories?:string[];count?:number;disabled?:boolean;onTab?:(value:Tab)=>void;onQuery?:(value:string)=>void;onCategory?:(value:string)=>void;onPriority?:(value:string)=>void;onExport?:(format:"csv"|"json")=>void}={}){
   return <div className="audit-toolbar" data-tab={tab}>

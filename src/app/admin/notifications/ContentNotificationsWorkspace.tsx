@@ -4,7 +4,7 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
-import { ContentHubSkeleton, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
+import { ContentHubSkeleton, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
@@ -12,7 +12,7 @@ import Link from "next/link";
 import { AdminNotificationCount } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon } from "shivanya-ui";
+import { ArrowLeftIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -227,9 +227,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
 
           <div className="admin-panel-heading notification-inbox-heading">
             <div className="notification-inbox-heading-copy"><h2>Notification inbox</h2>{inbox ? <p className="notification-inbox-summary">Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p> : !error && <HubInboxSummarySkeleton/>}</div>
-            <div className="notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}>
-            <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
-          </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
+            <div className="notification-inbox-filters"><Select size="sm" fullWidth aria-label="Review status" value={filter} options={REVIEW_STATUS_OPTIONS} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}/><Select size="sm" fullWidth aria-label="Notice type" value={kind} options={NOTICE_TYPE_OPTIONS} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}/></div>
           </div>
           {error && <div role="alert" className="admin-error">{error}</div>}
           {inboxPending && !error && <><HubRowsSkeleton staff={staff}/><HubPaginationSkeleton/></>}

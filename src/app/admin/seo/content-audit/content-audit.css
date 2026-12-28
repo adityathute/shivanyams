@@ -165,8 +165,9 @@
 .admin-content-audit .audit-toolbar-search::placeholder {color:var(--audit-muted);}
 .content-audit .audit-filter-select {position:relative;min-width:0;}
 .admin-content-audit .audit-filter-select select {appearance:none;padding-inline-end:28px;cursor:pointer;}
-.content-audit .audit-filter-chevrons {position:absolute;inset-inline-end:9px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none;color:var(--audit-text);}
-.content-audit .audit-filter-chevrons svg {display:block;width:12px;height:9px;flex:none;}
+.admin-content-audit .audit-filter-select .shivanya-select-arrow {right:12px;}
+.admin-content-audit .audit-filter-select .shivanya-select-field {min-width:0;}
+.admin-content-audit .audit-filter-select select:disabled {background:var(--audit-surface);border-color:var(--audit-border);color:var(--audit-muted);}
 .admin-content-audit .audit-toolbar-export {display:flex;gap:6px;min-width:0;}
 .admin-content-audit .audit-toolbar-export > button {height:38px;min-height:38px;padding:6px 9px;font-size:11px;}
 .admin-content-audit .audit-pagination-controls {display:flex;justify-content:space-between;align-items:center;gap:8px;}

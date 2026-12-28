@@ -1,7 +1,15 @@
-import { ArrowLeftIcon } from "shivanya-ui";
+"use client";
+
+import { ArrowLeftIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "./RefreshGlyph";
 import "../../styles/legacy/app/admin/notifications/notifications.css";
 
+export const REVIEW_STATUS_OPTIONS = [
+  {value:"all",label:"All statuses"},{value:"pending",label:"Pending review"},{value:"reviewed",label:"Reviewed"},{value:"dismissed",label:"Dismissed"},
+];
+export const NOTICE_TYPE_OPTIONS = [
+  {value:"all",label:"All notice types"},{value:"amendment",label:"Possible amendments"},{value:"changed",label:"Changed titles"},
+];
 export const NOTIFICATION_TABS = [
   { id: "inbox", label: "Notification Inbox" },
   { id: "sources", label: "Source Monitoring" },
@@ -34,7 +42,7 @@ export function ContentHubSkeleton({staff=false}:{staff?:boolean}={}){
   <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div><div className="admin-top-actions" aria-hidden="true"><span className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16}/><span className="management-back-full">{staff?"Manage Site":"Back to dashboard"}</span><span className="management-back-short">Back</span></span>{staff&&<span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/></span>}</div></header>
   <section className="admin-post-panel"><div className={"admin-panel-heading"+(!staff?" notification-collection-heading":"")}><div><h2>{staff?"Collection overview":"Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div>{!staff&&<span className="admin-secondary-button notification-collection-refresh" aria-hidden="true"><RefreshGlyph size={16}/></span>}</div><HubCollectionSkeletonBody staff={staff}/></section>
   <section className="admin-post-panel notification-tab-panel"><div className="notification-tabs" aria-hidden="true">{NOTIFICATION_TABS.map((item,i)=><button key={item.id} type="button" disabled aria-selected={i===0}><span>{item.label}</span><HubCountSkeleton/></button>)}</div>
-   <div className="admin-panel-heading notification-inbox-heading"><div className="notification-inbox-heading-copy"><h2>Notification inbox</h2><HubInboxSummarySkeleton/></div><div className="notification-inbox-filters"><select disabled aria-label="Review status"><option>Pending review</option></select><select disabled aria-label="Notice type"><option>All notice types</option></select></div></div>
+   <div className="admin-panel-heading notification-inbox-heading"><div className="notification-inbox-heading-copy"><h2>Notification inbox</h2><HubInboxSummarySkeleton/></div><div className="notification-inbox-filters"><Select size="sm" fullWidth disabled aria-label="Review status" value="pending" options={REVIEW_STATUS_OPTIONS}/><Select size="sm" fullWidth disabled aria-label="Notice type" value="all" options={NOTICE_TYPE_OPTIONS}/></div></div>
    <HubRowsSkeleton staff={staff}/><HubPaginationSkeleton/>
   </section>
  </div></main>;

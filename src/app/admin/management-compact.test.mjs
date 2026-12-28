@@ -191,8 +191,8 @@ test("Content Quality Audit shares toolbar, page-size controls and loading layou
  assert.doesNotMatch(page,/onlySelected|Clear selection|Selected only|AdminLoadingSkeleton/);
  assert.match(layout,/href="\/admin"/);
  assert.doesNotMatch(layout,/AdSense Readiness Audit/);
- assert.match(layout,/ChevronUpIcon size=\{12\}/);
- assert.match(layout,/ChevronDownIcon size=\{12\}/);
+ assert.match(layout,/<Select size="sm" fullWidth aria-label=\{label\}/);
+ assert.doesNotMatch(layout,/ChevronUpIcon|ChevronDownIcon|audit-filter-chevrons/);
  assert.match(layout,/AUDIT_PAGE_SIZES = \[15,30,50,100\]/);
  assert.match(page,/onSize=\{size=>\{setPageSize\(size\);setPage\(0\);\}\}/);
  assert.match(page,/Math.ceil\(total\/pageSize\)/);
@@ -250,4 +250,18 @@ test("Website SEO audit modes use a compact segmented control matched to refresh
  assert.match(css,/\.seo-audit-overview-heading \.seo-audit-overview-refresh\{[\s\S]*?height:var\(--seo-audit-control-height\)/);
  assert.match(css,/\.seo-audit-mode-option\[aria-pressed=true\]\{[\s\S]*?background:var\(--stats-surface/);
  assert.ok(css.includes('grid-template-areas:"copy refresh" "mode mode"'));
+});
+
+test("Audit and Content Hub filters share the SDK single chevron Select",()=>{
+ const audit=read("./seo/content-audit/AuditLayout.tsx");
+ const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
+ const skeleton=read("../../components/admin/ContentHubSkeleton.tsx");
+ assert.match(audit,/<Select size="sm" fullWidth aria-label=\{label\}/);
+ assert.doesNotMatch(audit,/audit-filter-chevrons|ChevronUpIcon|ChevronDownIcon/);
+ for(const source of [hub,skeleton]){
+  assert.match(source,/<Select size="sm" fullWidth(?: disabled)? aria-label="Review status"/);
+  assert.match(source,/<Select size="sm" fullWidth(?: disabled)? aria-label="Notice type"/);
+  assert.match(source,/options=\{REVIEW_STATUS_OPTIONS\}/);
+  assert.match(source,/options=\{NOTICE_TYPE_OPTIONS\}/);
+ }
 });

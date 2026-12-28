@@ -570,3 +570,9 @@
  .notification-admin .notification-summary-heading .notification-finished {flex-basis:100%;text-align:end;}
 }
 @media(max-width:360px){.notification-admin .notification-inbox-summary {min-height:54px;}}
+
+/* Reuse SDK Select's single rotating chevron; reserve the same space on mobile. */
+.notification-admin .notification-inbox-filters .shivanya-select-field {min-width:0;}
+.notification-admin .notification-inbox-filters select.shivanya-select {appearance:none;padding-inline-end:30px;}
+.notification-admin .notification-inbox-filters .shivanya-select-arrow {right:12px;}
+.notification-admin .notification-inbox-filters select.shivanya-select:disabled {opacity:1;}

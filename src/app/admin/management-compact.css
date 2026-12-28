@@ -80,3 +80,21 @@
 .management-route[data-workspace="admin"] .management-compact-header .management-icon-back:only-child{inset-inline-end:0}
 .management-route[data-workspace="admin"] .management-compact-header .management-icon-back:not(:has(~.management-icon-refresh)){inset-inline-end:0}
 @media(max-width:700px){.management-route[data-workspace="admin"] .management-compact-header:not(:has(.management-icon-refresh))>div:first-child{padding-inline-end:38px}}
+
+/* Remaining detail and monitoring workspaces. Keep the distinct website-total
+   measurement action labelled; preserve VPS warning and critical tones. */
+.management-route[data-workspace="admin"] :is(.statistics-record-workspace,.achievements-workspace,.vps-health-page){gap:12px}
+.management-route[data-workspace="admin"] .statistics-record-controls>.shivanya-select-field{width:180px;min-width:0}
+.management-route[data-workspace="admin"] .statistics-record-workspace :is(.statistics-record-summary,.statistics-record-filters){padding:12px;gap:10px}
+.management-route[data-workspace="admin"] :is(.statistics-record-summary strong,.achievement-summary strong,.achievement-number,.vps-health-resource strong:not([data-tone]),.vps-health-resource strong[data-tone="neutral"],.vps-health-heading strong){color:#111111;font-weight:750;font-variant-numeric:tabular-nums}
+.management-route[data-workspace="admin"] .statistics-record-summary strong :is(span,b){color:inherit;font-size:inherit;font-weight:inherit}
+[data-theme="dark"] .management-route[data-workspace="admin"] :is(.statistics-record-summary strong,.achievement-summary strong,.achievement-number,.vps-health-resource strong:not([data-tone]),.vps-health-resource strong[data-tone="neutral"],.vps-health-heading strong){color:var(--shivanya-color-text-primary,#f8fafc)}
+.management-route[data-workspace="admin"] .achievements-workspace :is(.achievement-hero,.achievement-filters,.achievement-grid){gap:8px}
+.management-route[data-workspace="admin"] .vps-health-page .statistics-stack>h2{margin:0;font-size:1.05rem}
+@media(max-width:700px){
+ .management-route[data-workspace="admin"] :is(.statistics-record-workspace,.achievements-workspace,.vps-health-page){gap:8px}
+ .management-route[data-workspace="admin"] .statistics-record-controls>.shivanya-select-field{flex:1 1 130px;width:auto}
+ .management-route[data-workspace="admin"] .statistics-record-workspace :is(.statistics-record-summary,.statistics-record-filters){padding:10px;gap:8px}
+ .management-route[data-workspace="admin"] .achievements-workspace .management-compact-header .admin-top-actions>.admin-primary-button{flex:0 1 auto;min-width:0}
+ .management-route[data-workspace="admin"] .vps-health-page :is(.vps-health-overview,.vps-health-resource){padding:12px}
+}

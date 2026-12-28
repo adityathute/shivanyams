@@ -27,3 +27,17 @@ test("management loading states use page-specific skeletons",()=>{
  assert.match(source,/StaffListSkeleton headings=\{page.columns\}/);
  assert.match(source,/HubCollectionSkeleton/);
 });
+
+test("remaining detailed records, achievements and VPS pages use matched loading layouts",()=>{
+ const records=read("./statistics/StatisticsRecordClient.tsx");
+ assert.match(records,/management-compact-header/);
+ assert.match(records,/StatisticsRecordPageSkeleton metric=\{metric\}/);
+ assert.match(records,/RecordMobileSkeleton columns=\{columns\}/);
+ const vps=read("./vps-health/VpsHealthClient.tsx");
+ assert.match(vps,/management-icon-refresh/);
+ assert.match(vps,/loading&&!report\?<HealthSkeleton/);
+ const achievements=read("../../components/achievements/AchievementsDashboard.tsx");
+ assert.match(achievements,/management-compact-header/);
+ assert.match(achievements,/management-icon-refresh/);
+ assert.match(achievements,/Refresh website totals/);
+});

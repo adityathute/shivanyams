@@ -1,3 +1,5 @@
+import { ArrowLeftIcon } from "shivanya-ui";
+import { RefreshGlyph } from "../admin/RefreshGlyph";
 import "../../styles/legacy/app/admin/admin.css";
 import "./achievements.css";
 
@@ -53,10 +55,10 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: 
     <main className={`admin-page${admin ? " statistics-workspace" : ""}`}>
       <div className="admin-shell">
         <div className="achievements-workspace">
-          <header className="admin-topbar admin-post-skeleton achievement-loading-header" aria-hidden="true">
-            <div className="achievement-loading-lines"><Line size="short" /><Line size="title" /><Line size="long" /></div>
+          <header className={"admin-topbar admin-post-skeleton achievement-loading-header"+(admin?" management-compact-header":"")} aria-hidden="true">
+            {admin?<div><span className="admin-eyebrow">SHIVANYAMS · GROW TOGETHER</span><h1>Achievements</h1><p>Celebrate verified milestones and work towards the next goal.</p></div>:<div className="achievement-loading-lines"><Line size="short" /><Line size="title" /><Line size="long" /></div>}
             <div className="admin-top-actions">
-              {Array.from({ length: admin ? 3 : 2 }, (_, i) => <Line key={i} size="control" />)}
+              {admin?<><span className="admin-secondary-button management-icon-back"><ArrowLeftIcon size={16}/><span>Back to dashboard</span></span><span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/><span>Reload</span></span><span className="admin-primary-button"><RefreshGlyph size={16}/><span>Refresh website totals</span></span></>:Array.from({ length: 2 }, (_, i) => <Line key={i} size="control" />)}
             </div>
           </header>
           {admin && <nav className="achievement-tabs admin-post-skeleton achievement-loading-tabs" aria-hidden="true">

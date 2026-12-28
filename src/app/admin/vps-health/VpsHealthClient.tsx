@@ -1,5 +1,6 @@
 "use client";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
+import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -19,6 +20,16 @@ const resources = [
   { id: "ram", label: "RAM usage", field: "ram_percent", note: "Used memory based on MemAvailable" },
   { id: "disk", label: "Disk usage", field: "disk_percent", note: "Configured host filesystem" },
 ] as const;
+
+function HealthSkeleton({fullPage=false}:{fullPage?:boolean}){
+  const body=<div className="statistics-stack vps-health-page" role="status" aria-label="Loading health snapshot" aria-busy="true">
+    <section className="statistics-definition-panel vps-health-overview"><div className="vps-health-heading"><div><small>Overall status</small><ManagementBone width="100px" height="20px"/></div><div><small>Host uptime</small><ManagementBone width="90px" height="20px"/></div></div><p><ManagementBone width="200px"/></p></section>
+    <h2>Host resources</h2><div className="vps-health-grid">{resources.map(item=><section className="statistics-definition-panel vps-health-resource" key={item.id}><h3>{item.label}</h3><ManagementBone width="64px" height="24px"/><small>{item.note}</small></section>)}</div>
+    <h2>Service health</h2><div className="vps-health-grid vps-health-services">{["Portal API","PostgreSQL"].map(name=><section className="statistics-definition-panel vps-health-resource" key={name}><h3>{name}</h3><ManagementBone width="86px" height="24px"/><ManagementBone width="75%"/></section>)}</div>
+    <section className="statistics-definition-panel"><dl>{["Health thresholds","Measurement limitations"].map(label=><div key={label}><dt>{label}</dt><dd><ManagementBone width="85%"/></dd></div>)}</dl></section>
+  </div>;
+  return fullPage?<main className="admin-page statistics-workspace"><div className="admin-shell"><div className="statistics-dashboard vps-health-page"><header className="admin-topbar statistics-header management-compact-header"><div><span className="admin-eyebrow">SHIVANYAMS SYSTEM MONITORING</span><h1>VPS Health</h1><p>Read-only host snapshot · no host commands or external probes from this page.</p></div><div className="statistics-controls" aria-hidden="true"><span className="admin-secondary-button management-icon-back"><ArrowLeftIcon size={16}/><span>Dashboard</span></span><span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/><span>Refresh</span></span></div></header>{body}</div></div></main>:body;
+}
 
 function HealthWorkspace() {
   const [report, setReport] = useState<Report | null>(null);
@@ -50,10 +61,11 @@ function HealthWorkspace() {
   const tone = status === "Healthy" ? "healthy" : status === "Critical" ? "critical" : status === "Warning" || status === "Stale" ? "warning" : "neutral";
   const uptime = snapshot ? Math.floor(snapshot.uptime_seconds/86400)+"d "+Math.floor(snapshot.uptime_seconds%86400/3600)+"h "+Math.floor(snapshot.uptime_seconds%3600/60)+"m" : "—";
   return <div className="statistics-dashboard vps-health-page">
-    <header className="admin-topbar statistics-header">
+    <header className="admin-topbar statistics-header management-compact-header">
       <div><span className="admin-eyebrow">SHIVANYAMS SYSTEM MONITORING</span><h1>VPS Health</h1><p>Read-only host snapshot · no host commands or external probes from this page.</p></div>
-      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/> Dashboard</Link><button type="button" className="admin-secondary-button" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={loading}/> Refresh</button></div>
+      <div className="statistics-controls"><Link href="/admin" className="admin-secondary-button management-back-button management-icon-back" aria-label="Back to dashboard" title="Back to dashboard"><ArrowLeftIcon size={16}/><span>Dashboard</span></Link><button type="button" className="admin-secondary-button management-icon-refresh" aria-label="Refresh health snapshot" title="Refresh health snapshot" disabled={loading} onClick={()=>refresh(value=>value+1)}><RefreshGlyph size={16} spinning={loading}/><span>Refresh</span></button></div>
     </header>
+    {loading&&!report?<HealthSkeleton/>:<>
     <section className="statistics-definition-panel vps-health-overview" aria-busy={loading}>
       <div className="vps-health-heading"><div><small>Overall status</small><h2 data-tone={tone} role="status">{status}</h2></div><div><small>Host uptime</small><strong>{uptime}</strong></div></div>
       <p>Sample: {snapshot?date(snapshot.checked_at):"—"} · Last read: {report?date(report.checked_at):"—"}</p>
@@ -82,8 +94,9 @@ function HealthWorkspace() {
       <div><dt>Health thresholds</dt><dd>Warning at 80% resource usage or unknown/starting database. Critical at 95% or failed API/database. A sample older than 180 seconds is stale.</dd></div>
       <div><dt>Measurement limitations</dt><dd>Only the latest saved host snapshot is available. No historical charts, public uptime SLA, process-level usage, or database query metrics are collected. Refresh reads the file; it does not start the collector.</dd></div>
     </dl></section>
+    </>}
   </div>;
 }
 export function VpsHealthClient() {
-  return <StatisticsAccess>{accountId=><HealthWorkspace key={accountId}/>}</StatisticsAccess>;
+  return <StatisticsAccess loadingFallback={<HealthSkeleton fullPage/>}>{accountId=><HealthWorkspace key={accountId}/>}</StatisticsAccess>;
 }

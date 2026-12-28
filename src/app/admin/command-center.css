@@ -36,6 +36,10 @@
 .command-kpi-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.25rem; color:var(--kpi-muted); font-weight:600; min-height:32px; }
 .command-kpi-value { display:flex; align-items:baseline; gap:.25rem; min-width:0; overflow:hidden; }
 .command-kpi-value > small { flex-shrink:0; }
+.command-center .command-kpi-value > .command-center-number { flex:1 1 0; min-width:0; }
+.command-center .command-kpi-value > .command-kpi-percentage { display:grid; gap:2px; flex:0 0 auto; align-self:center; text-align:right; max-width:48%; min-width:0; font-variant-numeric:tabular-nums; line-height:1.15; overflow-wrap:anywhere; }
+.command-kpi-percentage > span:first-child { font-size:.72rem; font-weight:600; }
+.command-kpi-percent-label { color:var(--kpi-muted); font-size:.57rem; }
 .command-center-metrics:focus-visible { outline:2px solid var(--cc-accent); outline-offset:2px; }
 .command-center-metric .command-center-number { color:var(--kpi-text); font-size:1.6rem; min-width:0; }
 .command-center-metric small { color:var(--kpi-muted); font-size:.65rem; line-height:1.25; }

@@ -29,7 +29,7 @@
 .command-action-placeholder-label { min-width:0; position:relative; overflow-wrap:anywhere; }
 .command-action-placeholder-label > span { visibility:hidden; }
 .command-action-placeholder-label::after { content:""; position:absolute; inset:2px 0; border-radius:4px; background:currentColor; opacity:.12; animation:admin-post-placeholder-pulse 1.4s ease-in-out infinite; }
-.command-action-primary > button svg { flex-shrink:0; }
+.command-action-primary > button svg { flex-shrink:0; width:14px; height:14px; }
 .command-action-primary > button:disabled { cursor:wait; opacity:.75; }
 .command-audit-spin { display:grid; place-items:center; width:14px; height:14px; flex:0 0 14px; }
 .command-audit-spin svg { display:block; width:14px; height:14px; transform-box:view-box; transform:translate(-8.36%,-13.74%); }

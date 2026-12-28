@@ -23,7 +23,7 @@ export function CommandHeaderSkeleton() {
 export function CommandKpiSkeleton() {
   return <div className="command-center-metrics admin-post-skeleton command-skeleton" aria-busy="true" aria-label="Loading key metrics">
     {[2,2,3,3,3,3,3,3].map((details,i)=><section key={i} className="command-center-card command-center-metric">
-      <div className="command-kpi-primary"><div className="command-kpi-top"><Bone width="65%"/><span className="command-center-metric-icon"><Bone width="16px" height="16px"/></span></div><div className="command-kpi-value"><Bone width="58%" height="1.6rem"/></div></div>
+      <div className="command-kpi-primary"><div className="command-kpi-top"><Bone width="65%"/><span className="command-center-metric-icon"><Bone width="16px" height="16px"/></span></div><div className="command-kpi-value"><strong className="command-center-number"><Bone width="70%" height="1.6rem"/></strong>{i!==6&&<small className="command-kpi-percentage"><Bone width="32px" height="11px"/><Bone width="28px" height="8px"/></small>}</div></div>
       <small className="command-kpi-sub"><Bone width="80%" height="9px"/></small>
       <div className="command-kpi-details">{Array.from({length:details},(_,j)=><div key={j}><Bone width="90%" height="8px"/><Bone width="65%" height="11px"/></div>)}</div>
       <small className="command-kpi-extra"><Bone width="75%" height="7px"/></small><small className="command-kpi-freshness"><Bone width="65%" height="7px"/></small>

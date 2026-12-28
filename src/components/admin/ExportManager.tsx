@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { DownloadIcon, Select } from "shivanya-ui";
+import { DownloadIcon, FileTextIcon, CheckCircleIcon, Select } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { ModalCloseButton } from "./ModalCloseButton";
 import { useProgressMotion } from "@/app/admin/use-progress-motion";
@@ -31,16 +31,27 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
   const [ready,setReady]=useState<Ready|null>(null);
   const [sent,setSent]=useState(false);
   const [error,setError]=useState("");
+  const [startedAt,setStartedAt]=useState(0);
+  const [elapsed,setElapsed]=useState(0);
   const endpoint=API_URL+(staff?"/staff/posts/export-manager/":"/admin/post-export-manager/");
   const busy=stage==="planning"||stage==="json"||stage==="zip";
   const validCategory=(category==="all"||!staff||allowedCategories?.includes(category))&&(!staff||scope!=="accessible"||canExportOthers);
   const percent=stage==="ready"?100:work?postZipWorkPercent(work):0;
   const shown=useProgressMotion(percent,!busy);
   const countShown=useProgressMotion(processed,!busy);
-  const reportShown=useProgressMotion(work?.zipDone??0,!busy);
   const number=(value:number|null,decimals=0)=>value===null?"—":value.toLocaleString("en-IN",{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
   const doneCount=Math.min(processed,Math.floor(countShown??0));
-  const stageLabel=stage==="planning"?"Checking export scope…":stage==="json"?"Preparing JSON files…":stage==="zip"?"Packing reports and finalizing ZIP…":stage==="ready"?"ZIP ready to download":"Ready to prepare";
+  const stageLabel=busy?"Preparing export…":stage==="ready"?"ZIP ready to download":error?"Preparation failed":"Ready to prepare";
+  const activity=stage==="planning"?"Checking selected posts and export scope…":
+    stage==="json"?`Preparing post JSON · ${number(processed)} / ${number(total)}`:
+    stage==="zip"?zipActivity(work):stage==="ready"?(sent?"ZIP download requested.":"All selected posts and reports packaged."):
+    error?"Change the selection or retry preparation.":"Select export options and prepare your ZIP.";
+  const duration=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
+  useEffect(()=>{
+    if(!busy||!startedAt)return;
+    const timer=window.setInterval(()=>setElapsed(Math.floor((Date.now()-startedAt)/1000)),250);
+    return()=>window.clearInterval(timer);
+  },[busy,startedAt]);
 
   useEffect(()=>{const urls=downloadUrls.current;return()=>{
     controller.current?.abort();
@@ -49,6 +60,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
   };},[]);
 
   function reset(){
+    setStartedAt(0);setElapsed(0);
     controller.current?.abort();controller.current=null;
     setStage("idle");setTotal(0);setProcessed(0);setWork(null);setReady(null);setSent(false);setError("");
   }
@@ -59,7 +71,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
     if(controller.current||!validCategory)return;
     reset();
     const active=new AbortController();
-    controller.current=active;setStage("planning");
+    controller.current=active;setStartedAt(Date.now());setStage("planning");
     try{
       const selectedStatus=staff&&scope==="accessible"?"published":status;
       const result=await preparePostZip({endpoint,scope,category,status:selectedStatus,signal:active.signal,onProgress:p=>{
@@ -94,7 +106,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
           <Select label="Status" fullWidth value={status} disabled={busy||(staff&&scope==="accessible")} options={[{value:"published",label:"Published"},{value:"all",label:"All permitted statuses"}]} onChange={e=>{reset();setStatus(e.target.value);}}/>
         </div>
         <div className="admin-export-manager-progress" data-ready={stage==="ready"} data-busy={busy}>
-          <div className="admin-export-progress-heading"><strong>{busy&&<RefreshGlyph size={16} spinning/>}{stageLabel}</strong><strong className="admin-export-percent">{number(shown,1)}%</strong></div>
+          <div className="admin-export-progress-heading"><strong>{busy?<RefreshGlyph size={16} spinning/>:stage==="ready"?<CheckCircleIcon size={16}/>:<FileTextIcon size={16}/>} {stageLabel}</strong><strong className="admin-export-percent">{number(shown,1)}%</strong></div>
           <div className="admin-export-track" role="progressbar" aria-label="Export preparation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent??undefined}>
             {percent===null?<span className="admin-export-indeterminate"/>:<span className="admin-export-fill" style={{width:(shown??0)+"%"}}/>}
           </div>
@@ -103,19 +115,32 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
             <div><small>Remaining</small><strong>{number(total?Math.max(0,total-doneCount):null)}</strong></div>
             <div><small>Total posts</small><strong>{number(total||null)}</strong></div>
           </div>
-          {stage==="zip"&&work?.zipTotal!=null&&<small>Reports packed · {number(Math.min(work.zipDone??0,Math.floor(reportShown??0)))} / {number(work.zipTotal)}</small>}
-          <div className="admin-export-manager-steps"><small data-complete={total>0}>1. Collect data</small><small data-complete={total>0&&processed===total}>2. JSON files</small><small data-complete={stage==="ready"}>3. ZIP ready</small></div>
+          <div className="admin-export-activity" data-active={busy} data-ready={stage==="ready"} title={activity}>
+            {stage==="ready"?<CheckCircleIcon size={14}/>:<span className="admin-export-activity-dot" aria-hidden="true"/>}
+            <span>{activity}</span>
+          </div>
           <span className="admin-export-live-status" role="status">{stageLabel}</span>
         </div>
         {ready&&<div className="admin-export-manager-ready"><DownloadIcon size={18}/><div><strong>{ready.filename}</strong><small>{total.toLocaleString()} JSON files · {(ready.blob.size/1024/1024).toFixed(2)} MB{sent?" · Download requested":""}</small></div></div>}
         {error&&<p className="admin-error" role="alert">{error}</p>}
-        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Published selection exports published content; all statuses may include pending revisions. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to {staff ? "100" : "1,000"} posts and 40 MiB total per batch; split larger exports before re-importing.</p>
+        <p className="admin-export-manager-note">{staff?"Assigned categories only. ":""}{status==="all"?"May include permitted revisions. ":""}Keep open until ZIP is ready. Export: 10,000 posts / 128 MiB. Import: {staff?"100":"1,000"} posts / 40 MiB per batch.</p>
       </div>
       <footer className="admin-export-manager-footer">
-        {busy&&<button type="button" className="admin-secondary-button" onClick={reset}>Cancel</button>}
-        <button type="button" className="admin-secondary-button" disabled={busy||!validCategory} onClick={()=>void prepare()}>{busy?"Preparing…":ready?"Prepare again":"Prepare ZIP"}</button>
-        <button type="button" className="admin-primary-button" disabled={!ready||busy||!validCategory} onClick={download}><DownloadIcon size={16}/>Download ZIP</button>
+        <span className="admin-export-footer-status" data-ready={stage==="ready"}>{busy?"Elapsed: "+duration:stage==="ready"?"Preparation completed":""}</span>
+        <button type="button" className="admin-secondary-button admin-export-main-action" disabled={busy||!validCategory} aria-busy={busy} onClick={ready?download:()=>void prepare()}>
+          {busy?<RefreshGlyph size={16} spinning/>:ready?<DownloadIcon size={16}/>:<FileTextIcon size={16}/>}
+          <span>{busy?"Preparing…":ready?"Download ZIP":"Prepare ZIP"}</span>
+        </button>
       </footer>
     </dialog>
   </>;
+}
+
+/** Worker finalizes individual reports followed by six known archive entries. */
+function zipActivity(work:PostZipProgress|null){
+  if(work?.zipTotal==null)return "Preparing reports for ZIP…";
+  const done=work.zipDone??0;
+  const individual=Math.max(0,work.zipTotal-6);
+  if(done<individual)return "Packing individual reports · "+done+" / "+individual;
+  return ["Combining SEO reports…","Combining content audit reports…","Combining AdSense readiness reports…","Combining issue reports…","Adding export summary…","Adding AI review instructions…"][done-individual]??"Finalizing ZIP archive…";
 }

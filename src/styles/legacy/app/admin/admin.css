@@ -3650,6 +3650,23 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 .admin-selection-actions .admin-refresh-button { display: inline-flex; align-items: center; gap: 6px; }
+.admin-selection-actions [data-bulk-action] { transition: border-color 180ms ease, background-color 180ms ease; }
+.admin-selection-actions [data-bulk-action] > svg { transition: color 180ms ease; }
+.admin-selection-actions [data-bulk-action="csv"], .admin-selection-actions [data-bulk-action="activate"] { --bulk-action-color: #16a34a; }
+.admin-selection-actions [data-bulk-action="json"] { --bulk-action-color: #2563eb; }
+.admin-selection-actions [data-bulk-action="deactivate"] { --bulk-action-color: #d97706; }
+.admin-selection-actions [data-bulk-action="publish"] { --bulk-action-color: #9333ea; }
+.admin-selection-actions [data-bulk-action="delete"] { --bulk-action-color: #dc2626; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="csv"], [data-theme="dark"] .admin-selection-actions [data-bulk-action="activate"] { --bulk-action-color: #4ade80; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="json"] { --bulk-action-color: #60a5fa; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="deactivate"] { --bulk-action-color: #fbbf24; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="publish"] { --bulk-action-color: #c084fc; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="delete"] { --bulk-action-color: #f87171; }
+.admin-selection-actions [data-bulk-action]:enabled:is(:hover,:focus-visible) { border-color: var(--bulk-action-color); background-color: color-mix(in srgb, var(--bulk-action-color) 7%, var(--shivanya-color-background, #fff)); }
+.admin-selection-actions [data-bulk-action]:enabled:is(:hover,:focus-visible) > svg { color: var(--bulk-action-color); }
+@media (prefers-reduced-motion: reduce) {
+  .admin-selection-actions [data-bulk-action], .admin-selection-actions [data-bulk-action] > svg { transition: none; }
+}
 .admin-post-table.admin-post-table-stable { min-width: 1280px; }
 
 /* Keep selection labels and per-post actions on a single line. */

@@ -91,3 +91,8 @@ Acceptance checklist:
 `QUEUED` = not started; `IN PROGRESS` = active; `IMPLEMENTED` = verification pending; `IN REVIEW` = awaiting evidence/owner acceptance; `BLOCKED` = exact blocker; `DONE` = verified and accepted; `DEFERRED` = explicitly postponed (proposed deferrals need owner confirmation).
 
 Only one implementation task active. After release, freeze routine code changes until revenue, except critical security, outages, data loss and compliance fixes. Prioritize original verified helpful articles and useful YouTube videos; no copying, fake news, invented facts or artificial traffic. Internal SEO/audit scores never certify Google approval.
+
+## Owner-approved follow-up — bulk action hover (28 Dec 2026)
+
+- Approved by explicit dev push after live design demo. Six existing Admin Post Management bulk buttons receive semantic icon/border colors and a subtle hover/focus background; disabled states, selection threshold, labels, permissions and layout unchanged. Staff dashboard has no equivalent six-button toolbar; no new Staff actions added.
+- Files: `src/app/admin/AdminDashboard.tsx`, `src/styles/legacy/app/admin/admin.css`. Source reviewed against remote parent `091b1d7d91e1b4ba22e419f1867bb2090854da93`; Windows local working tree unavailable. Build/browser tests not run in connector environment. Next: owner pulls shiv-dev and verifies light/dark, hover, keyboard focus, disabled and mobile states. Pending verification; no deployment authorized.

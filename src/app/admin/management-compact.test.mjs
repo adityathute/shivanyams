@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
+test("compact management headers have accessible icon controls and shared scope",()=>{
+ const css=read("./management-compact.css");
+ assert.match(css,/max-width:700px/);
+ assert.match(css,/management-icon-back>span/);
+ assert.match(css,/color:#111111/);
+ for(const path of ["tags/AdminTagsPage.tsx","notifications/ContentNotificationsWorkspace.tsx","contact-messages/AdminContactMessagesPage.tsx","comments/AdminCommentsPage.tsx","questions/AdminQuestionsPage.tsx","reports/AdminReportsPage.tsx","staff/page.tsx","statistics/StatisticsCards.tsx","seo/review/page.tsx"]){
+  const source=read("./"+path);
+  assert.match(source,/management-compact-header/);
+  assert.match(source,/management-icon-back/);
+  assert.match(source,/aria-label=/);
+ }
+});
+test("SEO warm authorization fallback retains a visible safe shell",()=>{
+ const source=read("./seo/page.tsx");
+ assert.match(source,/return visited\?<main/);
+ assert.match(source,/Restoring saved reports/);
+ assert.match(source,/<StatisticsAccess loadingFallback=/);
+ assert.doesNotMatch(source,/return visited\?null/);
+});
+test("management loading states use page-specific skeletons",()=>{
+ const source=read("../../components/admin/ManagementPageSkeleton.tsx");
+ for(const title of ["Manage Tags","Content Hub","AdSense Readiness Audit","SEO Review Queue","Contact & Feedback","Comments & Replies","Questions","Reports","Staff Review Queue","Staff Statistics","Statistics"])assert.ok(source.includes(title));
+ assert.match(source,/StaffListSkeleton headings=\{page.columns\}/);
+ assert.match(source,/HubCollectionSkeleton/);
+});

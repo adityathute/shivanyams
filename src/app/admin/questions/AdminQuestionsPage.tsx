@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin/question CSS imports remain; question API payload and mutation contract need verification before marking clean.
 
 "use client";
+import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
@@ -179,21 +180,21 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
     }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="questions" />;
   if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-questions-page">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span>
             <h1>Questions</h1>
             <p>Review questions submitted by visitors and publish official answers in the post FAQ.</p>
           </div>
           <div className="admin-top-actions admin-questions-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadQuestions()} disabled={loadingRows}>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" onClick={() => void loadQuestions()} disabled={loadingRows}>
               <RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span>
             </button>
           </div>
@@ -206,9 +207,9 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
               <p>{staff ? "Answer questions in your permitted categories." : "Publish answers to everyone or privately to the person who asked. You can also correct the question."}</p>
             </div>
             <div className="admin-questions-totals">
-              <div><strong>{formatCompactNumber(activeRows.length)}</strong><span>Total questions</span></div>
-              <div><strong>{formatCompactNumber(unansweredCount)}</strong><span>Awaiting answer</span></div>
-              <div><strong>{formatCompactNumber(answeredCount)}</strong><span>Answered</span></div>
+              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(activeRows.length)}</>}</strong><span>Total questions</span></div>
+              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(unansweredCount)}</>}</strong><span>Awaiting answer</span></div>
+              <div><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <>{formatCompactNumber(answeredCount)}</>}</strong><span>Answered</span></div>
             </div>
           </div>
 
@@ -236,7 +237,7 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <AdminLoadingSkeleton /> : filteredRows.length === 0 ? (
+          {loadingRows ? (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="questions" />) : filteredRows.length === 0 ? (
             <div className="admin-empty">No questions match these filters.</div>
           ) : (
             <div className="admin-table-wrap admin-questions-table-wrap">

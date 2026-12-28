@@ -4,6 +4,7 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
+import { ManagementPageSkeleton, ManagementRowsSkeleton, HubCollectionSkeleton } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
@@ -157,18 +158,19 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     finally { setBusy(false); }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="hub" />;
   if (!canLoad) return null;
   return (
     <main className="admin-page notification-admin">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
           <div className="admin-top-actions">
-            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/>{!staff && <span>Refresh</span>}</button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            <button type="button" className="admin-secondary-button management-icon-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/>{!staff && <span>Refresh</span>}</button>
           </div>
         </header>
+        {!staff && !control && inboxPending && !error && <HubCollectionSkeleton/>}
         {control && <section className="admin-post-panel">
           <div className="admin-panel-heading"><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div></div>
           {!staff && <div className="notification-toolbar">
@@ -239,7 +241,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           </div>
           {error && <div role="alert" className="admin-error">{error}</div>}
-          {inboxPending && !error && <AdminLoadingSkeleton />}
+          {inboxPending && !error && (staff ? <AdminLoadingSkeleton/> : <ManagementRowsSkeleton kind="hub"/>)}
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
             <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>

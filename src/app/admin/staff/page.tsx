@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
@@ -188,7 +189,7 @@ export default function StaffPage() {
     finally { saving.current = false; setBusy(false); }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <ManagementPageSkeleton kind="staff" />;
   if (!isAdmin) return null;
 
   const data = registry.data;
@@ -202,18 +203,18 @@ export default function StaffPage() {
   return (
     <main className="admin-page staff-admin">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div><span className="admin-eyebrow">SHIVANYAMS TEAM MANAGEMENT</span><h1>Staff</h1><p>Manage staff permissions, post ownership and activity.</p></div>
           <div className="admin-top-actions staff-header-actions">
-            <Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshGlyph size={16} spinning={busy}/><span>Refresh</span></button>
+            <Link href="/admin" aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link>
+            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshGlyph size={16} spinning={busy}/><span>Refresh</span></button>
             <Link href="/admin/staff/review" className="admin-secondary-button"><ClipboardIcon size={16}/><span>Review Queue</span><AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
             <Link href="/admin/staff/statistics" className="admin-secondary-button"><StocksIcon size={16}/><span>Statistics</span></Link>
             <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16}/><span>Add Staff</span></button>
           </div>
         </header>
         <div className="staff-metrics">
-          {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value === undefined ? "—" : value.toLocaleString("en-IN")}</strong></div>)}
+          {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value === undefined && registry.loading ? <ManagementBone width="3ch" height="20px"/> : value === undefined ? "—" : value.toLocaleString("en-IN")}</strong></div>)}
         </div>
         <p className="staff-access-note">Configured staff can prepare private submissions with their assigned grants. Approval and publishing remain administrator-only. Configured active does not confirm current Auth account availability.</p>
         {notice && <p className="staff-notice" role="status">{notice}</p>}
@@ -223,7 +224,7 @@ export default function StaffPage() {
           </nav>
           {tab === "Staff" && <>
             <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>
-            <LoadingState loading={registry.loading} error={registry.error} />
+            {registry.error ? <LoadingState loading={false} error={registry.error}/> : registry.loading && <ManagementRowsSkeleton kind="staff"/>}
             {data && <>
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
                 <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">

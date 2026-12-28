@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -173,21 +174,21 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
     }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="contact" />;
   if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-contact-messages-page">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span>
             <h1>{staff ? "Contact" : "Contact & Feedback"}</h1>
             <p>Read website enquiries and feedback, then reply directly to the sender by email.</p>
           </div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
           </div>
         </header>
 
@@ -198,9 +199,9 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
               <p>All submissions are stored in the portal database.</p>
             </div>
             <div className="admin-comments-totals">
-              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></strong><span>Total messages</span></div>
-              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary?.new ?? newCount}/></strong><span>New</span></div>
-              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary?.replied ?? repliedCount}/></strong><span>Replied</span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></>}</strong><span>Total messages</span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.new ?? newCount}/></>}</strong><span>New</span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.replied ?? repliedCount}/></>}</strong><span>Replied</span></div>
             </div>
           </div>
 
@@ -212,7 +213,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <AdminLoadingSkeleton /> : filteredRows.length === 0 ? (
+          {loadingRows ? (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="contact" />) : filteredRows.length === 0 ? (
             <div className="admin-empty">No contact messages or feedback found.</div>
           ) : (
             <div className="admin-table-wrap admin-contact-messages-table-wrap">

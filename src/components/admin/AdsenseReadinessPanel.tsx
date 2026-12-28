@@ -1,8 +1,9 @@
 "use client";
+import { ManagementRowsSkeleton, ReadinessMetricsSkeleton } from "./ManagementPageSkeleton";
+import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
-import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import Link from "next/link";
 import { ArrowLeftIcon, DownloadIcon } from "shivanya-ui";
 import { loadAdsenseReport, downloadAdsenseReport } from "@/lib/admin-audit-actions";
@@ -48,15 +49,16 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   const pages=Math.max(1,Math.ceil(rows.length/15)),current=Math.min(page,pages-1);
   const high=report?.posts.filter(row=>row.findings.some(f=>f.priority==="high")).length??0;
   return <div className="seo-dashboard-layout content-audit adsense-readiness">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/>Content Audit</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={load}><RefreshGlyph size={16} spinning={busy}/>{busy?"Loading…":report?"Refresh report":"Load report"}</button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
+    <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link aria-label="Go back" title="Go back" className="admin-secondary-button management-icon-back" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/><span>Content Audit</span></Link><button type="button" aria-label="Refresh" title="Refresh" className="admin-primary-button management-icon-refresh" disabled={busy} onClick={load}><RefreshGlyph size={16} spinning={busy}/><span>{busy?"Loading…":report?"Refresh report":"Load report"}</span></button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
     <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading"><div><h2>Readiness overview</h2><p>Saved content findings, not a Google approval score. No automatic audit.</p></div></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}
-      {!report&&busy&&<AdminLoadingSkeleton/>}
+      {!report&&busy&&(staff?<AdminLoadingSkeleton/>:<ReadinessMetricsSkeleton/>)}
       {!report&&!busy&&<p className="audit-status">Unable to display the report. Retry using Load report. No new catalogue audit is triggered.</p>}
       {report&&report.checked_at&&(report.audit_version??0)<8&&<p className="audit-status">Saved content audit uses older checks (V8 required). {staff?"Ask an administrator to refresh Content Quality Audit.":"Refresh Content Quality Audit, then reload this report."}</p>}
       {report&&<><div className="audit-summary">{[{name:"Total posts",n:report.posts.length,tone:""},{name:"High priority",n:high,tone:"High"},{name:"Review required",n:report.summary.review_required??0,tone:"Review"},{name:"Stale evidence",n:report.summary.stale??0,tone:"Review"},{name:"Not checked",n:report.summary.not_checked??0,tone:"Review"},{name:"Manual review",n:report.summary.manual_review_required??0,tone:""}].map(stat=><div className="audit-stat" data-priority={stat.tone} key={stat.name}><small>{stat.name}</small><strong>{stat.n}</strong></div>)}</div><p className="audit-note">Content audit: {report.checked_at?new Date(report.checked_at).toLocaleString():"Not checked"}. {report.limitations} High priority may overlap other statuses.</p></>}
     </section>
+    {!staff&&!report&&busy&&<section className="admin-post-panel audit-panel"><ManagementRowsSkeleton kind="adsense"/></section>}
     {report&&<section className="admin-post-panel audit-panel">
       <div className="audit-tabs"><button type="button" aria-pressed={tab==="posts"} onClick={()=>setTab("posts")}>Post findings</button>{report.website_checks.length>0&&<button type="button" aria-pressed={tab==="website"} onClick={()=>setTab("website")}>Website checks</button>}<button type="button" aria-pressed={tab==="policies"} onClick={()=>setTab("policies")}>Policy references</button></div>
       {tab==="posts"&&<><div className="audit-filters"><input aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/><select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All categories</option>{[...new Set(report.posts.map(row=>row.category))].sort().map(c=><option key={c}>{c}</option>)}</select><select aria-label="Readiness priority" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>{Object.keys(labels).map(s=><option value={s} key={s}>{label(s)}</option>)}</select></div>

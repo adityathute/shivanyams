@@ -11,6 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
@@ -181,21 +182,21 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
     }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="tags" />;
   if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-tags-page">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span>
             <h1>Manage Tags</h1>
             <p>Rename or delete tags used across jobs, schemes, articles and other content.</p>
           </div>
           <div className="admin-top-actions admin-tags-header-actions">
-            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadTags()} disabled={loadingTags}>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" onClick={() => void loadTags()} disabled={loadingTags}>
               <RefreshGlyph size={16} spinning={loadingTags}/>
               <span>Refresh</span>
             </button>
@@ -209,7 +210,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
               <p>{staff ? "Changes apply only to permitted published posts." : "Changes apply to every post using the tag."}</p>
             </div>
             <div className="admin-tags-total" aria-label={`${tags.length} total tags`}>
-              <strong><AnimatedNumber value={tags.length} replayKey={animationKey} /></strong>
+              <strong>{!staff && loadingTags ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={tags.length} replayKey={animationKey} /></>}</strong>
               <span>Total tags</span>
             </div>
           </div>
@@ -240,7 +241,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
           {error && !editingTag && deleteTarget === null ? <div className="admin-error" role="alert">{error}</div> : null}
 
           {loadingTags ? (
-            <AdminLoadingSkeleton />
+            (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="tags" />)
           ) : visibleTags.length ? (
             <div className="admin-table-wrap admin-tags-table-wrap">
               <table className="admin-post-table admin-tags-table">

@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPageSkeleton } from "./ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "./ResponsiveNumber";
@@ -53,7 +54,7 @@ function Timeline({ data }: { data: Report["timeline"] }) {
 
 export default function StaffStatisticsPanel({ admin = false, identity }: { admin?: boolean; identity?: string }) {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return admin ? <ManagementPageSkeleton kind="staffStatistics" /> : <AdminLoadingSkeleton fullPage />;
   if (!user || !isAuthenticated || (admin && !user.roles?.includes("admin"))) return <main className="admin-page"><div className="admin-shell">Access unavailable. <Link href="/">Back to website</Link></div></main>;
   return <Workspace key={String(user.id) + ":" + (identity ?? "") + ":" + admin} admin={admin} identity={identity} />;
 }
@@ -92,7 +93,7 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
   const t = data?.totals;
   const review = data?.review;
   return <main className="admin-page staff-statistics"><div className="admin-shell">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS STAFF REPORTS</span><h1>{admin ? "Staff Statistics" : "My Statistics"}</h1><p>{admin ? identity !== undefined ? data?.display_name || "Account " + identity : "All registered and historical staff contributions" : "Your submissions in currently permitted categories"}</p></div><div className="admin-top-actions staff-stat-actions"><Link className="admin-secondary-button management-back-button" href={admin ? "/admin/staff" : "/staff"}><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={result?.key !== key} onClick={() => setRevision(value => value + 1)}><RefreshGlyph size={16} spinning={result?.key !== key}/><span>Refresh</span></button>{admin && identity !== undefined && <Link className="admin-secondary-button" href="/admin/staff/statistics"><UsersIcon size={16}/><span>All staff</span></Link>}</div></header>
+    <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">SHIVANYAMS STAFF REPORTS</span><h1>{admin ? "Staff Statistics" : "My Statistics"}</h1><p>{admin ? identity !== undefined ? data?.display_name || "Account " + identity : "All registered and historical staff contributions" : "Your submissions in currently permitted categories"}</p></div><div className="admin-top-actions staff-stat-actions"><Link aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back" href={admin ? "/admin/staff" : "/staff"}><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link><button aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" type="button" disabled={result?.key !== key} onClick={() => setRevision(value => value + 1)}><RefreshGlyph size={16} spinning={result?.key !== key}/><span>Refresh</span></button>{admin && identity !== undefined && <Link className="admin-secondary-button" href="/admin/staff/statistics"><UsersIcon size={16}/><span>All staff</span></Link>}</div></header>
     <div className="staff-stat-period"><div className="staff-stat-period-copy"><label htmlFor="staff-reporting-period">Reporting period</label>{data && <small>{data.start ? format(data.start) + " – " : "All history through "}{format(data.end)} IST</small>}</div><div className="staff-stat-period-control"><Select id="staff-reporting-period" fullWidth value={period} options={PERIODS} onChange={event=>{setPeriod(event.target.value);setPage(1);setContributorsPage(1);}}/></div></div>
     {!current ? <StaffReportSkeleton /> : current.error ? <div className="admin-error" role="alert">{current.error}</div> : data && t && review && <>
       <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Contributions in selected period</span></h2><p>Creation counts refer to proposals; publications refer to completed actions in this period.</p></div></div>

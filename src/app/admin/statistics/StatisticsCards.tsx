@@ -1,4 +1,5 @@
 "use client";
+import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
@@ -66,6 +67,10 @@ function MetricGrid({ cards, label }: { cards: Card[]; label: string }) {
   return <StatisticsCardGrid className="statistics-metric-grid" label={label}>
     {cards.map(card => <MetricCard key={card.label} card={card} />)}
   </StatisticsCardGrid>;
+}
+
+function MetricGridSkeleton({cards,label}:{cards:Card[];label:string}){
+  return <StatisticsCardGrid className="statistics-metric-grid admin-post-skeleton" label={label}>{cards.map(card=><article key={card.label} className={"statistics-metric statistics-metric-"+card.type}><div className="statistics-metric-body"><span className="statistics-card-label">{card.label}</span><strong className="statistics-card-value"><ManagementBone width="65px" height="24px"/></strong><ManagementBone width="90%"/><ManagementBone width="55%"/></div></article>)}</StatisticsCardGrid>;
 }
 
 function comparison(metric: StatisticsMetric | undefined, period: StatisticsPeriod) {
@@ -180,16 +185,16 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const recordCards = RECORD_METRICS.map(cardFor);
 
   return <div className="statistics-dashboard">
-    <header className="admin-topbar statistics-header">
+    <header className="admin-topbar management-compact-header statistics-header">
       <div>
         <span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span>
         <h1><StocksIcon size={24} /> Statistics</h1>
         <p>Website performance, audience and content activity.</p>
       </div>
       <div className="statistics-controls">
-        <Link href="/admin" className="admin-secondary-button management-back-button" aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"><ArrowLeftIcon size={16}/> Back</Link>
+        <Link href="/admin" className="admin-secondary-button management-back-button management-icon-back" aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"><ArrowLeftIcon size={16}/><span>Back</span></Link>
         {!isExplorer && <><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(statisticsHref(section, parsePeriod(event.target.value)), { scroll: false })} />
-        <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshGlyph size={16} spinning={refreshing}/></button></>}
+        <button type="button" className="admin-refresh-button statistics-refresh management-icon-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshGlyph size={16} spinning={refreshing}/></button></>}
       </div>
     </header>
     <nav className="statistics-nav" aria-label="Statistics sections">
@@ -201,7 +206,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
     </div>
     {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setIntent(current => ({ sequence: current.sequence + 1, foreground: true }))}>Retry</button></div>}</>}
     <div className="statistics-stack" aria-busy={!isExplorer && (loading || refreshState === "foreground")}>
-      {loading && section !== "explorer" ? <StatisticsSkeleton count={section==="overview"?12:6}/> : <>
+      {loading && section !== "explorer" ? (section==="overview"?<div role="status" aria-label="Loading statistics" className="statistics-stack"><h2>Main Statistics</h2><MetricGridSkeleton cards={mainCards} label="Main statistics"/><h2>Additional Statistics</h2><MetricGridSkeleton cards={extraCards} label="Additional statistics"/></div>:<StatisticsSkeleton count={6}/>) : <>
       {section === "overview" && <>
         <h2>Main Statistics</h2>
         <MetricGrid label="Main statistics" cards={mainCards} />

@@ -54,19 +54,28 @@ div.management-pagination-nav > .management-page-position {min-width:5ch;text-al
 .management-page-size select:disabled {cursor:default;}
 :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) .management-pagination-nav {justify-self:end;}
 @media(max-width:900px){
-  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) {grid-template-columns:minmax(0,1fr);}
-  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) > :is(.admin-pagination,.seo-ranking-pagination-controls) {width:100%;justify-content:flex-end;}
-  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) .management-pagination-nav {width:100%;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) > :is(.admin-pagination,.seo-ranking-pagination-controls) {display:contents;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {grid-column:2;grid-row:1;margin:0;justify-self:end;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) .management-pagination-nav {grid-column:1/-1;grid-row:2;width:100%;justify-self:stretch;}
 }
 @media(max-width:700px){
-  div.management-pagination-nav {display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,auto) minmax(0,1fr) 32px;gap:4px;align-items:center;}
+  div.management-pagination-nav {display:grid;grid-template-columns:32px minmax(0,1fr) auto minmax(0,1fr) 32px;gap:4px;align-items:center;}
   div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) {width:100%;min-width:0;padding-inline:4px;}
   div.management-pagination-nav > .management-page-position {min-width:0;padding-inline:2px;}
 }
 @media(max-width:370px){
-  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) {grid-template-columns:minmax(0,1fr);}
-  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {grid-column:1/-1;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) > :first-child {font-size:11px;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {font-size:11px;gap:5px;}
+  .management-page-size .shivanya-select-field {width:60px;}
+  .management-page-size .shivanya-select-field select {padding-inline:7px 21px;}
+  .management-page-size .shivanya-select-arrow {right:8px;}
   div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) {gap:2px;font-size:10px;padding-inline:2px;}
+}
+@media(max-width:300px){
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) {grid-template-columns:minmax(0,1fr);}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {grid-column:1;grid-row:2;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) .management-pagination-nav {grid-row:3;}
 }
 
 @media(max-width:700px){

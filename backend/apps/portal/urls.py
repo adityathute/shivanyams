@@ -30,6 +30,7 @@ from .admin_content_audit import (
 )
 from .admin_command_summary import AdminCommandSummary
 from .admin_command_inventory import AdminCommandInventory
+from .admin_vps_health import AdminVpsHealth
 from .admin_live_views import AdminLiveWebsiteViews
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .adsense_readiness import AdsenseReadiness
@@ -248,6 +249,7 @@ urlpatterns = [
     path("admin/notification-counts/", AdminNotificationCounts.as_view(), name="admin-notification-counts"),
     path("admin/command-summary/", AdminCommandSummary.as_view(), name="admin-command-summary"),
     path("admin/command-inventory/", AdminCommandInventory.as_view(), name="admin-command-inventory"),
+    path("admin/vps-health/", AdminVpsHealth.as_view(), name="admin-vps-health"),
     path("admin/live-website-views/", AdminLiveWebsiteViews.as_view(), name="admin-live-website-views"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("seo/corrections/<int:post_id>/preview/", SeoCorrectionPreview.as_view(), name="seo-correction-preview"),

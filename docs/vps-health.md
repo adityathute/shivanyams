@@ -51,3 +51,15 @@ unavailable. A disconnected dashboard cannot diagnose an outage of itself.
 Check a real host sample, permissions, stale timestamp, resource values and
 browser layout before any production activation. No host or scheduler has
 been configured by this development change.
+
+## Admin detail page
+
+The private `/admin/vps-health` page reads `admin/vps-health/` only on open
+and explicit refresh. This endpoint uses the same validated snapshot reader,
+admin permission and private no-store policy. No file path, extra JSON fields,
+collector command, Docker access, or automatic detail polling is exposed.
+Resource links from the Command Center go to their corresponding sections.
+Unconfigured, unavailable and stale states are explicit; no fabricated history.
+The host timer/mount still require separate TASK-006 readiness and TASK-007
+production approval. Additional focused API tests:
+`python manage.py test apps.portal.tests.test_admin_vps_health`.

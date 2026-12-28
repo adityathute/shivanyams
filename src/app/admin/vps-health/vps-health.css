@@ -1,0 +1,19 @@
+.vps-health-page { --vps-good:#15803d; --vps-warning:#a16207; --vps-critical:#b91c1c; }
+[data-theme="dark"] .vps-health-page { --vps-good:#86efac; --vps-warning:#fcd34d; --vps-critical:#fca5a5; }
+.vps-health-page > h2 { margin:0; font-size:1.05rem; }
+.vps-health-overview,.vps-health-resource { padding:1rem; }
+.vps-health-heading { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:.8rem; }
+.vps-health-heading > div { display:grid; gap:.3rem; }
+.vps-health-heading h2,.vps-health-resource h3 { margin:0; }
+.vps-health-overview p,.vps-health-page small { color:var(--stats-muted); font-size:.8rem; }
+.vps-health-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; }
+.vps-health-services { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.vps-health-resource { display:grid; align-content:start; gap:.65rem; scroll-margin-top:6rem; }
+.vps-health-resource h3 { font-size:.9rem; }
+.vps-health-resource strong,.vps-health-heading strong { font-size:1.4rem; overflow-wrap:anywhere; }
+.vps-health-page [data-tone="healthy"] { color:var(--vps-good); }
+.vps-health-page [data-tone="warning"] { color:var(--vps-warning); }
+.vps-health-page [data-tone="critical"] { color:var(--vps-critical); }
+.vps-health-meter { height:.55rem; overflow:hidden; border-radius:1rem; background:var(--stats-border); color:var(--stats-muted); }
+.vps-health-meter > span { display:block; height:100%; background:currentColor; border-radius:inherit; }
+@media(max-width:639px) { .vps-health-grid,.vps-health-services { grid-template-columns:minmax(0,1fr); } }

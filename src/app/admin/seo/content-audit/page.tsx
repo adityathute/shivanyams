@@ -1,5 +1,5 @@
 "use client";
-import { AUDIT_PAGE_SIZES, AuditPageHeader, AuditOverviewHeading, AuditLimitations, AuditToolbar, AuditPagination, AuditSummarySkeleton, AuditResultsSkeleton, ContentAuditSkeleton, AuditActionIcon } from "./AuditLayout";
+import { AUDIT_PAGE_SIZES, AuditPageHeader, AuditOverviewHeading, AuditLimitations, AuditToolbar, AuditPagination, AuditSummarySkeleton, AuditResultsSkeleton, ContentAuditSkeleton } from "./AuditLayout";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -9,8 +9,8 @@ import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
 import { CONTENT_AUDIT_UPDATED, runContentAudit } from "@/lib/admin-audit-actions";
 import { StatisticsAccess } from "../../statistics/StatisticsAccess";
-import { PostContentAuditModal } from "../../../../components/admin/ContentQualityAuditButton";
-import type { SeoAuditTarget } from "../../../../components/admin/PostSeoAuditModal";
+import { PostSeoAuditModal, type SeoAuditTarget } from "../../../../components/admin/PostSeoAuditModal";
+import { PreviewAuditScoreButtons, PreviewActionIcon } from "../../../../components/admin/PreviewAuditActions";
 import "./content-audit.css";
 
 type Priority = "High" | "Review" | "No flags";
@@ -67,7 +67,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
   const [page,setPage]=useState(0);
   const [pageSize,setPageSize]=useState<(typeof AUDIT_PAGE_SIZES)[number]>(15);
   const [selected,setSelected]=useState<number[]>([]);
-  const [detailTarget,setDetailTarget]=useState<SeoAuditTarget|null>(null);
+  const [detailTarget,setDetailTarget]=useState<{target:SeoAuditTarget;tab:"improve"|"content"}|null>(null);
   const controller=useRef<AbortController|null>(null);
   useEffect(()=>{
     let current:AbortController|null=null;
@@ -150,13 +150,13 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
       {tab==="posts"?<>
         <div className="statistics-table-scroll audit-table-wrap" role="region" aria-label="Published content audit" tabIndex={0}><table className="statistics-table audit-table audit-post-table"><thead><tr>
           <th><input type="checkbox" aria-label="Select current page" checked={visible.length>0&&visible.every(row=>selected.includes(row.post_id))} disabled={!visible.length} onChange={e=>{const ids=visible.map(row=>row.post_id);setSelected(old=>e.target.checked?[...new Set([...old,...ids])]:old.filter(id=>!ids.includes(id)));}}/></th>
-          <th>Post</th><th>Category</th><th>Priority</th><th>SEO / coverage</th><th>Repeated</th><th>Tags</th><th>Actions</th>
+          <th>Post</th><th>Category</th><th>Priority</th><th>Repeated</th><th>Tags</th><th>Actions</th>
         </tr></thead><tbody>{visible.map(row=><tr key={row.post_id} data-selected={selected.includes(row.post_id)}>
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
-          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category">{row.category}</td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td><div className="audit-score"><strong>{row.seo_score??"—"}</strong><small>{row.seo_coverage}% coverage</small></div></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
-          <td><div className="audit-row-actions"><button type="button" className="admin-secondary-button" aria-haspopup="dialog" onClick={()=>setDetailTarget({kind:"post",id:row.post_id,title:row.title,editHref:editHref(row)})}><AuditActionIcon kind="details"/>Details</button><Link className="admin-secondary-button" href={editHref(row)}><AuditActionIcon kind="edit"/>Edit post</Link></div></td>
+          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category">{row.category}</td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
+          <td><div className="audit-row-actions"><PreviewAuditScoreButtons seo={row.seo_score} audit={row.audit_score??null} onOpen={tab=>setDetailTarget({target:{kind:"post",id:row.post_id,title:row.title,score:row.seo_score,editHref:editHref(row)},tab})}/><Link className="admin-secondary-button" href={editHref(row)}><PreviewActionIcon name="edit"/>Edit post</Link></div></td>
         </tr>)}
-        {!visible.length&&<tr><td colSpan={8} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>
+        {!visible.length&&<tr><td colSpan={7} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>
       </>:<>
         <div className="statistics-table-scroll audit-table-wrap" role="region" aria-label="Tag inventory" tabIndex={0}><table className="statistics-table audit-table audit-tag-table"><thead><tr><th>Tag</th><th>Variants</th><th>Posts</th><th>Categories</th><th>Review</th></tr></thead><tbody>
           {tags.slice(current*pageSize,(current+1)*pageSize).map(row=><tr key={row.normalized_tag}><td>{row.preferred_existing_label}</td><td>{row.variants}</td><td><details><summary>{row.published_posts} posts</summary><small style={{overflowWrap:"anywhere"}}>{row.post_ids}</small></details></td><td>{row.categories}</td><td>{row.review||"—"}</td></tr>)}
@@ -165,7 +165,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
       </>}
       <AuditPagination current={current} total={total} pageSize={pageSize} onSize={size=>{setPageSize(size);setPage(0);}} onPage={setPage}/>
     </section>}
-  </div>{detailTarget&&<PostContentAuditModal key={detailTarget.id} target={detailTarget} onClose={()=>setDetailTarget(null)}/>}</>;
+  </div>{detailTarget&&<PostSeoAuditModal key={detailTarget.target.id+":"+detailTarget.tab} target={detailTarget.target} initialTab={detailTarget.tab} onClose={()=>setDetailTarget(null)}/>}</>;
 }
 function ContentAuditRoute(){
   const priority = parseAuditPriority(useSearchParams().get("priority"));

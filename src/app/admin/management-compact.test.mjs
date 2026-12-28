@@ -211,13 +211,13 @@ test("Content audit uses the existing modal, centered action columns and ordered
  const page=read("./seo/content-audit/page.tsx");
  const layout=read("./seo/content-audit/AuditLayout.tsx");
  const css=read("./seo/content-audit/content-audit.css");
- assert.match(page,/<PostContentAuditModal key=\{detailTarget.id\}/);
- assert.match(page,/aria-haspopup="dialog"/);
+ assert.match(page,/<PostSeoAuditModal key=\{detailTarget.target.id/);
+ assert.match(page,/initialTab=\{detailTarget.tab\}/);
  assert.doesNotMatch(page,/audit-evidence-cell|setExpanded/);
  assert.match(page,/window.addEventListener\(CONTENT_AUDIT_UPDATED,onUpdated\)/);
  for(const source of [page,layout]){
-  assert.match(source,/<AuditActionIcon kind="details"\/>/);
-  assert.match(source,/<AuditActionIcon kind="edit"\/>/);
+  assert.match(source,/<PreviewAuditScoreButtons/);
+  assert.match(source,/<PreviewActionIcon name="edit"\/>/);
  }
  assert.match(css,/audit-post-table :is\(th,td\):nth-child\(n\+3\) \{text-align:center/);
  assert.ok(layout.indexOf('className="audit-page-range"')<layout.indexOf('className="audit-page-size"'));
@@ -264,4 +264,18 @@ test("Audit and Content Hub filters share the SDK single chevron Select",()=>{
   assert.match(source,/options=\{REVIEW_STATUS_OPTIONS\}/);
   assert.match(source,/options=\{NOTICE_TYPE_OPTIONS\}/);
  }
+});
+
+test("Content Quality Audit uses preview score actions and seven matching columns",()=>{
+ const page=read("./seo/content-audit/page.tsx");
+ const layout=read("./seo/content-audit/AuditLayout.tsx");
+ const preview=read("../../components/admin/PreviewAuditActions.tsx");
+ assert.match(page,/<PreviewAuditScoreButtons seo=\{row.seo_score\} audit=\{row.audit_score\?\?null\}/);
+ assert.match(page,/initialTab=\{detailTarget.tab\}/);
+ assert.match(page,/colSpan=\{7\} className="audit-empty"/);
+ assert.match(layout,/<PreviewAuditScoreButtons disabled\/>/);
+ assert.match(preview,/export function PreviewAuditScoreButtons/);
+ assert.match(preview,/<PreviewAuditScoreButtons seo=\{scores.seo\} audit=\{scores.audit\}/);
+ assert.match(preview,/onOpen\?\.\(kind==="seo"\?"improve":"content"\)/);
+ for(const source of [page,layout])assert.doesNotMatch(source,/SEO \/ coverage|className="audit-score"|<PreviewAuditActions target=/);
 });

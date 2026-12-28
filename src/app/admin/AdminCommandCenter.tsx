@@ -70,8 +70,8 @@ export default function AdminCommandCenter() {
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
     <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
     <div className="command-center-main">
-      <CommandTraffic key={account} account={account}/>
-      <CommandActionCenter key={account} counts={counts}/>
+      <CommandTraffic key={`traffic-${account}`} account={account}/>
+      <CommandActionCenter key={`actions-${account}`} counts={counts}/>
     </div>
   </div></main></CommandNumberMotion>;
 }

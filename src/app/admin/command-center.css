@@ -16,7 +16,7 @@
 .command-center-card p,.command-center-card small { color:var(--cc-muted); font-size:.77rem; }
 .command-center-card p { margin:.4rem 0 .65rem; }
 .command-center-card a { color:var(--cc-accent); font-size:.78rem; text-decoration:none; }
-.command-center-main { display:grid; grid-template-columns:minmax(0,1fr); gap:.85rem; align-items:stretch; }
+.command-center-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,25%); gap:.85rem; align-items:start; }
 .command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:.5rem; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; }
 /* White KPI surfaces in light theme; preserve accessible dark-theme colors. */
 .command-center-metrics { --kpi-bg:#fff; --kpi-border:#dfe6ee; --kpi-text:#172b4d; --kpi-muted:#52647b; --kpi-accent:#0e7490; --kpi-icon-bg:#e8f5f8; --kpi-good:#15803d; --kpi-warning:#a16207; --kpi-poor:#b91c1c; --kpi-placeholder:#e2e8f0; }
@@ -159,10 +159,28 @@
 .command-center .command-animated-number > .admin-responsive-number { max-width:100%; }
 .command-center .command-center-metric { position:relative; transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
 .command-center .command-center-metrics { padding:0; }
+/* Keep zero container padding; reserve hover/focus clearance inside each grid track.
+   Horizontal scrolling clips both axes, so z-index alone cannot fix the edges. */
+@media (hover:hover) and (pointer:fine) {
+  .command-center .command-center-metrics > .command-center-metric { margin:5px 5px 8px; }
+}
 @media(hover:hover) and (pointer:fine) {
-  .command-center .command-center-metric:hover { z-index:1; transform:scale(1.018); border-color:var(--kpi-accent); box-shadow:0 4px 12px #0e749020; }
-  [data-theme="dark"] .command-center .command-center-metric:hover { box-shadow:0 4px 12px #0005; }
+  .command-center .command-center-metric:hover { z-index:1; transform:scale(1.012); border-color:var(--kpi-accent); box-shadow:0 2px 4px #0e749025; }
+  [data-theme="dark"] .command-center .command-center-metric:hover { box-shadow:0 2px 4px #0005; }
 }
 @media(prefers-reduced-motion:reduce) { .command-center .command-center-metric { transition:none; } .command-center .command-center-metric:hover { transform:none; } }
 
-@media(min-width:768px) { .command-action-groups { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; } }
+.command-action-center { align-self:start; gap:.55rem; }
+.command-action-center .command-action-groups { grid-template-columns:minmax(0,1fr); gap:.65rem; }
+.command-action-center .command-action-group .command-center-links a { min-height:2.2rem; }
+.command-action-center .command-action-footer { margin-top:0; }
+@media(max-width:1023px) and (min-width:640px) {
+  .command-action-center .command-action-groups { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+}
+@media(max-width:639px) { .command-action-center .command-action-group .command-center-links a { min-height:44px; } }
+
+/* Pointer focus must not introduce a browser-default black outline.
+   Retain an explicit, inset accent ring on keyboard-focused scrolling regions. */
+.command-center :is(a,button,select,.command-center-metrics,.command-traffic-table-wrap):focus:not(:focus-visible) { outline:none; }
+.command-center :is(.command-center-metrics,.command-traffic-table-wrap):focus-visible { outline:2px solid var(--cc-accent); outline-offset:-2px; }
+.command-center .command-center-metric :is(a,button):focus-visible { outline:2px solid var(--kpi-accent); outline-offset:1px; }

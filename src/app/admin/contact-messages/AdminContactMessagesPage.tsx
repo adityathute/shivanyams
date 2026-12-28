@@ -188,21 +188,22 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
             <p>Read website enquiries and feedback, then reply directly to the sender by email.</p>
           </div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            
           </div>
         </header>
 
         <section className="admin-post-panel admin-comments-panel admin-contact-messages-panel">
           <div className="admin-panel-heading admin-comments-panel-heading">
             <div>
-              <h2><MailIcon size={18} /> Inbox</h2>
+              <h2><MailIcon size={18} /> Inbox <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : (notificationCounts.contact ?? newCount)} label="new messages"/></h2>
               <p>All submissions are stored in the portal database.</p>
             </div>
             <div className="admin-comments-totals">
               <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></>}</strong><span>Total messages</span></div>
               <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.new ?? newCount}/></>}</strong><span>New</span></div>
               <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.replied ?? repliedCount}/></>}</strong><span>Replied</span></div>
+              <button type="button" aria-label="Refresh messages" title="Refresh messages" className="admin-secondary-button contact-inbox-refresh" onClick={()=>void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/></button>
             </div>
           </div>
 

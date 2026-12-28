@@ -61,3 +61,8 @@
 [data-theme="dark"] .admin-contact-messages-page .admin-comments-total {
   border-color: #344154;
 }
+
+/* Inbox refresh follows the three counters and stretches to their height. */
+.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals{display:flex;align-items:stretch;flex-wrap:nowrap;gap:8px}
+.admin-contact-messages-page .admin-comments-totals>.contact-inbox-refresh{align-self:stretch;display:flex;align-items:center;justify-content:center;height:auto;min-height:0;width:40px;min-width:40px;box-sizing:border-box;padding:0;margin:0}
+@media(max-width:760px){.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}.admin-contact-messages-page .admin-comments-totals>.contact-inbox-refresh{width:100%;min-width:0}.admin-contact-messages-page .admin-comments-totals>.admin-comments-total{min-width:0}}

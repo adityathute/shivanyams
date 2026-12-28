@@ -64,3 +64,16 @@ test("Add New Post never returns a blank authorization-loading screen",()=>{
  assert.match(skeleton,/aria-busy="true"/);
  assert.doesNotMatch(skeleton,/useAuth|authenticatedFetch|localStorage|sessionStorage/);
 });
+
+test("Add New Post uses one skeleton at the parent, route, auth and editor boundaries",()=>{
+ const parent=read("./loading.tsx");
+ const route=read("./add-post/loading.tsx");
+ const page=read("./add-post/page.tsx");
+ assert.match(parent,/usePathname\(\)/);
+ assert.ok(parent.includes('=== "/admin/add-post") return <PostEditorSkeleton creating />;'));
+ assert.ok(parent.indexOf('return <PostEditorSkeleton creating />;') < parent.indexOf('return <main'));
+ assert.match(route,/return <PostEditorSkeleton creating\s*\/>/);
+ assert.match(page,/if \(loading\) return <PostEditorSkeleton creating\s*\/>/);
+ assert.match(page,/loading: \(\) => <PostEditorSkeleton creating\s*\/>/);
+ assert.match(page,/if \(!isAdmin\) return <main/);
+});

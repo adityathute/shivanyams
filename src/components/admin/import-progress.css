@@ -51,15 +51,28 @@
 .admin-post-import-dialog .post-import-review-counts button[data-kind="added"]{--review-filter:#15803d;color:var(--review-filter)}
 .admin-post-import-dialog .post-import-review-counts button[data-kind="modified"]{--review-filter:#175cd3;color:var(--review-filter)}
 .admin-post-import-dialog .post-import-review-counts button[data-kind="removed"]{--review-filter:#b91c1c;color:var(--review-filter)}
-.admin-post-import-dialog .post-import-review-counts button:hover:not(:disabled){border-color:var(--review-filter);background:color-mix(in srgb,var(--review-filter) 10%,var(--shivanya-color-background,#fff))}
-.admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"]{border-color:var(--review-filter);background:var(--review-filter);color:#fff}
+.admin-post-import-dialog .post-import-review-counts button[aria-pressed="false"]:hover:not(:disabled){border-color:var(--review-filter);background:color-mix(in srgb,var(--review-filter) 12%,var(--shivanya-color-background,#fff));color:var(--review-filter)}
+.admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"],.admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"]:hover:not(:disabled){border-color:var(--review-filter);background:var(--review-filter);color:#fff}
 .admin-post-import-dialog .post-import-review-counts button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .admin-post-import-dialog .post-import-review-counts button:disabled{opacity:.7;cursor:default}
 [data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[data-kind="added"]{--review-filter:#86efac;color:var(--review-filter)}
 [data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[data-kind="modified"]{--review-filter:#93c5fd;color:var(--review-filter)}
 [data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[data-kind="removed"]{--review-filter:#fca5a5;color:var(--review-filter)}
-[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"]{color:#111827}
-@media(max-width:480px){.admin-post-import-dialog .post-import-review-toolbar{gap:7px}.admin-post-import-dialog .post-import-review-counts button{padding:4px 6px;font-size:10px}.admin-post-import-dialog .post-import-review-language{flex-basis:124px;min-width:110px}}
+[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"],[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"]:hover:not(:disabled){color:#111827}
+@media(max-width:640px){
+  dialog.admin-post-import-dialog .post-import-select-row-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+  dialog.admin-post-import-dialog .post-import-select-row-pair .shivanya-select-label{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+  dialog.admin-post-import-dialog .post-import-select-row-pair .shivanya-select{font-size:11px;padding-inline:8px 22px;text-overflow:ellipsis}
+  dialog.admin-post-import-dialog .post-import-select-row-pair .shivanya-select-arrow{right:9px;width:6px;height:6px}
+  .admin-post-import-dialog .post-import-review-toolbar{gap:5px}
+  .admin-post-import-dialog .post-import-review-toolbar .post-import-review-counts{flex:1 0 auto;gap:3px;flex-wrap:nowrap}
+  .admin-post-import-dialog .post-import-review-counts button{padding:4px;font-size:10px;min-height:30px}
+  .admin-post-import-dialog .post-import-review-language{flex:0 1 108px;min-width:88px}
+  .admin-post-import-dialog .post-import-review-language .shivanya-select{font-size:10px;padding-inline:6px 18px;min-height:30px;height:30px;text-overflow:ellipsis}
+  .admin-post-import-dialog .post-import-review-language .shivanya-select-arrow{right:7px;width:6px;height:6px}
+}
+/* At extreme widths allow wrapping rather than overflow or illegible controls. */
+@media(max-width:340px){.admin-post-import-dialog .post-import-review-toolbar .post-import-review-counts{flex-wrap:wrap;flex:1 1 auto}.admin-post-import-dialog .post-import-review-language{flex-basis:88px}}
 .admin-post-import-dialog .post-import-review [data-kind="modified"]{color:#175cd3}
 .admin-post-import-dialog .post-import-review-values>div:first-child{background:color-mix(in srgb,#b91c1c 4%,var(--shivanya-color-surface,#fff))}
 .admin-post-import-dialog .post-import-review-values>div:last-child{background:color-mix(in srgb,#15803d 4%,var(--shivanya-color-surface,#fff))}

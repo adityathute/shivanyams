@@ -414,8 +414,8 @@
   border-color: #8b5cf6;
 }
 
-/* Shared live and loading header: total then refresh on desktop; refresh
-   at the upper right and the total below the heading on narrow screens. */
+/* Shared live and loading header: title, total and refresh in one row;
+   on mobile the description spans the full second row. */
 .management-route .admin-tags-page .admin-tags-panel .admin-tags-panel-heading {
   display:grid;
   grid-template-columns:minmax(0,1fr) max-content 38px;
@@ -435,11 +435,27 @@
   grid-area:refresh;display:inline-flex;align-items:center;justify-content:center;
   width:38px;min-width:38px;height:38px;min-height:38px;padding:0;margin:0;box-sizing:border-box;
 }
+.management-route .admin-tags-page .admin-tags-panel .admin-tags-total > .admin-tags-label-mobile {display:none;}
 @media(max-width:700px){
   .management-route .admin-tags-page .admin-tags-panel .admin-tags-panel-heading {
-    grid-template-columns:minmax(0,1fr) 38px;
-    grid-template-areas:"heading refresh" "total total";
-    align-items:start;gap:8px;
+    grid-template-columns:minmax(0,1fr) max-content 36px;
+    grid-template-areas:"heading total refresh" "description description description";
+    align-items:center;gap:6px 8px;
   }
-  .management-route .admin-tags-page .admin-tags-panel .admin-tags-total {justify-self:end;}
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-heading-copy {display:contents;}
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-heading-copy > h2 {
+    grid-area:heading;min-width:0;margin:0;gap:5px;white-space:nowrap;
+  }
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-heading-copy > h2 svg {flex:none;width:16px;height:16px;}
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-heading-copy > p {
+    grid-area:description;margin:0;width:100%;min-width:0;text-align:left;
+  }
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-total {
+    justify-self:end;min-height:36px;padding:6px 8px;gap:4px;
+  }
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-total > .admin-tags-label-desktop {display:none;}
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-total > .admin-tags-label-mobile {display:inline;}
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-refresh {
+    width:36px;min-width:36px;height:36px;min-height:36px;
+  }
 }

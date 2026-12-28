@@ -200,13 +200,13 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
 
         <section className="admin-post-panel admin-tags-panel">
           <div className="admin-panel-heading admin-tags-panel-heading">
-            <div>
+            <div className="admin-tags-heading-copy">
               <h2><TagIcon size={18} /> All tags</h2>
               <p>{staff ? "Changes apply only to permitted published posts." : "Changes apply to every post using the tag."}</p>
             </div>
             <div className="admin-tags-total" aria-label={loadingTags && tags.length === 0 ? "Loading total tags" : `${tags.length} total tags`}>
               <strong>{loadingTags && tags.length === 0 ? <ManagementBone width="5ch" height="18px"/> : <><AnimatedNumber value={tags.length} replayKey={animationKey} /></>}</strong>
-              <span>Total tags</span>
+              <span className="admin-tags-label-desktop">Total tags</span><span className="admin-tags-label-mobile">Total</span>
             </div>
             <button type="button" aria-label="Refresh tags" title="Refresh tags" className="admin-secondary-button admin-tags-refresh" onClick={() => void loadTags()} disabled={loadingTags} aria-busy={loadingTags}>
               <RefreshGlyph size={16} spinning={loadingTags}/>

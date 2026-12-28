@@ -146,5 +146,13 @@ test("Manage Tags refresh and total share the responsive card heading",()=>{
  assert.match(skeleton,/admin-tags-total.*admin-tags-refresh/);
  const css=read("../../styles/legacy/app/admin/tags/tags.css");
  assert.ok(css.includes('grid-template-areas:"heading total refresh"'));
- assert.ok(css.includes('grid-template-areas:"heading refresh" "total total"'));
+ assert.ok(css.includes('grid-template-areas:"heading total refresh" "description description description"'));
+ for(const source of [page,skeleton]){
+  assert.ok(source.includes('className="admin-tags-heading-copy"'));
+  assert.ok(source.includes('className="admin-tags-label-desktop">Total tags</span>'));
+  assert.ok(source.includes('className="admin-tags-label-mobile">Total</span>'));
+ }
+ assert.match(css,/admin-tags-heading-copy \{display:contents;\}/);
+ assert.match(css,/grid-area:description/);
+ assert.match(css,/admin-tags-label-mobile \{display:inline;\}/);
 });

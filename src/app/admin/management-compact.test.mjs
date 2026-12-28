@@ -51,3 +51,16 @@ test("Admin segment provides an immediate public-safe loading boundary",()=>{
  assert.match(access,/if \(!isAdmin \|\| !user\) return <main/);
  assert.match(access,/Returning to website/);
 });
+
+test("Add New Post never returns a blank authorization-loading screen",()=>{
+ const page=read("./add-post/page.tsx");
+ const route=read("./add-post/loading.tsx");
+ const skeleton=read("../../components/admin/PostEditorSkeleton.tsx");
+ assert.match(page,/if \(loading\) return <PostEditorSkeleton creating/);
+ assert.match(page,/if \(!isAdmin\) return <main/);
+ assert.match(page,/router.replace\("\/"\)/);
+ assert.match(page,/loading: \(\) => <PostEditorSkeleton creating/);
+ assert.match(route,/<PostEditorSkeleton creating/);
+ assert.match(skeleton,/aria-busy="true"/);
+ assert.doesNotMatch(skeleton,/useAuth|authenticatedFetch|localStorage|sessionStorage/);
+});

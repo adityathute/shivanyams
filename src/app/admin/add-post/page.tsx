@@ -20,7 +20,13 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import PostEditor from "../../../components/admin/PostEditor";
+import dynamic from "next/dynamic";
+import { PostEditorSkeleton } from "../../../components/admin/PostEditorSkeleton";
+
+// Keep the heavy editor out of the initial authorization/loading shell.
+const PostEditor = dynamic(() => import("../../../components/admin/PostEditor"), {
+  loading: () => <PostEditorSkeleton creating />,
+});
 
 export default function AddPostPage() {
   const router = useRouter();
@@ -31,6 +37,7 @@ export default function AddPostPage() {
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <PostEditorSkeleton creating />;
+  if (!isAdmin) return <main className="post-editor-page"><div className="post-editor-shell"><header className="post-editor-header"><div><h1>Add New Post</h1><p role="status">Returning to website…</p></div></header></div></main>;
   return <PostEditor />;
 }

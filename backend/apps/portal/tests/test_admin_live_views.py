@@ -5,15 +5,16 @@ from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from apps.portal.admin_live_views import CACHE_KEY
+from apps.portal.admin_live_views import CACHE_KEY, HISTORY_CACHE_KEYS, history_snapshot
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import ExcludedTrafficEvent, WebsiteView, WebsiteVisitor
 
 
 class AdminLiveViewsTests(APITestCase):
     def setUp(self):
-        cache.delete(CACHE_KEY)
-        self.addCleanup(cache.delete, CACHE_KEY)
+        keys = [CACHE_KEY, *HISTORY_CACHE_KEYS.values()]
+        cache.delete_many(keys)
+        self.addCleanup(cache.delete_many, keys)
         self.url = reverse("admin-live-website-views")
         self.now = datetime(2026, 12, 27, 9, 0, tzinfo=timezone.utc)
 
@@ -35,7 +36,27 @@ class AdminLiveViewsTests(APITestCase):
         self.assertEqual(response.data["buckets"], [0] * 10 + [1, 2])
         self.assertEqual(response.data["minute_buckets"], [1, 0, 0, 1, 3])
         self.assertEqual(sum(response.data["buckets"]), response.data["minute_buckets"][-1])
-        with patch("apps.portal.admin_live_views.live_snapshot", side_effect=AssertionError("Cache miss")):
+        self.assertEqual(sum(response.data["five_minute_buckets"]), 5)
+        self.assertEqual(response.data["history"]["1h"]["buckets"][-1], 5)
+        self.assertEqual(response.data["history"]["24h"]["buckets"][-1], 6)
+        with (
+            patch("apps.portal.admin_live_views.live_snapshot", side_effect=AssertionError("Cache miss")),
+            patch("apps.portal.admin_live_views.history_snapshot", side_effect=AssertionError("History cache miss")),
+        ):
             self.assertEqual(self.client.get(self.url).data, response.data)
         self.client.force_authenticate(user=ExternalAuthUser("reader", {"roles": ["user"]}))
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_history_half_open_windows(self):
+        visitor = WebsiteVisitor.objects.create(visitor_id="history-browser")
+        for seconds in (0, 1, 300, 301, 3600, 3601, 86400, 86401):
+            row = WebsiteView.objects.create(visitor=visitor, path="/jobs")
+            WebsiteView.objects.filter(pk=row.pk).update(viewed_at=self.now - timedelta(seconds=seconds))
+        hour = history_snapshot(self.now, "1h")
+        day = history_snapshot(self.now, "24h")
+        self.assertEqual(sum(hour["buckets"]), 4)
+        self.assertEqual(hour["buckets"][0], 1)
+        self.assertEqual(hour["buckets"][-1], 2)
+        self.assertEqual(sum(day["buckets"]), 6)
+        self.assertEqual(day["buckets"][0], 1)
+        self.assertEqual(day["buckets"][-1], 5)

@@ -101,3 +101,7 @@ Only one implementation task active. After release, freeze routine code changes 
 
 - Approved separate SEO/content audit dialogs, blurred backdrop, individual JSON and browser print-to-PDF reports, explicit catalogue recheck, and new-post score visibility. Source inspection confirmed the score endpoint only returned saved catalogue entries; new posts were absent. Existing catalogue comparison is retained, with document-only provisional scores for missing visible published rows and clear scope labels; the existing admin-only bounded full audit replaces provisional scores. No automatic catalogue scan, schema changes or Staff permission expansion.
 - Changed existing audit components, shared styles/export helper, score/detail endpoints and regression test. Existing SEO correction flow preserved. Local Windows tree, automated tests and browser verification unavailable in connector environment; pending owner pull and tests. Targeted indexed comparison and persistent per-post catalogue refresh remain unimplemented; explicit recheck runs existing full bounded audit. No production deployment authorized.
+
+## Owner-approved Command Center typography (28 Dec 2026)
+
+- Standardized internal supporting text to 12px across Command Center cards, live header labels, Traffic Intelligence, Action Center and Revenue Overview. Main counters, clock and major section headings retain their sizes. Scoped CSS only; no data or functionality changes. Local browser/build verification pending; remote parent 0a92ac9745fab029be6d91908af041bb454a30cb.

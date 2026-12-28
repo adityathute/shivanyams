@@ -16,7 +16,7 @@
 .command-kpi-loading .command-center-number { min-height:1.2em; }
 .command-skeleton .command-live-clock > :is(span,time,small) { display:block; max-width:100%; }
 .command-skeleton .command-live-clock .command-skeleton-bone { margin-inline-start:auto; }
-.command-skeleton .command-skeleton-traffic-link { color:var(--cc-accent); font-size:.78rem; }
+.command-skeleton .command-skeleton-traffic-link { color:var(--cc-accent); font-size:12px; }
 .command-skeleton .command-traffic-foot small { flex:1; }
 .command-skeleton .command-traffic-tile-top > .command-skeleton-bone { flex:0 0 14px; }
 .command-skeleton .command-traffic-table button { opacity:1; }

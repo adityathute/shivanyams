@@ -9,7 +9,7 @@
 .command-traffic .command-traffic-heading .shivanya-select-field { flex:0 1 190px; width:190px; min-width:0; max-width:48%; margin-left:auto; }
 .command-traffic .command-traffic-chart-panel .command-traffic-heading .shivanya-select-field { flex-basis:245px; width:245px; max-width:55%; }
 .command-traffic .command-traffic-heading .shivanya-select-control { position:relative; min-width:0; }
-.command-traffic .command-traffic-heading select.shivanya-select { appearance:none; -webkit-appearance:none; width:100%; padding-inline:10px 30px; margin:0; text-overflow:ellipsis; }
+.command-traffic .command-traffic-heading select.shivanya-select { appearance:none; -webkit-appearance:none; width:100%; font-size:12px; padding-inline:10px 30px; margin:0; text-overflow:ellipsis; }
 .command-traffic .command-traffic-heading .shivanya-select-arrow { position:absolute; top:50%; right:12px; left:auto; bottom:auto; margin:0; width:7px; height:7px; transform-origin:center; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
 .command-traffic .command-traffic-heading .shivanya-select-arrow.is-open { transform:translateY(-30%) rotate(225deg); }
 @media(prefers-reduced-motion:reduce) { .command-traffic .command-traffic-heading .shivanya-select-arrow { transition:none; } }
@@ -32,7 +32,7 @@
 .command-traffic-chart-panel { border:1px solid var(--cc-border); border-radius:.75rem; padding:.8rem; min-width:0; }
 .command-traffic-chart { min-width:0; }
 .command-traffic-chart svg { display:block; width:100%; height:246px; max-width:100%; overflow:hidden; }
-.command-traffic-chart svg text { font-size:11px; fill:var(--cc-muted); }
+.command-traffic-chart svg text { font-size:12px; fill:var(--cc-muted); }
 .command-traffic-gridline { stroke:var(--cc-border); stroke-dasharray:3 4; }
 .command-traffic-series-0 { fill:var(--traffic-primary); background:var(--traffic-primary); }
 .command-traffic-series-1 { fill:var(--traffic-secondary); background:var(--traffic-secondary); }
@@ -40,14 +40,14 @@
 .command-traffic-highlight[data-highlight="true"] { fill:var(--traffic-primary); fill-opacity:.07; stroke:var(--traffic-primary); stroke-opacity:.4; }
 .command-traffic-chart svg g[tabindex]:focus { outline:none!important; }
 .command-traffic-chart svg g[tabindex]:focus-visible .command-traffic-highlight { stroke:var(--traffic-secondary); stroke-opacity:1; stroke-width:1.5; stroke-dasharray:3 2; }
-.command-traffic-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:.85rem; font-size:.75rem; color:var(--cc-muted); }
+.command-traffic-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:.85rem; font-size:12px; color:var(--cc-muted); }
 .command-traffic-legend span { display:flex; align-items:center; gap:.35rem; }
 .command-traffic-legend i { width:10px; height:10px; border-radius:2px; }
-.command-traffic-tooltip { margin-top:.55rem; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; font-size:.77rem; min-height:2.1rem; }
+.command-traffic-tooltip { margin-top:.55rem; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; font-size:12px; min-height:2.1rem; }
 .command-traffic-tooltip strong { color:var(--cc-text); }
 .command-traffic-empty { min-height:246px; margin:0; display:grid; place-items:center; text-align:center; }
 .command-traffic-table-wrap { overflow:auto; border:1px solid var(--cc-border); border-radius:.65rem; scrollbar-width:thin; }
-.command-traffic-table { border-collapse:collapse; width:100%; min-width:1120px; table-layout:fixed; font-size:.76rem; font-variant-numeric:tabular-nums; }
+.command-traffic-table { border-collapse:collapse; width:100%; min-width:1120px; table-layout:fixed; font-size:12px; font-variant-numeric:tabular-nums; }
 .command-traffic-table th,.command-traffic-table td { padding:.6rem .35rem; text-align:center; border-bottom:1px solid var(--cc-border); overflow-wrap:anywhere; }
 .command-traffic-table th:first-child { text-align:left; width:110px; }
 .command-traffic-table thead th { font-weight:600; color:var(--cc-muted); }
@@ -66,7 +66,6 @@
   .command-traffic-heading { gap:8px; }
   .command-traffic .command-traffic-heading .shivanya-select-field,
   .command-traffic .command-traffic-chart-panel .command-traffic-heading .shivanya-select-field { width:46%; flex:0 1 46%; max-width:46%; }
-  .command-traffic .command-traffic-chart-panel select.shivanya-select { font-size:12px; }
   .command-traffic-foot small { min-width:0; }
 }
 @container (max-width:320px) {

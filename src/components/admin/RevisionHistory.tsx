@@ -59,8 +59,32 @@ export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}
           <div className="revision-history-actions"><Link className="portal-preview-button" href={previewHref(row.id)} onClick={()=>setOpen(false)}><EyeIcon size={15} decorative/>Preview</Link>{adminPost&&!row.is_published&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>setRestore(row)}><HistoryIcon size={15} decorative/>Restore</button>}</div>
         </article>)}</div>
         {!busy&&!filtered.length&&<p>No saved history found.</p>}
-        {adminPost&&rows.length>1&&<section className="revision-history-comparison"><h3>Compare saved versions</h3><p>Select two versions to inspect changed fields. Red shows the first selected value; green shows the second selected value, not necessarily an improvement.</p><div className="revision-history-compare">{[left,right].map((value,index)=><Select key={index} aria-label={index?"Second version":"First version"} fullWidth size="sm" value={value} onChange={event=>(index?setRight:setLeft)(event.target.value)} options={versionOptions}/>)}</div>{a&&b&&(fields.length?<><div className="revision-history-compare"><small className="revision-before">First selected version</small><small className="revision-after">Second selected version</small></div>{fields.map(field=><div className="revision-history-difference" key={field}><strong>{field.replaceAll("_"," ")}</strong><div className="revision-history-compare"><pre className="revision-before">{JSON.stringify(a[field],null,2)??"Not present"}</pre><pre className="revision-after">{JSON.stringify(b[field],null,2)??"Not present"}</pre></div></div>)}</>:<p>No differences.</p>)}</section>}
+        {adminPost&&rows.length>1&&<>
+          <section className="revision-history-comparison revision-history-compare-sticky">
+            <h3>Compare saved versions</h3>
+            <div className="revision-history-compare">{[left,right].map((value,index)=><Select key={index} aria-label={index?"Second version":"First version"} fullWidth size="sm" value={value} onChange={event=>(index?setRight:setLeft)(event.target.value)} options={versionOptions}/>)}</div>
+            <p>{a&&b?fields.length+" changed fields · Open a field to inspect its values.":"Select two versions to compare."}</p>
+          </section>
+          {a&&b&&<section className="revision-history-comparison revision-history-diffs post-import-review" key={left+":"+right}>
+            {fields.length?fields.map(field=>{
+              const label=field.replace(/_/g," ").replace(/^./,char=>char.toUpperCase());
+              const kind=!(field in a)?"added":!(field in b)?"removed":"modified";
+              const value=(item:unknown)=>item===null||item===undefined||item===""?"—":typeof item==="string"?item:JSON.stringify(item,null,2);
+              return <details key={field} className="post-import-review-section">
+                <summary>{label} (1)</summary>
+                <div className="post-import-review-change">
+                  <strong>{label} · <span data-kind={kind}>{kind}</span></strong>
+                  <div className="post-import-review-values">
+                    <div className="revision-before"><small>Existing value</small><pre>{value(a[field])}</pre></div>
+                    <div className="revision-after"><small>Updated value</small><pre>{value(b[field])}</pre></div>
+                  </div>
+                </div>
+              </details>;
+            }):<p>No differences.</p>}
+          </section>}
+        </>}
       </div>
+      <footer className="revision-history-footer"><span>{rows.length} saved entries</span><button type="button" className="admin-secondary-button" disabled={busy} onClick={close}>Close</button></footer>
       <ConfirmDialog open={restore!==null} title="Restore saved version?" message="Create a new private administrator revision using this saved content. The live post remains unchanged. Review the restored content before publishing." confirmText="Restore Draft" cancelText="Cancel" loading={busy} onCancel={()=>setRestore(null)} onConfirm={()=>void restoreVersion()}/>
     </dialog>}</>;
 }

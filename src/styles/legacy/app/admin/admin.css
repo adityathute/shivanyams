@@ -4229,7 +4229,7 @@ dialog.admin-post-import-dialog::backdrop {
 .revision-history-panel::backdrop{background:rgba(15,23,42,.48);backdrop-filter:blur(6px)}
 .revision-history-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--rh-border);flex-shrink:0}
 .revision-history-header h2{margin:4px 0 0;font-size:20px;line-height:1.3}
-.revision-history-body{display:grid;align-content:start;gap:12px;padding:12px;overflow:auto;min-height:0;background:var(--rh-bg)}
+.revision-history-body{display:flex;flex-direction:column;gap:12px;padding:12px;overflow:auto;min-height:0;background:var(--rh-bg);scrollbar-gutter:stable}.revision-history-body>*{flex-shrink:0;min-width:0}
 .revision-history-search{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:36px;background:var(--rh-card);border:1px solid var(--rh-border);border-radius:8px}
 .revision-history-search:focus-within{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb22}
 .revision-history-search input{flex:1;min-width:0;width:100%;padding:8px 0;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:inherit;font:inherit;font-size:12px}
@@ -4875,7 +4875,7 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 [data-theme="dark"] .management-route[data-workspace="admin"] { --admin-keyboard-focus:#93c5fd; }
 .management-route[data-workspace="admin"] :is(a,button,input,textarea,select,[tabindex]):focus:not(:focus-visible) { outline:none!important; }
 .management-route[data-workspace="admin"] :is(input,textarea,select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input)):focus { box-shadow:none!important; border-color:var(--admin-border,var(--shivanya-color-border,#dfe6ee))!important; }
-.management-route[data-workspace="admin"] :is(a,button,input,textarea,[tabindex]):not(select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input,.post-editor-tags-input input)):focus-visible { outline:1px solid var(--admin-keyboard-focus)!important; outline-offset:2px!important; }
+.management-route[data-workspace="admin"] :is(a,button,input,textarea,[tabindex]):not(select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input,.post-editor-tags-input input,.seo-audit-search-box input,.revision-history-search input)):focus-visible { outline:1px solid var(--admin-keyboard-focus)!important; outline-offset:2px!important; }
 /* Do not give native selects an outer focus outline. Match SDK specificity
    and use only the existing border for keyboard focus. */
 .management-route[data-workspace="admin"] :is(select,select.shivanya-select):focus { outline:none!important; outline-offset:0!important; box-shadow:none!important; }
@@ -4977,3 +4977,16 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>.individual-audit-recheck{margin-inline-end:auto}
 .individual-audit-actions svg{flex-shrink:0}
 @media(max-width:700px){.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>:is(button,a){flex:1 1 0;min-width:0;min-height:44px;padding:6px 2px;font-size:11px;white-space:normal;line-height:1.25;text-align:center;gap:4px}.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>.individual-audit-recheck{margin-inline-end:0}.individual-audit-actions svg{width:14px;height:14px}}
+
+/* Version comparison shares import review markup and keeps controls in view. */
+.revision-history-compare-sticky{position:sticky;top:0;z-index:2;box-shadow:0 3px 8px #0000000c}
+.revision-history-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-top:1px solid var(--rh-border);background:var(--rh-card);flex-shrink:0;font-size:12px}
+.revision-history-diffs .post-import-review-section{padding-top:8px}
+.revision-history-diffs .post-import-review-values>div{background:color-mix(in srgb,var(--rh-card) 94%,var(--rh-red));border-color:var(--rh-border);color:inherit}
+.revision-history-diffs .post-import-review-values>.revision-after{background:color-mix(in srgb,var(--rh-card) 94%,var(--rh-green))}
+.revision-history-diffs .revision-before>small{color:var(--rh-red);font-weight:650}
+.revision-history-diffs .revision-after>small{color:var(--rh-green);font-weight:650}
+.revision-history-diffs .post-import-review-values pre{color:inherit;font-size:12px;line-height:1.5}
+.revision-history-diffs [data-kind="modified"]{color:#2563eb}
+[data-theme="dark"] .revision-history-diffs [data-kind="modified"]{color:#93c5fd}
+@media(max-width:700px){.revision-history-footer{padding:8px 12px}.revision-history-compare-sticky{padding:10px;gap:8px}.revision-history-diffs .post-import-review-values{grid-template-columns:repeat(2,minmax(0,1fr))}}

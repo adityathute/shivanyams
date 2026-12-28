@@ -86,3 +86,11 @@ html :is(a,button,input,textarea,select,[tabindex]):focus-visible { outline-colo
 html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary) input:focus { outline:none!important; outline-offset:0!important; box-shadow:none!important; border:0!important; }
 html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary):focus-within { border-color:var(--shivanya-color-primary,#075be8); box-shadow:0 0 0 2px color-mix(in srgb,var(--shivanya-color-primary,#075be8) 20%,transparent); }
 @media(forced-colors:active){html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary):focus-within{outline:2px solid Highlight;outline-offset:2px}}
+
+/* Shared focus treatment: replace browser black focus outlines, never hide keyboard focus. */
+html body :is(a,button,input,textarea,select,summary,[tabindex],[contenteditable="true"]):focus:not(:focus-visible){outline:none!important}
+html body :is(a,button,input,textarea,select,summary,[tabindex],[contenteditable="true"]):focus-visible{outline-color:var(--shivanya-color-primary,#2563eb)!important}
+html body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select):focus-visible{outline:2px solid var(--shivanya-color-primary,#2563eb)!important;outline-offset:1px}
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input) input:focus{outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important}
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input):focus-within{border-color:var(--shivanya-color-primary,#2563eb);box-shadow:0 0 0 2px color-mix(in srgb,var(--shivanya-color-primary,#2563eb) 20%,transparent)}
+@media(forced-colors:active){html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input):focus-within{outline:2px solid Highlight!important;outline-offset:2px}}

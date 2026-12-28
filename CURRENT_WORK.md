@@ -169,3 +169,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Preview and version history refinement (28 Dec 2026)
 
 - Compact mobile preview buttons (36px minimum, 8px gaps), retaining two columns and odd last full width. Version History converted to native modal with 6px backdrop blur, fixed header, scrollable body, themed cards, search focus ring, SDK comparison selectors and red/green selected-version values (not semantic quality judgments). Mobile Preview/Restore share a row equally; Preview alone spans full width. Existing restore authorization and confirmation preserved. Browser/build verification pending.
+
+## Sticky version comparison and shared focus correction (28 Dec 2026)
+
+- Version History keeps header/footer fixed, comparison selectors sticky within the scrolling body, collapses changed fields by default and reuses import review markup with softly tinted existing/updated panels and normal text. Added portal-wide focus styling to replace browser black outlines with theme focus indicators and explicitly exclude inner composite search inputs. No audit or restore logic changes. Local browser/build verification pending.

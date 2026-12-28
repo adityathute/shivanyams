@@ -459,3 +459,15 @@
     width:36px;min-width:36px;height:36px;min-height:36px;
   }
 }
+
+/* Reserve the same counter, row and control geometry in live and loading states. */
+.admin-tags-panel-heading .admin-tags-total > strong {min-inline-size:5ch;min-block-size:18px;}
+.admin-tags-page .admin-tags-table tbody tr {height:60px;}
+.admin-tags-page .admin-tags-bone {display:block;max-width:100%;border-radius:4px;}
+.admin-tags-page .admin-tags-table td:not(:first-child) .admin-tags-bone {margin-inline:auto;}
+.admin-tags-page .admin-tags-filters :disabled {opacity:1;}
+@media(max-width:340px){
+ .management-route .admin-tags-page .admin-tags-panel .admin-tags-panel-heading {gap:5px;}
+ .management-route .admin-tags-page .admin-tags-panel .admin-tags-heading-copy > h2 {font-size:14px;white-space:normal;}
+ .management-route .admin-tags-page .admin-tags-panel .admin-tags-total {padding-inline:5px;}
+}

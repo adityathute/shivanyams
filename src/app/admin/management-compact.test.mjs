@@ -115,7 +115,7 @@ test("shared management pages use matched skeletons for staff too",()=>{
  for(const [path,kind] of [["tags/AdminTagsPage.tsx","tags"],["contact-messages/AdminContactMessagesPage.tsx","contact"],["comments/AdminCommentsPage.tsx","comments"],["questions/AdminQuestionsPage.tsx","questions"],["reports/AdminReportsPage.tsx","reports"]]){
   const page=read("./"+path);
   assert.ok(page.includes('return <ManagementPageSkeleton kind="'+kind+'" staff={staff}/>;'));
-  assert.ok(page.includes('<ManagementRowsSkeleton kind="'+kind+'"/>'));
+  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):page.includes('<ManagementRowsSkeleton kind="'+kind+'"/>'));
  }
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
  assert.match(hub,/return <ContentHubSkeleton staff=\{staff\}/);
@@ -155,4 +155,17 @@ test("Manage Tags refresh and total share the responsive card heading",()=>{
  assert.match(css,/admin-tags-heading-copy \{display:contents;\}/);
  assert.match(css,/grid-area:description/);
  assert.match(css,/admin-tags-label-mobile \{display:inline;\}/);
+});
+
+test("Manage Tags skeleton shares the live table, controls and 15-row page size",()=>{
+ const live=read("./tags/AdminTagsPage.tsx");
+ const skeleton=read("../../components/admin/TagsLoadingSkeleton.tsx");
+ const full=read("../../components/admin/ManagementPageSkeleton.tsx");
+ for(const cls of ["admin-tags-filters","admin-tags-table-wrap","admin-tags-table","admin-tag-actions","admin-table-footer","admin-pagination"]){assert.ok(live.includes(cls));assert.ok(skeleton.includes(cls));}
+ assert.match(skeleton,/TAGS_PAGE_SIZE = 15/);
+ assert.match(live,/const pageSize = TAGS_PAGE_SIZE/);
+ assert.match(full,/<TagsFiltersSkeleton\/><TagsRowsSkeleton readOnly=\{staff\}\/><TagsPaginationSkeleton\/>/);
+ assert.match(live,/loadingTags && !hasLoadedTags \? \(/);
+ assert.match(live,/<AnimatedNumber value=\{tags.length\} fromCurrent\/>/);
+ assert.doesNotMatch(live,/ManagementRowsSkeleton/);
 });

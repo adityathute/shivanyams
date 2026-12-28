@@ -11,7 +11,8 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { ManagementPageSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { TAGS_PAGE_SIZE, TagsRowsSkeleton, TagsPaginationSkeleton } from "@/components/admin/TagsLoadingSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 
@@ -46,8 +47,8 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
   const [editName, setEditName] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [animationKey, setAnimationKey] = useState(0);
-  const pageSize = 15;
+  const [hasLoadedTags, setHasLoadedTags] = useState(false);
+  const pageSize = TAGS_PAGE_SIZE;
 
   const loadTagsData = useCallback(async () => {
     try {
@@ -56,7 +57,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
       if (!response.ok) throw new Error(payload.detail || `Unable to load tags (${response.status}).`);
       setTags(Array.isArray(payload) ? payload : (Array.isArray(payload.tags) ? payload.tags : []));
       setReadOnly(staff && payload.read_only !== false);
-      setAnimationKey((value) => value + 1);
+      setHasLoadedTags(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load tags.");
     } finally {
@@ -79,6 +80,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
     setPreviousLoad([isAdmin]);
     if (isAdmin) {
       setLoadingTags(true);
+      setHasLoadedTags(false);
       setError("");
     }
   }
@@ -198,14 +200,14 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
           </div>
         </header>
 
-        <section className="admin-post-panel admin-tags-panel">
+        <section className="admin-post-panel admin-tags-panel" aria-busy={loadingTags}>
           <div className="admin-panel-heading admin-tags-panel-heading">
             <div className="admin-tags-heading-copy">
               <h2><TagIcon size={18} /> All tags</h2>
               <p>{staff ? "Changes apply only to permitted published posts." : "Changes apply to every post using the tag."}</p>
             </div>
-            <div className="admin-tags-total" aria-label={loadingTags && tags.length === 0 ? "Loading total tags" : `${tags.length} total tags`}>
-              <strong>{loadingTags && tags.length === 0 ? <ManagementBone width="5ch" height="18px"/> : <><AnimatedNumber value={tags.length} replayKey={animationKey} /></>}</strong>
+            <div className="admin-tags-total" aria-label={loadingTags && !hasLoadedTags ? "Loading total tags" : `${tags.length} total tags`}>
+              <strong>{loadingTags && !hasLoadedTags ? <ManagementBone width="5ch" height="18px"/> : <AnimatedNumber value={tags.length} fromCurrent/>}</strong>
               <span className="admin-tags-label-desktop">Total tags</span><span className="admin-tags-label-mobile">Total</span>
             </div>
             <button type="button" aria-label="Refresh tags" title="Refresh tags" className="admin-secondary-button admin-tags-refresh" onClick={() => void loadTags()} disabled={loadingTags} aria-busy={loadingTags}>
@@ -238,8 +240,8 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
 
           {error && !editingTag && deleteTarget === null ? <div className="admin-error" role="alert">{error}</div> : null}
 
-          {loadingTags ? (
-            <ManagementRowsSkeleton kind="tags"/>
+          {loadingTags && !hasLoadedTags ? (
+            <TagsRowsSkeleton readOnly={readOnly}/>
           ) : visibleTags.length ? (
             <div className="admin-table-wrap admin-tags-table-wrap">
               <table className="admin-post-table admin-tags-table">
@@ -275,7 +277,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
             <div className="admin-empty">{search.trim() ? "No tags match your search." : "No tags are available yet."}</div>
           )}
 
-          {!loadingTags && filteredTags.length > 0 ? (
+          {loadingTags && !hasLoadedTags ? <TagsPaginationSkeleton/> : filteredTags.length > 0 ? (
             <div className="admin-table-footer">
               <span>Showing {firstTag}–{lastTag} of {formatCompactNumber(filteredTags.length)} tags</span>
               <div className="admin-pagination">

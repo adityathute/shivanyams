@@ -13,8 +13,11 @@
 .command-traffic .command-traffic-heading .shivanya-select-arrow { position:absolute; top:50%; right:12px; left:auto; bottom:auto; margin:0; width:7px; height:7px; transform-origin:center; transform:translateY(-70%) rotate(45deg); pointer-events:none; }
 .command-traffic .command-traffic-heading .shivanya-select-arrow.is-open { transform:translateY(-30%) rotate(225deg); }
 @media(prefers-reduced-motion:reduce) { .command-traffic .command-traffic-heading .shivanya-select-arrow { transition:none; } }
-.command-traffic-tiles,.command-traffic-extra { display:grid; gap:16px; grid-template-columns:repeat(6,minmax(0,1fr)); }
-.command-traffic-extra { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.command-traffic-tiles { display:grid; grid-template-columns:repeat(10,minmax(132px,1fr)); gap:16px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; align-items:stretch; }
+.command-traffic-tiles:focus-visible { outline-offset:-2px; }
+.command-traffic-tiles .command-traffic-tile { min-height:112px; }
+.command-traffic-tiles .command-traffic-tile-top small,.command-traffic-tiles .command-traffic-tile > small,.command-traffic-tile-growth > small { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.command-traffic-tiles .command-traffic-tile strong { font-size:1.35rem; }
 .command-traffic-tile { display:grid; align-content:start; min-width:0; gap:.4rem; padding:.7rem; border:1px solid var(--cc-border); border-radius:.65rem; }
 .command-traffic-tile-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.3rem; }
 .command-traffic-tile-top svg { flex-shrink:0; color:var(--traffic-primary); }
@@ -54,9 +57,7 @@
 .command-traffic-table tbody tr[data-selected="true"] th button { color:var(--traffic-primary); font-weight:700; }
 .command-traffic-foot { display:flex; justify-content:space-between; align-items:start; gap:.7rem; flex-wrap:wrap; }
 .command-traffic-foot small { flex:1; min-width:240px; }
-@container (max-width:940px) { .command-traffic-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @container (max-width:590px) {
-  .command-traffic-tiles,.command-traffic-extra { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .command-traffic-chart-panel { padding:10px; }
   .command-traffic-heading { gap:8px; }
   .command-traffic .command-traffic-heading .shivanya-select-field,

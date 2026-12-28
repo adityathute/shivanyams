@@ -8,7 +8,7 @@ export const SEO_REVIEW_PAGE_SIZE=10;
 
 export function SeoReviewQueueFooter({page=1,total=0,disabled=false,onPage}:{page?:number;total?:number;disabled?:boolean;onPage?:(page:number)=>void}={}){
   const range=managementPageRange(total,SEO_REVIEW_PAGE_SIZE,page);
-  return <div className="admin-table-footer seo-queue-pagination"><span>{disabled?"— corrections":range.first+"–"+range.end+" of "+total+" corrections"}</span><div className="admin-pagination"><span className="seo-queue-page-size">10 rows per page</span><ManagementPaginationNav page={range.page} pages={range.pages} disabled={disabled} onPage={onPage}/></div></div>;
+  return <div className="admin-table-footer seo-queue-pagination" aria-busy={disabled}><span>{disabled?"— corrections":"Showing "+range.first+"–"+range.end+" of "+total+" corrections"}</span><div className="admin-pagination"><select value={SEO_REVIEW_PAGE_SIZE} aria-label="Rows per page (fixed)" disabled><option value={SEO_REVIEW_PAGE_SIZE}>10 rows</option></select><ManagementPaginationNav page={range.page} pages={range.pages} disabled={disabled} onPage={onPage}/></div></div>;
 }
 
 export function SeoReviewQueueSkeleton(){

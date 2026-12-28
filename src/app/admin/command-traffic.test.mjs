@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TRAFFIC_PERIODS, trafficChartMode, growthText, comparisonLabel, validTrafficReport } from "./command-traffic-types.ts";
+import { TRAFFIC_PERIODS, trafficChartMode, growthText, comparisonLabel, derivedTrafficGrowth, validTrafficReport } from "./command-traffic-types.ts";
 
 test("approved traffic periods and chart types are stable", () => {
   assert.deepEqual(TRAFFIC_PERIODS.map(([value])=>value),["today","yesterday","7","30","90","180","365","all"]);
@@ -30,4 +30,16 @@ test("report validation rejects inconsistent resolved visitor or view counts", (
   assert.equal(validTrafficReport(report,"30"),false);
   report.periods["7"].registered_views=11;
   assert.equal(validTrafficReport(report,"7"),false);
+});
+
+test("derived traffic growth compares unrounded ratios and handles missing baselines", () => {
+  const row={views:429,visitors:150,registered:1,previous:{views:70,visitors:9,registered:2}};
+  assert.equal(derivedTrafficGrowth(row,"ratio"),-63.2);
+  assert.equal(derivedTrafficGrowth(row,"share"),-97);
+  assert.equal(derivedTrafficGrowth({...row,registered:0},"share"),-100);
+  assert.equal(derivedTrafficGrowth({...row,previous:{...row.previous,registered:0}},"share"),null);
+  assert.equal(derivedTrafficGrowth({...row,visitors:0},"ratio"),null);
+  assert.equal(derivedTrafficGrowth({...row,previous:{...row.previous,visitors:0}},"ratio"),null);
+  assert.equal(derivedTrafficGrowth({...row,previous:null},"ratio"),null);
+  assert.equal(derivedTrafficGrowth(undefined,"share"),null);
 });

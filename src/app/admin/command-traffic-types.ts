@@ -30,6 +30,14 @@ export function trafficChartMode(mode:ChartMode):{keys:TrafficMetric[];stacked:b
     default:return {keys:["views"],stacked:false};
   }
 }
+export function derivedTrafficGrowth(row:TrafficRow|undefined, metric:"ratio"|"share"):number|null {
+  if (!row?.previous || !row.visitors || !row.previous.visitors) return null;
+  const numerator = metric === "ratio" ? "views" : "registered";
+  const current = row[numerator] / row.visitors;
+  const previous = row.previous[numerator] / row.previous.visitors;
+  return previous > 0 ? Math.round((current / previous - 1) * 1000) / 10 : null;
+}
+
 export function growthText(value:number|null|undefined) {
   if (value==null || !Number.isFinite(value)) return "—";
   return (value>0?"+":"")+value.toLocaleString("en-IN",{maximumFractionDigits:1})+"%";

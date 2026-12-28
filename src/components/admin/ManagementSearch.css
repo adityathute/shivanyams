@@ -22,7 +22,7 @@
 .statistics-workspace .statistics-record-filters > .management-search-field {flex:1 1 200px;width:auto;max-width:none;align-self:flex-end;}
 @media(max-width:767px){
   .management-search.portal-topbar-search {--management-search-height:44px;}
-  .management-search.portal-topbar-search > input:not([type=checkbox]) {font-size:16px;}
+  .management-search.portal-topbar-search > input:not([type=checkbox]) {font-size:13px;line-height:1.4;}
   .admin-filters > .management-search {grid-column:1/-1;}
 }
 

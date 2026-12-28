@@ -82,3 +82,9 @@
  .admin-page.admin-contact-messages-page .contact-total-short{display:inline}
  .admin-page.admin-contact-messages-page .admin-comments-totals>.contact-inbox-refresh{width:34px;min-width:34px;min-height:42px;height:auto;align-self:stretch;padding:0}
 }
+
+@media(max-width:760px){
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2{display:flex;align-items:center;line-height:20px;gap:5px}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2 > svg{display:block;flex:none;width:16px;height:16px;align-self:center;margin:0;vertical-align:middle}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2 > .admin-notification-count{display:inline-flex;align-items:center;justify-content:center;align-self:center;height:20px;min-width:20px;line-height:1;margin:0;transform:none;position:static;vertical-align:middle}
+}

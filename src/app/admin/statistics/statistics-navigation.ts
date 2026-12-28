@@ -70,7 +70,12 @@ export function periodLabel(period: StatisticsPeriod) {
 export function statisticsHref(section: StatisticsSection, period: StatisticsPeriod) {
   return "/admin/statistics?" + new URLSearchParams({ section, period }).toString();
 }
-export function statisticsExplorerHref(source: "website" | "post" | "visitors", period: StatisticsPeriod, asOf?: string) {
+export const EXPLORER_SOURCES = ["website", "post", "visitors", "network", "sources", "classified", "audience", "behaviour", "post_engagement", "usage", "workspace"] as const;
+export type ExplorerSource = typeof EXPLORER_SOURCES[number];
+export function parseExplorerSource(value: string | null): ExplorerSource {
+  return EXPLORER_SOURCES.find(source => source === value) ?? "website";
+}
+export function statisticsExplorerHref(source: ExplorerSource, period: StatisticsPeriod, asOf?: string) {
   const params = new URLSearchParams({ section: "explorer", period, source });
   if (asOf) params.set("as_of", asOf);
   return "/admin/statistics?" + params.toString();
@@ -100,8 +105,8 @@ export function commandInventoryHref(metric: CommandInventoryMetric) {
 /** Dedicated inventory routes preserve combined Admin/Staff scope. */
 export function commandMetricLinks(cutoff?: string) {
   return {
-    yesterdayViews: recordHref("website_views", "yesterday", cutoff),
-    yesterdayVisitors: recordHref("website_visitors", "yesterday", cutoff),
+    yesterdayViews: statisticsExplorerHref("website", "yesterday", cutoff),
+    yesterdayVisitors: statisticsExplorerHref("visitors", "yesterday", cutoff),
     postViews: recordHref("post_views", "today", cutoff),
     weekViews: statisticsExplorerHref("website", "7", cutoff),
     weekVisitors: statisticsExplorerHref("visitors", "7", cutoff),

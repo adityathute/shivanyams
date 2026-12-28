@@ -8,9 +8,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
+import { PERIOD_OPTIONS, type ExplorerSource } from "../../app/admin/statistics/statistics-navigation";
 import "./AnalyticsExplorer.css";
 
-type Source = "website" | "post" | "visitors" | "network" | "sources" | "classified" | "audience" | "behaviour" | "post_engagement" | "usage" | "workspace";
+type Source = ExplorerSource;
 type Dimension = "page" | "device" | "browser" | "os" | "language" | "category" | "post" | "view_type" | "visitor_type" | "network" | "provider" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "event_scope" | "traffic_kind" | "agent" | "verification" | "country" | "region" | "city" | "cohorts" | "sessions" | "entry" | "exit" | "retention" | "daily" | "engagement" | "interaction" | "usage_kind" | "tool" | "destination" | "workflow_action" | "contributor" | "submission";
 type Step = { dimension: Dimension; value: string; label: string };
 type Result = { key: string | number; views: number | null; label?: string; unit?: string };
@@ -19,7 +20,7 @@ const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", br
 const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"], visitors: ["visitor_type"], network: ["network", "page", "device", "browser", "os", "language"], sources: ["provider", "utm_source", "utm_medium", "utm_campaign", "utm_content", "page", "device", "language"], classified: ["event_scope", "traffic_kind", "agent", "verification", "page"], audience: ["device", "os", "browser", "country", "region", "city", "language", "page"], behaviour: ["cohorts", "sessions", "entry", "exit", "retention", "daily", "engagement"], post_engagement: ["interaction", "category", "post"], usage: ["usage_kind", "page", "tool", "destination"], workspace: ["workflow_action", "contributor", "category", "submission"] };
 const sourceLabels: Record<Source, string> = { website: "Website views", post: "Post views", visitors: "Unique visitors", network: "Network analytics", sources: "Traffic sources", classified: "Bots & internal traffic", audience: "Audience & geography", behaviour: "Visitor behaviour", post_engagement: "Post engagement", usage: "Search, tools & usage", workspace: "Workspace activity" };
 const calendarPeriods = [["today","Today"],["week","This week"],["month","This month"],["year","This year"],["all","All time"]];
-const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"],["180","Last 6 months"],["365","Last year"],["all","All time"]];
+const periods = PERIOD_OPTIONS.map(({value,label}) => [value,label]);
 
 const interactionLabels: Record<string,string> = {views:"Post views",likes:"Post likes",dislikes:"Post dislikes",comments:"Approved comments",replies:"Approved replies",shares:"Shares",saved:"Saved posts",questions:"Active questions",reports:"Post reports"};
 const usageLabels: Record<string,string> = {tools:"Successful tool runs",guides:"Measured guide visits",guide_scroll:"Guide visits reaching 90% scroll",guide_complete:"Guide completion confirmations",videos:"Native video samples",youtube:"YouTube playback samples",scheme_click:"Scheme external link activations",search_views:"Search page views",search_history:"Retained account search entries",outbound:"Outbound link clicks"};
@@ -75,7 +76,7 @@ function AggregateBreakdown({ endpoint, source, period, cutoff, trail, group, ro
   </div>;
 }
 
-export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "" }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string }) {
+export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "", onNavigate }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string; onNavigate?: (source: Source, period: string, cutoff?: string) => void }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [period, setPeriod] = useState(initialPeriod);
   const [selectedAggregate, setSelectedAggregate] = useState<{ key: string; row: Result } | null>(null);
@@ -116,6 +117,14 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     return () => controller.abort();
   }, [endpoint, query, key]);
 
+  function changeSource(nextSource: Source) {
+    if (onNavigate && nextSource !== source) { onNavigate(nextSource, period, cutoff || report?.end); return; }
+    reset(nextSource);
+  }
+  function changePeriod(nextPeriod: string) {
+    if (onNavigate && nextPeriod !== period) { onNavigate(source, nextPeriod); return; }
+    setPeriod(nextPeriod); reset();
+  }
   function reset(nextSource: Source = source) {
     setSource(nextSource);
     setTrail([]);
@@ -193,17 +202,17 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     <header className="analytics-explorer-header">
       <div><h2>Analytics Explorer</h2><p>Explore recorded traffic by selecting a branch.</p></div>
       <div className="analytics-explorer-controls">
-        <select aria-label="Explorer reporting period" value={period} onChange={e => {setPeriod(e.target.value); reset();}}>{(staffLevel === undefined ? periods : calendarPeriods).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
-        <button type="button" onClick={() => {setCutoff("");setOffset(0);setRevision(v => v+1);}}>Refresh</button>
+        <select aria-label="Explorer reporting period" value={period} onChange={e => changePeriod(e.target.value)}>{(staffLevel === undefined ? periods : calendarPeriods).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <button type="button" onClick={() => {if (onNavigate && initialCutoff) { onNavigate(source,period); return; } setCutoff("");setOffset(0);setRevision(v => v+1);}}>Refresh</button>
       </div>
     </header>
     <div className="analytics-explorer-layout">
       <nav className="analytics-explorer-sources" aria-label="Analytics sections">
         <span className="analytics-explorer-nav-label">Reports</span>
-        {visibleSources.map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>reset(value)}>{sourceLabels[value]}<span aria-hidden="true">›</span></button>)}
+        {visibleSources.map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>changeSource(value)}>{sourceLabels[value]}<span aria-hidden="true">›</span></button>)}
       </nav>
       <div className="analytics-explorer-main">
-        <label className="analytics-explorer-mobile-source"><span>Report</span><select value={source} onChange={e=>reset(e.target.value as Source)}>{visibleSources.map(value=><option key={value} value={value}>{sourceLabels[value]}</option>)}</select></label>
+        <label className="analytics-explorer-mobile-source"><span>Report</span><select value={source} onChange={e=>changeSource(e.target.value as Source)}>{visibleSources.map(value=><option key={value} value={value}>{sourceLabels[value]}</option>)}</select></label>
         <div className="analytics-explorer-section-title"><h3>{sourceLabels[source]}</h3><span>{report ? report.total_groups.toLocaleString("en-IN")+" groups" : "Report"}</span></div>
     <nav className="analytics-explorer-trail" aria-label="Explorer breadcrumbs">
       <button type="button" onClick={()=>navigate(0)}>Overview</button>

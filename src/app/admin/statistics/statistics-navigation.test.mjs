@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { statisticsGridRows } from "./statistics-grid-layout.ts";
-import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref, statisticsExplorerHref, commandMetricLinks, parseAuditPriority, auditPriorityHref } from "./statistics-navigation.ts";
+import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref, statisticsExplorerHref, parseExplorerSource, commandMetricLinks, parseAuditPriority, auditPriorityHref } from "./statistics-navigation.ts";
 import { RECORD_COLUMNS, RECORD_FILTERS, readNestedScope, rowPostId, sortOptions } from "./statistics-record-config.ts";
 
 test("all 18 metric routes plus the separate Auth directory are unique", () => {
@@ -159,9 +159,11 @@ test("command metric drilldowns preserve scope and distinguish current snapshots
   const stamp = "2026-12-28T00:02:00+05:30";
   const links = commandMetricLinks(stamp);
   const url = href => new URL(href, "https://example.invalid");
-  assert.equal(url(links.yesterdayViews).pathname, "/admin/statistics/records/website_views");
+  assert.equal(url(links.yesterdayViews).pathname, "/admin/statistics");
+  assert.equal(url(links.yesterdayViews).searchParams.get("source"), "website");
   assert.equal(url(links.yesterdayViews).searchParams.get("period"), "yesterday");
-  assert.equal(url(links.yesterdayVisitors).pathname, "/admin/statistics/records/website_visitors");
+  assert.equal(url(links.yesterdayVisitors).searchParams.get("source"), "visitors");
+  assert.equal(url(links.yesterdayVisitors).searchParams.get("period"), "yesterday");
   assert.equal(url(links.postViews).searchParams.get("period"), "today");
   assert.equal(url(links.activeVisitors).searchParams.get("period"), "24h");
   assert.equal(url(links.activeVisitors).searchParams.get("visitor_scope"), "active");
@@ -182,4 +184,16 @@ test("audit drilldowns accept only saved audit priority values", () => {
   for (const priority of ["High", "Review", "No flags"]) assert.equal(parseAuditPriority(new URL(auditPriorityHref(priority), "https://example.invalid").searchParams.get("priority")), priority);
   assert.equal(parseAuditPriority("invalid"), "");
   assert.equal(parseAuditPriority(null), "");
+});
+
+
+test("explorer reporting date and source remain stable in admin links", () => {
+  for (const period of ["today","yesterday","7","30"]) {
+    for (const source of ["website","visitors","post","network","sources","classified","audience","behaviour","post_engagement","usage","workspace"]) {
+      const link = new URL(statisticsExplorerHref(source,period,"2026-12-28T13:22:00+05:30"),"https://example.invalid");
+      assert.equal(parseExplorerSource(link.searchParams.get("source")),source);
+      assert.equal(parsePeriod(link.searchParams.get("period")),period);
+    }
+  }
+  assert.equal(parseExplorerSource("bad"),"website");
 });

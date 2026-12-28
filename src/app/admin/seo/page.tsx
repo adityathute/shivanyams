@@ -7,11 +7,9 @@ import { ArrowLeftIcon } from "shivanya-ui";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
 import { groups, runWebsiteAudit, type AuditReport } from "./website-audit";
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
-import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { ExternalSeoMetrics } from "./ExternalSeoMetrics";
 
 function SeoDashboard({accountId}:{accountId:string}) {
-  const counts=useAdminNotificationCounts(accountId);
   const storageKey="shivanyams:website-audit:v1:"+accountId;
   const [restored,setRestored]=useState(false);
   const [saved,setSaved]=useState(false);
@@ -49,18 +47,18 @@ function SeoDashboard({accountId}:{accountId:string}) {
   return <div className="seo-dashboard-layout">
     <header className="admin-topbar">
       <div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div>
-      <div className="admin-top-actions seo-header-actions" data-busy={busy}><Link className="admin-secondary-button management-back-button" href="/admin"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link><Link className="admin-secondary-button" href="/admin/seo/content-audit">Content Audit</Link><Link className="admin-secondary-button seo-queue-link" href="/admin/seo/review"><span>SEO Review Queue</span><AdminNotificationCount count={counts.seo} label="pending SEO reviews"/></Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy||!restored}><RefreshGlyph size={16} spinning={busy}/><span>{busy ? "Auditing…" : "Run website audit"}</span></button>{busy && <button type="button" className="admin-secondary-button seo-cancel-audit" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
+      <div className="admin-top-actions seo-header-actions"><Link className="admin-secondary-button management-back-button" href="/admin"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link></div>
     </header>
-    <section className="admin-post-panel seo-website-panel">
-      <div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div></div>
+    <section className="admin-post-panel seo-website-panel seo-compact-overview">
+      <div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div><button type="button" className="admin-secondary-button seo-metric-load" aria-busy={busy} disabled={busy||!restored} onClick={()=>void run()}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}
-      {report?<><SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>
+      {report?<div className="seo-compact-overview-grid"><SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>
         <div className="seo-website-facts">
           <div><small>Sampled pages</small><strong>{report.sampled}</strong></div>
           <div><small>Sitemap URLs</small><strong>{report.sitemapCount??"Unknown"}</strong></div>
           <div><small>Audit origin</small><strong>{report.origin}</strong></div>
-          <div><small>Last checked</small><strong>{new Date(report.checkedAt).toLocaleString()}</strong><small>{saved?"Saved on this browser":"Current session only"}{busy?" · Refreshing…":""}</small></div>
-        </div></>:<div className="seo-audit-note" role="status">{!restored?"Loading last saved audit…":busy?"Collecting website evidence…":"Run the website audit to evaluate "+totalChecks+" checks. No score is available yet."}</div>}
+          <div><small>Last checked</small><strong>{new Date(report.checkedAt).toLocaleString()}</strong><small>{saved?"Saved on this browser":"Current session only"}</small></div>
+        </div></div>:<div className="seo-audit-note" role="status">{!restored?"Loading last saved audit…":busy?"Collecting website evidence…":"Refresh the website audit to evaluate "+totalChecks+" checks. No score is available yet."}</div>}
       <p className="seo-audit-note">Samples at most 21 public same-origin pages. This is not a complete crawl, Google ranking score or real-user performance measurement.</p>
     </section>
     <ExternalSeoMetrics />

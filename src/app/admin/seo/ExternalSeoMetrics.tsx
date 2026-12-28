@@ -169,12 +169,19 @@ export function ExternalSeoMetrics(){
     void initialize();
     return()=>{controller.abort();requests.forEach(request=>request.abort());requests.clear();};
   },[load]);
-  async function refreshAll(){for(const service of services){if(data[service.id]?.configured)await load(service.id,true);}}
-  const anyBusy=Object.values(busy).some(Boolean);
+  const [refreshingAll,setRefreshingAll]=useState(false);
+  const refreshAllGuard=useRef(false);
+  async function refreshAll(){
+    if(refreshAllGuard.current||pending.current.size)return;
+    refreshAllGuard.current=true;setRefreshingAll(true);
+    try{for(const service of services){if(data[service.id]?.configured)await load(service.id,true);}}
+    finally{refreshAllGuard.current=false;setRefreshingAll(false);}
+  }
+  const anyBusy=refreshingAll||Object.values(busy).some(Boolean);
   function renderCard(service:typeof services[number]){
       const state=data[service.id],value=state?.report;
       return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className={"seo-external-card seo-measurement-card"+(service.id.startsWith("pagespeed")?" seo-device-card":"")} data-device={service.id.startsWith("pagespeed")?service.id:undefined} key={service.id}>
-        <div className="seo-metric-card-heading"><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
+        <div className="seo-metric-card-heading"><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>Refresh</span></button></div>
         <p>{service.description}</p>
         {value&&<Report service={service.id} value={value} previous={state.previous}/>}
         {errors[service.id]&&<p role="alert" className="seo-metric-unavailable">{errors[service.id]} {value?"Previous report retained.":""}</p>}

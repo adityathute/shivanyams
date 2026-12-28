@@ -201,3 +201,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Website SEO report layout and refresh consistency (28 Dec 2026)
 
 - Desktop overview uses three equal-height cards; full-width PageSpeed shows Mobile on left and Desktop on right; mobile retains device tabs. Index coverage and rankings are full width. Compact report metadata, empty states, search, pagination, and position trends. Existing RefreshGlyph reused with busy states; indexing save uses it while saving. No backend/API or measurement policy changes. Browser/build verification pending.
+
+## Compact Website SEO overview and fixed refresh labels (28 Dec 2026)
+
+- Owner-approved compact desktop score/facts split, mobile stacked score and two-column facts, rounded coverage progress and 12px spacing. Removed Content Audit/SEO Review Queue shortcuts from page header; kept Back to dashboard and moved audit action to overview as Refresh. Removed standalone Cancel action as requested by simplified toolbar; unmount still aborts active audit. External report refresh labels remain fixed and shared RefreshGlyph rotates during requests, with a guard for the full sequential Refresh All run. Existing measurement and audit logic unchanged. Local build/browser verification pending.

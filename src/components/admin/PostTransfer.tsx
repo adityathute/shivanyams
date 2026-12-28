@@ -89,11 +89,16 @@ function ImportReview({rows,completed,staff,reviewOpen,busy,error}:{rows:ImportR
   const [page,setPage]=useState(0);
   const [selected,setSelected]=useState(0);
   const [expanded,setExpanded]=useState(false);
-  const current=Math.min(page,Math.max(0,Math.ceil(rows.length/5)-1));
-  const index=Math.min(selected,Math.max(0,rows.length-1));
-  const active=rows[index];
+  const changed=rows.filter(row=>row.action!=="unchanged");
+  const unchanged=rows.filter(row=>row.action==="unchanged");
+  const [skippedPage,setSkippedPage]=useState(0);
+  const [showSkipped,setShowSkipped]=useState(false);
+  const skipPage=Math.min(skippedPage,Math.max(0,Math.ceil(unchanged.length/5)-1));
+  const current=Math.min(page,Math.max(0,Math.ceil(changed.length/5)-1));
+  const index=Math.min(selected,Math.max(0,changed.length-1));
+  const active=changed[index];
   const select=(i:number)=>{setSelected(i);setPage(Math.floor(i/5));};
-  const counts=[{label:"New posts",kind:"new",value:rows.filter(row=>row.action==="create").length},{label:"Updates",kind:"update",value:rows.filter(row=>row.action==="update"||row.action==="replace").length},{label:"Errors",kind:"error",value:error?"—":0}] as const;
+  const counts=[{label:"New posts",kind:"new",value:rows.filter(row=>row.action==="create").length},{label:"Updates",kind:"update",value:rows.filter(row=>row.action==="update"||row.action==="replace").length},{label:"Unchanged",kind:"unchanged",value:unchanged.length},{label:"Errors",kind:"error",value:error?"—":0}] as const;
   const open=reviewOpen||completed||expanded;
   // Allow collapsing after Review Import is opened, without losing review state.
   const [collapsed,setCollapsed]=useState(false);
@@ -101,20 +106,24 @@ function ImportReview({rows,completed,staff,reviewOpen,busy,error}:{rows:ImportR
     <section className="post-import-summary" aria-label={completed?"Import summary":"Validation summary"}>
       <div className="post-import-summary-head">
         <div className="post-import-review-heading"><h3><CheckCircleIcon size={17}/>{completed?"Import summary":"Validation summary"}</h3><small>{rows.length.toLocaleString("en-IN")} posts</small></div>
-        <div className="post-import-summary-counts">{counts.map(metric=><div key={metric.kind} data-kind={metric.kind}><small><span className="post-import-metric-symbol" aria-hidden="true">{metric.kind==="new"?"+":metric.kind==="update"?"↻":"!"}</span>{metric.label}</small><strong>{typeof metric.value==="number"?metric.value.toLocaleString("en-IN"):metric.value}</strong></div>)}</div>
+        <div className="post-import-summary-counts">{counts.map(metric=><div key={metric.kind} data-kind={metric.kind}><small><span className="post-import-metric-symbol" aria-hidden="true">{metric.kind==="new"?"+":metric.kind==="update"?"↻":metric.kind==="unchanged"?"=":"!"}</span>{metric.label}</small><strong>{typeof metric.value==="number"?metric.value.toLocaleString("en-IN"):metric.value}</strong></div>)}</div>
       </div>
-      <button type="button" className="post-import-list-toggle" aria-expanded={open&&!collapsed} onClick={()=>{if(open){setCollapsed(!collapsed);}else{setExpanded(true);setCollapsed(false);}}}><span>Review all {rows.length.toLocaleString("en-IN")} posts</span><span className="post-import-chevron" aria-hidden="true"/></button>
-      {open&&!collapsed&&<div className="post-import-list-body">
-        <ol className="post-import-result-list" start={current*5+1}>{rows.slice(current*5,(current+1)*5).map((row,i)=>{
+      {!changed.length&&<div className="post-import-no-changes"><CheckCircleIcon size={24}/><div><strong>Everything is up to date</strong><small>All {unchanged.length.toLocaleString("en-IN")} posts match their saved content. Nothing to import.</small></div></div>}
+      {changed.length>0&&<button type="button" className="post-import-list-toggle" aria-expanded={open&&!collapsed} onClick={()=>{if(open){setCollapsed(!collapsed);}else{setExpanded(true);setCollapsed(false);}}}><span>{completed?"Imported":"Review"} {changed.length.toLocaleString("en-IN")} {completed?"posts":"changed posts"}</span><span className="post-import-chevron" aria-hidden="true"/></button>}
+      {changed.length>0&&open&&!collapsed&&<div className="post-import-list-body">
+        <ol className="post-import-result-list" start={current*5+1}>{changed.slice(current*5,(current+1)*5).map((row,i)=>{
           const n=current*5+i;
           const action=row.action==="update"?"Update":row.action==="replace"?"Replace":row.action==="create"?"New":row.action||"Post";
           const content=<><span className="post-import-row-number">{String(n+1).padStart(2,"0")}</span><span className="post-import-row-copy"><strong>{row.title}</strong><small>{categories.find(([value])=>value===row.category)?.[1]||row.category}</small></span><span className="post-import-row-action" data-kind={row.action}>{action}</span><ArrowRightIcon size={14} aria-hidden="true"/></>;
           return <li key={row.category+"/"+row.slug}>{completed&&!staff?<a className="post-import-result-card" href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{content}</a>:<button type="button" className="post-import-result-card" disabled={busy} aria-pressed={index===n} onClick={()=>select(n)}>{content}</button>}</li>;
         })}</ol>
-        {rows.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={busy||current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{current*5+1}–{Math.min(current*5+5,rows.length)} of {rows.length}</small><button type="button" className="admin-secondary-button" disabled={busy||(current+1)*5>=rows.length} onClick={()=>setPage(current+1)}>Next</button></div>}
+        {changed.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={busy||current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{current*5+1}–{Math.min(current*5+5,changed.length)} of {changed.length}</small><button type="button" className="admin-secondary-button" disabled={busy||(current+1)*5>=changed.length} onClick={()=>setPage(current+1)}>Next</button></div>}
       </div>}
+      {unchanged.length>0&&<><button type="button" className="post-import-list-toggle post-import-skipped-toggle" aria-expanded={showSkipped} onClick={()=>setShowSkipped(value=>!value)}><span>{unchanged.length.toLocaleString("en-IN")} unchanged posts · automatically skipped</span><span className="post-import-chevron" aria-hidden="true"/></button>
+      {showSkipped&&<div className="post-import-list-body"><ol className="post-import-result-list" start={skipPage*5+1}>{unchanged.slice(skipPage*5,(skipPage+1)*5).map((row,i)=><li key={row.category+"/"+row.slug}><div className="post-import-skipped-row"><span className="post-import-row-number">{String(skipPage*5+i+1).padStart(2,"0")}</span><span className="post-import-row-copy"><strong>{row.title}</strong><small>{categories.find(([value])=>value===row.category)?.[1]||row.category}</small></span><span className="post-import-row-action" data-kind="unchanged">Unchanged</span></div></li>)}</ol>
+      {unchanged.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={skipPage===0} onClick={()=>setSkippedPage(skipPage-1)}>Previous</button><small>{skipPage*5+1}–{Math.min(skipPage*5+5,unchanged.length)} of {unchanged.length}</small><button type="button" className="admin-secondary-button" disabled={(skipPage+1)*5>=unchanged.length} onClick={()=>setSkippedPage(skipPage+1)}>Next</button></div>}</div>}</>}
     </section>
-    {reviewOpen&&!completed&&active&&<ReviewChanges row={active} index={index} total={rows.length} onSelect={select} busy={busy}/>}
+    {reviewOpen&&!completed&&active&&<ReviewChanges row={active} index={index} total={changed.length} onSelect={select} busy={busy}/>}
   </>;
 }
 
@@ -206,7 +215,10 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [reviewToken, setReviewToken] = useState("");
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const updates = validated?.filter(row => row.action === "update") || [];
-  const matches = validated?.flatMap(row => row.matches || []) || [];
+  const actionable=validated?.filter(row=>row.action!=="unchanged")||[];
+  const unchangedCount=validated?.filter(row=>row.action==="unchanged").length||0;
+  const noChanges=Boolean(validated?.length&&!actionable.length);
+  const matches = actionable.flatMap(row => row.matches || []);
   const resetValidation = () => { setValidated(null); setRaw(""); setConfirmed(false); setReviewConfirmed(false); setReviewToken(""); setReviewOpen(false); setProgress(null); setProgressAction("validate"); setCompleted(false); setError(""); setErrorMatches([]); };
   const [errorMatches, setErrorMatches] = useState<DuplicateMatch[]>([]);
   const [confirmed, setConfirmed] = useState(false);
@@ -229,7 +241,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [progressAction,setProgressAction]=useState<"validate"|"import">("validate");
   const [elapsed,setElapsed]=useState(0);
   const reviewBlocked=(matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)));
-  const readyToImport=Boolean(validated&&reviewOpen&&!reviewBlocked&&!completed&&!busy);
+  const readyToImport=Boolean(validated&&actionable.length&&reviewOpen&&!reviewBlocked&&!completed&&!busy);
   const running=useRef(false);
   const polling=useRef<AbortController|null>(null);
   useEffect(()=>()=>polling.current?.abort(),[]);
@@ -238,7 +250,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
 
   async function run(action: "kit" | "validate" | "import") {
     if(running.current)return;
-    if(action==="import"&&(!validated||!reviewOpen||completed||(matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)))))return;
+    if(action==="import"&&(!validated||noChanges||!reviewOpen||completed||(matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)))))return;
     running.current=true;setBusy(true);setElapsed(0);
     setPendingAction(action);
     if(action!=="kit"){setProgressAction(action);setProgress({phase:"reading",processed:0,total:null});}
@@ -283,10 +295,10 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         const data=await response.json();
         if(!response.ok)throw new Error(JSON.stringify(data,null,2));
         const rows=(staffDraft?[data]:data.rows) as (ImportRow&{id:number})[];
-        setValidated(rows.map(row=>({...row,action:staffDraft?"replace":"create"})));finish(rows);
+        setValidated(rows.map(row=>({...row,action:row.action==="unchanged"?"unchanged":staffDraft?"replace":"create"})));finish(rows);
         if(action==="import"){
           setCompleted(true);
-          if(rows.length===1){dialog.current?.close();if(onImported)onImported(rows[0].id);else if(staffDraft)window.location.reload();else router.push("/staff/editor?submission="+rows[0].id);}
+          if(rows.length===1&&rows[0].action!=="unchanged"){dialog.current?.close();if(onImported)onImported(rows[0].id);else if(staffDraft)window.location.reload();else router.push("/staff/editor?submission="+rows[0].id);}
           else {onImportComplete?.();router.refresh();}
         }
         return;
@@ -322,12 +334,12 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
       }
       if (!validated || (!raw && !zipFile)) throw new Error("Validate the file first.");
       if (updates.length && (!reviewConfirmed || !reviewToken)) throw new Error("Review and confirm the changes first.");
-      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : "") + (updates.length ? "&review_token=" + encodeURIComponent(reviewToken) : ""), tracked(importBody(raw)));
+      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : "") + (reviewToken ? "&review_token=" + encodeURIComponent(reviewToken) : ""), tracked(importBody(raw)));
       const rows = result.results || [result];
       setValidated(rows);finish(rows);
       setCompleted(true);
       setRaw("");
-      if (inside) {
+      if (inside && rows.some((row:ImportRow)=>row.action!=="unchanged")) {
         const editorPath = "/admin/edit-post/" + encodeURIComponent(target?.category || result.category) + "/" + encodeURIComponent(result.slug);
         // Reload even on the same slug: the editor holds local draft state that
         // must be reinitialized after the server-side import replaces the draft.
@@ -394,15 +406,15 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         {progress&&<ImportProgressPanel progress={progress} busy={busy&&pendingAction!=="kit"} action={progressAction} error={error} completed={completed}/>}
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
         {validated&&<ImportReview rows={validated} completed={completed} staff={staff} reviewOpen={reviewOpen} busy={busy} error={error}/>}
-        {reviewOpen && !completed && updates.length > 0 && <ReviewConfirmation checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={setReviewConfirmed} title="I reviewed the changes" description="I confirm updating the selected drafts."/>}
+        {reviewOpen && !completed && updates.length > 0 && <ReviewConfirmation checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={setReviewConfirmed} title="I reviewed the changes" description={`I confirm updating ${updates.length.toLocaleString("en-IN")} changed draft${updates.length===1?"":"s"}.`}/>}
         {reviewOpen && !completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches}/><ReviewConfirmation checked={confirmed} disabled={busy} onChange={setConfirmed} title="I reviewed the matches" description="I confirm proceeding with these possible duplicates."/></Alert>}
-        <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
+        {!noChanges&&<Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>}
       </div>
       <footer className="post-import-footer post-import-progress-footer">
-        <small className="admin-export-footer-status" data-ready={completed||readyToImport}>{busy&&pendingAction!=="kit"?"Elapsed: "+String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):completed?"Import completed":readyToImport?updates.length?"Ready to update":"Ready to import":validated?reviewOpen?"Confirmation required":"Review required":""}</small>
-        <button type="button" className="admin-secondary-button admin-export-main-action" aria-busy={busy&&pendingAction!=="kit"} disabled={busy||!files.length||completed||(reviewOpen&&reviewBlocked)} onClick={()=>{if(!validated)void run("validate");else if(!reviewOpen)setReviewOpen(true);else void run("import");}}>
-          {busy&&pendingAction!=="kit"?<RefreshGlyph size={16} spinning/>:validated?<ArrowRightIcon size={16}/>:<ShieldCheckIcon size={16}/>}
-          <span>{pendingAction==="validate"?"Validating…":pendingAction==="import"?"Importing…":completed?"Imported":validated?reviewOpen?updates.length?"Update Drafts":"Import Drafts":"Review Import":"Validate Files"}</span>
+        <small className="admin-export-footer-status" data-ready={completed||readyToImport||noChanges}>{busy&&pendingAction!=="kit"?"Elapsed: "+String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):noChanges?unchangedCount.toLocaleString("en-IN")+" posts skipped · No changes":completed?"Import completed":readyToImport?updates.length?"Ready to update":"Ready to import":validated?reviewOpen?"Confirmation required":"Review required":""}</small>
+        <button type="button" className="admin-secondary-button admin-export-main-action" aria-busy={busy&&pendingAction!=="kit"} disabled={busy||!files.length||completed||noChanges||(reviewOpen&&reviewBlocked)} onClick={()=>{if(!validated)void run("validate");else if(!reviewOpen)setReviewOpen(true);else void run("import");}}>
+          {busy&&pendingAction!=="kit"?<RefreshGlyph size={16} spinning/>:noChanges||completed?<CheckCircleIcon size={16}/>:validated?<ArrowRightIcon size={16}/>:<ShieldCheckIcon size={16}/>}
+          <span>{pendingAction==="validate"?"Validating…":pendingAction==="import"?"Importing…":noChanges?"No changes found":completed?"Imported":validated?reviewOpen?updates.length===actionable.length?`Update ${updates.length} Drafts`:`Import ${actionable.length} Drafts`:"Review Import":"Validate Files"}</span>
         </button>
       </footer>
     </dialog>

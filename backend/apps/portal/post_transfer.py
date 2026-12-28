@@ -516,8 +516,8 @@ def review_changes(before, after):
 
 
 def review_token(results):
-    reviews = [{"category": row["category"], "slug": row["slug"], "changes": row.get("changes", [])}
-               for row in results if row["action"] == "update"]
+    reviews = [{"category": row["category"], "slug": row["slug"], "action": row["action"], "changes": row.get("changes", [])}
+               for row in results]
     encoded = json.dumps(reviews, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode("utf-8")
     return sha256(encoded).hexdigest()
 
@@ -574,11 +574,22 @@ class PostTransferImport(APIView):
                         raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
                     action = "update" if writer.instance else "create"
                     before = export_post_payload(writer.instance)["post"] if writer.instance else None
-                    post = save_import(request, category, writer, payload)
-                    batch_ids.add(post.pk)
-                    row = {"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": "draft", "action": action, "matches": matches[:10]}
-                    if before is not None:
-                        row["changes"] = review_changes(before, export_post_payload(post)["post"])
+                    # Compare the effective saved draft with the normalized result.
+                    # Roll back an identical update, including version/related-row writes
+                    # and on-commit callbacks; do not change saved timestamps or revisions.
+                    with transaction.atomic():
+                        post = save_import(request, category, writer, payload)
+                        changes = review_changes(before, export_post_payload(post)["post"]) if before is not None else None
+                        if changes == []:
+                            action = "unchanged"
+                            transaction.set_rollback(True)
+                    if action == "unchanged":
+                        post.refresh_from_db()
+                    else:
+                        batch_ids.add(post.pk)
+                    row = {"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": post.status if action == "unchanged" else "draft", "action": action, "matches": matches[:10]}
+                    if changes is not None:
+                        row["changes"] = changes
                     results.append(row)
                     if progress:
                         progress.update(len(results), len(documents), "processing")
@@ -592,12 +603,13 @@ class PostTransferImport(APIView):
                     transaction.set_rollback(True)
         except IntegrityError:
             raise ValidationError({"file": "A conflicting slug, tool key or other unique field already exists."})
+        response_status = status.HTTP_200_OK if validate_only or all(row["action"] == "unchanged" for row in results) else status.HTTP_201_CREATED
         if batch:
-            return Response({"valid": True, "count": len(results), "results": results, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+            return Response({"valid": True, "count": len(results), "results": results, "review_token": token}, status=response_status)
         result = results[0]
         if validate_only:
             result.pop("id", None)
-        return Response({"valid": True, **result, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+        return Response({"valid": True, **result, "review_token": token}, status=response_status)
 
 
 def export_post_payload(post, *, include_pending=True, schema=None, reports=None):

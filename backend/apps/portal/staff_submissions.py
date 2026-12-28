@@ -691,6 +691,7 @@ class StaffSubmissionDetail(PrivateStaffView):
         checked_revision(request, item)
         action = request.data.get("action")
         validate_import = action == "validate_import"
+        importing = action == "import"
         if action in ("import", "validate_import"):
             if "posts.import" not in grants:
                 raise PermissionDenied("Import permission is required.")
@@ -742,10 +743,13 @@ class StaffSubmissionDetail(PrivateStaffView):
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
                 if validate_import:
-                    return Response({"id": item.pk, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "category": category.slug, "revision": item.revision})
+                    return Response({"id": item.pk, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "category": category.slug, "revision": item.revision, "action": "unchanged" if item.document == document else "replace"})
                 # Identical saves are not content revisions or workflow events.
                 if item.document == document:
-                    return Response(row(item, True))
+                    result = row(item, True)
+                    if importing:
+                        result["action"] = "unchanged"
+                    return Response(result)
                 # Autosave changes the working document and workflow revision, not its content label.
                 item.document = document
                 item.title = writer.validated_data["title_en"]

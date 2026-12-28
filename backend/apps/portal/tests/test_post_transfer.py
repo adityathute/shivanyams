@@ -152,6 +152,43 @@ class PostTransferTests(APITestCase):
         unchanged = self.client.post(update_url + "&validate=1", payload, format="json")
         self.assertEqual(unchanged.status_code, 200, unchanged.data)
         self.assertEqual(unchanged.data["changes"], [])
+        self.assertEqual(unchanged.data["action"], "unchanged")
+        versions = post.versions.count()
+        stamp = post.updated_at
+        repeated = self.client.post(update_url + "&review_token=" + unchanged.data["review_token"], payload, format="json")
+        self.assertEqual(repeated.status_code, 200, repeated.data)
+        self.assertEqual(repeated.data["action"], "unchanged")
+        post.refresh_from_db()
+        self.assertEqual(post.versions.count(), versions)
+        self.assertEqual(post.updated_at, stamp)
+
+    def test_mixed_import_skips_identical_posts_and_rejects_changed_review_plan(self):
+        url = reverse("post-transfer-import")
+        first = self.payload("jobs")
+        first["post"].pop("job_details")
+        second = self.payload("schemes")
+        second["post"].pop(CATEGORIES["schemes"])
+        for document in (first, second):
+            response = self.client.post(url, document, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+        untouched = Post.objects.get(slug=first["post"]["slug"])
+        stamp, versions = untouched.updated_at, untouched.versions.count()
+        second["post"]["title_mr"] = "नवीन योजना"
+        target = url + "?mode=upsert"
+        preview = self.client.post(target + "&validate=1", [first, second], format="json")
+        self.assertEqual(preview.status_code, 200, preview.data)
+        self.assertEqual([row["action"] for row in preview.data["results"]], ["unchanged", "update"])
+        token = preview.data["review_token"]
+        first["post"]["title_hi"] = "बदला हुआ"
+        stale = self.client.post(target + "&review_token=" + token, [first, second], format="json")
+        self.assertEqual(stale.status_code, 400, stale.data)
+        first["post"]["title_hi"] = "उदाहरण"
+        applied = self.client.post(target + "&review_token=" + token, [first, second], format="json")
+        self.assertEqual(applied.status_code, 201, applied.data)
+        self.assertEqual([row["action"] for row in applied.data["results"]], ["unchanged", "update"])
+        untouched.refresh_from_db()
+        self.assertEqual(untouched.updated_at, stamp)
+        self.assertEqual(untouched.versions.count(), versions)
 
     def test_rejects_publication_unknown_fields_and_unsafe_urls(self):
         url = reverse("post-transfer-import")

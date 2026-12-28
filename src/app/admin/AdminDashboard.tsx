@@ -478,7 +478,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [sortOrder, setSortOrder] = useState("updated");
   const [ownOnly,setOwnOnly] = useState(false);
   useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),false);queueMicrotask(()=>{setOwnOnly(state.scope==="mine");setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setCategoryFilter(state.category);setStatusFilter(state.status);setActiveFilter(state.active);setUpdatedWithin(state.changed);setSortOrder(state.sort);});},[]);
-  const previewBack="/admin?"+new URLSearchParams({scope:ownOnly?"mine":"all",q:search,category:categoryFilter,status:statusFilter,active:activeFilter,changed:updatedWithin,sort:sortOrder,page:String(page),page_size:String(pageSize)}).toString();
+  const previewBack="/admin/posts?"+new URLSearchParams({scope:ownOnly?"mine":"all",q:search,category:categoryFilter,status:statusFilter,active:activeFilter,changed:updatedWithin,sort:sortOrder,page:String(page),page_size:String(pageSize)}).toString();
   useEffect(()=>{if(!postsLoading && !postsRefreshing)return restoreDashboardPosition(previewBack);},[postsLoading,postsRefreshing,previewBack]);
   const mobileFilterDialog = useRef<HTMLDialogElement>(null);
   const postSearchInput = useRef<HTMLInputElement>(null);
@@ -1690,10 +1690,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         <header className="admin-topbar">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span>
-            <h1>Admin Dashboard</h1>
+            <h1>Post Management</h1>
             <p>Manage posts, publishing status and website content.</p>
           </div>
           <div className="admin-top-actions admin-dashboard-header-actions">
+            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Dashboard</span></Link>
             {dashboardActions.map(action => (
               <Link key={action.href} href={actionHref(action)} className={"admin-secondary-button admin-dashboard-desktop-action"+(action.countKey==="content"||action.countKey==="staff"?" admin-dashboard-upper-action":"")}>
                 {action.icon}<span>{action.label}</span><AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/>

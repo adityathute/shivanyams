@@ -1,11 +1,16 @@
-/* File Location: shivanyams/src/app/admin/page.tsx
- * References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
- * Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
- * Cleanup Status: Cleanup Pending
- * Cleanup Info: App-local AdminDashboard (1), SDK UI: 0, CSS: 0. Runtime pending.
- */
-import AdminDashboard from "./AdminDashboard";
+import { redirect } from "next/navigation";
+import { safeDashboardReturn } from "@/lib/preview-navigation";
+import AdminCommandCenter from "./AdminCommandCenter";
 
-export default function AdminPage() {
-  return <AdminDashboard />;
+export default async function AdminPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const filters = new URLSearchParams();
+  for (const key of ["scope", "q", "category", "status", "active", "changed", "sort", "page", "page_size"]) {
+    const value = params[key];
+    if (typeof value === "string") filters.set(key, value);
+  }
+  if (filters.size) redirect(safeDashboardReturn("/admin?" + filters, false, "/admin/posts"));
+  return <AdminCommandCenter />;
 }

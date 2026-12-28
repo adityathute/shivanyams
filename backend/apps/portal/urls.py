@@ -28,6 +28,8 @@ from .admin_content_audit import (
     PublishedContentAuditDetail,
     StaffContentAudit,
 )
+from .admin_command_summary import AdminCommandSummary
+from .admin_live_views import AdminLiveWebsiteViews
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .adsense_readiness import AdsenseReadiness
 from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
@@ -243,6 +245,8 @@ urlpatterns = [
     path("achievements/acknowledge/", AchievementAcknowledgement.as_view(), name="achievement-acknowledge"),
     path("staff/notification-counts/", StaffNotificationCounts.as_view(), name="staff-notification-counts"),
     path("admin/notification-counts/", AdminNotificationCounts.as_view(), name="admin-notification-counts"),
+    path("admin/command-summary/", AdminCommandSummary.as_view(), name="admin-command-summary"),
+    path("admin/live-website-views/", AdminLiveWebsiteViews.as_view(), name="admin-live-website-views"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("seo/corrections/<int:post_id>/preview/", SeoCorrectionPreview.as_view(), name="seo-correction-preview"),
     path("seo/corrections/<int:post_id>/create/", SeoCorrectionCreate.as_view(), name="seo-correction-create"),

@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementLocalTable } from "@/components/admin/ManagementPagination";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Select, EyeIcon, UsersIcon, LayersIcon } from "shivanya-ui";
@@ -94,9 +95,9 @@ export function CommandTraffic({account}:{account:string}) {
       {ready?<CommandTrafficChart key={period+":"+mode} report={snapshot} mode={mode}/>:<p role="status" className="command-traffic-empty">{loading?"Loading chart…":"Chart unavailable"}</p>}
     </div>
     <h2>Detailed traffic overview</h2>
-    <div className="command-traffic-table-wrap" tabIndex={0} aria-label="Traffic overview table, scroll horizontally if needed">
+    <ManagementLocalTable rows={TRAFFIC_PERIODS}>{visible=><div className="command-traffic-table-wrap" tabIndex={0} aria-label="Traffic overview table, scroll horizontally if needed">
       <table className="command-traffic-table"><thead><tr><th scope="col">Period</th>{tableLabels.map(label=><th key={label} scope="col">{label}</th>)}<th scope="col">Views / visitor</th><th scope="col">Views growth</th><th scope="col">Visitors growth</th></tr></thead>
-      <tbody>{TRAFFIC_PERIODS.map(([key,label])=>{
+      <tbody>{visible.map(([key,label])=>{
         const current=snapshot?.periods[key];
         return <tr key={key} data-selected={period===key}><th scope="row"><button type="button" aria-pressed={period===key} onClick={()=>setPeriod(key)}>{label}</button></th>
           {columns.map(metric=><td key={metric}><MetricLink metric={metric} period={key} row={current}/></td>)}
@@ -104,7 +105,7 @@ export function CommandTraffic({account}:{account:string}) {
           <td><Growth value={current?.growth.views} period={key}/></td><td><Growth value={current?.growth.visitors} period={key}/></td>
         </tr>;
       })}</tbody></table>
-    </div>
+    </div>}</ManagementLocalTable>
     <div className="command-traffic-foot"><small>{snapshot?"Updated: "+stamp(snapshot.checked_at)+" IST":"No saved traffic report"}</small><Link href={statisticsHref("overview",period)} prefetch={false}>Full statistics →</Link></div>
   </section>;
 }

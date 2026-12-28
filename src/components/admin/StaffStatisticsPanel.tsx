@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementLocalTable, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementPageSkeleton } from "./ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -115,14 +115,14 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
         <p className="staff-stat-note">Approval rate = approved rounds ÷ completed rounds. Review time runs from submission to the first decision, including rounds submitted before the selected period.</p>
       </section>
       <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><HistoryIcon size={18}/><span>Current submission status</span></h2><p>Current state, not a historical snapshot. All-time and selected creation period are separate.</p></div></div>
-        <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Status</th><th>All time</th><th>Created in period</th></tr></thead><tbody>
+        <ManagementLocalTable rows={STATUS} pinnedRows={1}>{visible=><div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Status</th><th>All time</th><th>Created in period</th></tr></thead><tbody>
           <tr><td><strong>Total</strong></td><td>{total(data.current_status)}</td><td>{total(data.cohort_status)}</td></tr>
-          {STATUS.map(([key, label]) => <tr key={key}><td>{label}</td><td>{data.current_status[key] ?? 0}</td><td>{data.cohort_status[key] ?? 0}</td></tr>)}
-        </tbody></table></div>
+          {visible.map(([key, label]) => <tr key={key}><td>{label}</td><td>{data.current_status[key] ?? 0}</td><td>{data.cohort_status[key] ?? 0}</td></tr>)}
+        </tbody></table></div>}</ManagementLocalTable>
       </section>
       <Timeline data={data.timeline}/>
       <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Category contributions</span></h2><p>Proposals created in the selected period.</p></div></div>
-        {data.categories.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Category</th><th>Total</th><th>New</th><th>Revisions</th><th>Now published</th></tr></thead><tbody>{data.categories.map(row => <tr key={row.category_slug}><td>{name(row.category_slug)}</td><td>{row.total}</td><td>{row.new}</td><td>{row.revisions}</td><td>{row.published}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No proposals created in this period.</div>}
+        {data.categories.length ? <ManagementLocalTable rows={data.categories}>{visible=><div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Category</th><th>Total</th><th>New</th><th>Revisions</th><th>Now published</th></tr></thead><tbody>{visible.map(row => <tr key={row.category_slug}><td>{name(row.category_slug)}</td><td>{row.total}</td><td>{row.new}</td><td>{row.revisions}</td><td>{row.published}</td></tr>)}</tbody></table></div>}</ManagementLocalTable> : <div className="admin-empty">No proposals created in this period.</div>}
       </section>
       {data.contributors && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><UsersIcon size={18}/><span>Individual staff reports</span></h2><p>Contributors with recorded submissions, including inactive or removed accounts. Staff with no submissions can be opened from Staff Management.</p></div></div>
         {data.contributors.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Staff member</th><th>Configuration</th><th>All-time proposals</th><th>Created in period</th><th>Now published from period</th><th>Report</th></tr></thead><tbody>{data.contributors.rows.map(row => <tr key={row.author_auth_id}><td><strong>{row.display_name || "Account " + row.author_auth_id}</strong></td><td>{name(row.configuration)}</td><td>{row.total}</td><td>{row.created}</td><td>{row.published}</td><td><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.author_auth_id)}><StocksIcon size={14}/><span>View report</span></Link></td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded staff contributions.</div>}

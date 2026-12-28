@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementLocalTable } from "@/components/admin/ManagementPagination";
 import { CardDetailButton, type CardScope } from "./StatisticsCardDetails";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
@@ -120,9 +121,9 @@ export function NonPublicStatistics({ dashboard, scope }: { dashboard?: Statisti
       <section className="admin-stat-card" aria-label="Crawler feed status">
         <div className="admin-panel-heading"><div><h2>Crawler Feed Status</h2><p>Current official range snapshot status</p></div></div>
         <div className="statistics-chart-body">
-          <table className="statistics-table">
+          <ManagementLocalTable rows={traffic.crawler_feeds}>{visible=><div className="statistics-table-scroll"><table className="statistics-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Networks</th><th scope="col">Fetched at</th></tr></thead>
-            <tbody>{traffic.crawler_feeds.map(feed => (
+            <tbody>{visible.map(feed => (
               <tr key={feed.agent}>
                 <td style={{ padding: "8px 4px" }}>{feed.agent}</td>
                 <td>{label(feed.status)}</td>
@@ -130,7 +131,7 @@ export function NonPublicStatistics({ dashboard, scope }: { dashboard?: Statisti
                 <td>{feed.fetched_at ? new Date(feed.fetched_at).toLocaleString("en-IN") : "—"}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>}</ManagementLocalTable>
           {traffic.crawler_feeds.length === 0 && <p className="admin-statistics-note">No configured crawler feeds.</p>}
           <p className="admin-statistics-note">{traffic.definitions.feeds} Fetch times use your browser timezone.</p>
         </div>

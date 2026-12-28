@@ -10,7 +10,7 @@
 // Visitor grouping: existing admin table, links and pagination reused; canonical visitor drill-down and page scope; no UI components or CSS added. Runtime pending.
 // React F: precompile filter inputs, single-pass status totals, memoize analytics sorting and shared view lookup; local verification pending.
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import { ManagementLocalTable, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
@@ -3102,13 +3102,13 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   <div className="admin-reaction-view-toggle">
                     <button type="button" className="admin-reaction-view-button" onClick={() => setOutboundTarget(null)}>Back to external links</button>
                   </div>
-                  <div className="admin-analytics-table-wrap">
+                  <ManagementLocalTable key={outboundTarget} rows={outboundDetails}>{visible=><div className="admin-analytics-table-wrap">
                     <table className="admin-analytics-table">
                       <thead><tr><th>Source page</th><th>IP address</th><th>Clicked at</th></tr></thead>
-                      <tbody>{outboundDetails.map(event => <tr key={event.id}><td>{event.source_path}</td><td>{event.ip_address || "—"}</td><td>{formatAdminDateTime(event.clicked_at)}</td></tr>)}</tbody>
+                      <tbody>{visible.map(event => <tr key={event.id}><td>{event.source_path}</td><td>{event.ip_address || "—"}</td><td>{formatAdminDateTime(event.clicked_at)}</td></tr>)}</tbody>
                     </table>
                     {outboundDetailLoading ? <div className="admin-empty">Loading clicks...</div> : outboundDetails.length === 0 ? <div className="admin-empty">No click details available.</div> : null}
-                  </div>
+                  </div>}</ManagementLocalTable>
                 </>
               ) : outboundClicks.length === 0 ? (
                 <div className="admin-empty">No external link clicks recorded yet.</div>

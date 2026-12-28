@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronLeftIcon, ChevronRightIcon } from "shivanya-ui";
+import { useState, type ReactNode } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, Select } from "shivanya-ui";
+import { managementPageRange, managementNavState } from "@/lib/management-pagination-state";
 import "./ManagementPagination.css";
 
 function BoundaryIcon({last=false}:{last?:boolean}={}){
@@ -11,14 +13,21 @@ type Props={page?:number;pages?:number;disabled?:boolean;canPrevious?:boolean;ca
 
 /** One-based navigation. An unknown total never enables a speculative Last jump. */
 export function ManagementPaginationNav({page=1,pages,disabled=false,canPrevious,canNext,onPage,onPrevious,onNext}:Props={}){
-  const atFirst=disabled||page<=1||canPrevious===false;
-  const atLast=disabled||(pages!==undefined&&page>=pages)||canNext===false;
+  const {atFirst,atLast,canJumpLast}=managementNavState(page,pages,disabled,canPrevious,canNext);
   const jump=(next:number)=>onPage?.(next);
   return <div className="management-pagination-nav" role="group" aria-label="Pagination navigation">
     <button type="button" className="management-page-button management-page-boundary" aria-label="First page" title="First page" disabled={atFirst||!onPage} onClick={()=>jump(1)}><BoundaryIcon/></button>
     <button type="button" className="management-page-button" aria-label="Previous page" disabled={atFirst||(!onPage&&!onPrevious)} onClick={()=>onPrevious?onPrevious():jump(page-1)}><ChevronLeftIcon size={14} decorative/><span>Previous</span></button>
     <span className="management-page-position" aria-live={disabled?"off":"polite"}>{disabled?"— / —":page+" / "+(pages??"—")}</span>
     <button type="button" className="management-page-button" aria-label="Next page" disabled={atLast||(!onPage&&!onNext)} onClick={()=>onNext?onNext():jump(page+1)}><span>Next</span><ChevronRightIcon size={14} decorative/></button>
-    <button type="button" className="management-page-button management-page-boundary" aria-label="Last page" title={pages===undefined?"Last page unavailable until total is known":"Last page"} disabled={atLast||pages===undefined||!onPage} onClick={()=>{if(pages!==undefined)jump(pages);}}><BoundaryIcon last/></button>
+    <button type="button" className="management-page-button management-page-boundary" aria-label="Last page" title={pages===undefined?"Last page unavailable until total is known":"Last page"} disabled={!canJumpLast||!onPage} onClick={()=>{if(pages!==undefined)jump(pages);}}><BoundaryIcon last/></button>
   </div>;
+}
+
+/** Paginate already-loaded tables without changing their data fetch or export. */
+export function ManagementLocalTable<T>({rows,children,pinnedRows=0}:{rows:readonly T[];children:(visible:T[])=>ReactNode;pinnedRows?:number}){
+  const [page,setPage]=useState(1);
+  const [size,setSize]=useState(15);
+  const range=managementPageRange(rows.length,size,page);
+  return <>{children(rows.slice(range.start,range.end))}<div className="admin-table-footer management-local-pagination"><span>{range.first}–{range.end} of {rows.length} results{pinnedRows>0?" · "+pinnedRows+" summary row":""}</span><div className="admin-pagination"><div className="management-page-size"><span>Rows per page</span><Select size="sm" aria-label="Rows per page" value={String(size)} options={[15,30,50,100].map(value=>({value:String(value),label:String(value)}))} onChange={event=>{setSize(Number(event.target.value));setPage(1);}}/></div><ManagementPaginationNav page={range.page} pages={range.pages} onPage={setPage}/></div></div></>;
 }

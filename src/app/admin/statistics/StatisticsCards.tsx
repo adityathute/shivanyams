@@ -1,4 +1,5 @@
 "use client";
+import { ManagementLocalTable } from "@/components/admin/ManagementPagination";
 import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -240,15 +241,15 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
             {label:"Checks performed",value:dashboard.quality_report.checks.length,note:"Read-only reconciliation",type:"users"},
           ]}/>
           <section className="statistics-record-panel" aria-label="Data consistency checks">
-            <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Consistency check results">
+            <ManagementLocalTable rows={dashboard.quality_report.checks}>{visible=><div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Consistency check results">
               <table className="statistics-table statistics-quality-table">
                 <thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Reported</th><th scope="col">Status</th></tr></thead>
-                <tbody>{dashboard.quality_report.checks.map(check=><tr key={check.code}>
+                <tbody>{visible.map(check=><tr key={check.code}>
                   <td>{check.label}</td><td>{check.expected.toLocaleString("en-IN")}</td><td>{check.actual.toLocaleString("en-IN")}</td>
                   <td><span className={"statistics-quality-status statistics-quality-"+check.status}>{check.status==="match"?"Matched":"Review"}</span></td>
                 </tr>)}</tbody>
               </table>
-            </div>
+            </div>}</ManagementLocalTable>
           </section>
           <p className="admin-statistics-note">{dashboard.quality_report.definition}</p>
           <h2>Recorded Traffic Coverage</h2>

@@ -55,7 +55,7 @@
 @media(max-width:639px) { .command-center-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .command-center-grid,.command-center-insights { grid-template-columns:1fr; } .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } .command-center-chart { gap:.25rem; } .command-center-quality > div { padding:.35rem; } }
 
 /* TASK-005.03: compact Midnight Cyan header, isolated from dashboard cards. */
-.command-center .command-live-header { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; min-width:0; gap:.45rem; padding:.75rem 1.1rem; color:#e6edf5; background:#304a64; }
+.command-center .command-live-header { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; min-width:0; gap:.45rem; padding:.75rem 1.1rem; color:#e6edf5; background:#1C2C42; background-image:none; }
 .command-live-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; color:#bfd0e2; font-size:.68rem; letter-spacing:.04em; }
 .command-live-header .command-live-top h1 { font-size:.72rem; font-weight:600; margin:0; color:#bfd0e2; letter-spacing:.06em; }
 .command-live-header .command-live-refresh { box-sizing:border-box; flex:0 0 30px; align-self:center; margin:0 0 0 auto; padding:0; border:0; background:transparent; color:#e6edf5; width:30px; height:30px; display:grid; place-items:center; line-height:0; cursor:pointer; }
@@ -100,5 +100,5 @@
 
 /* Adaptive range control: retain the existing banner grid and height. */
 .command-live-range { min-width:0; max-width:66px; margin-left:auto; border:0; padding:0; font:inherit; line-height:1.2; color:#69d6dd; background:transparent; cursor:pointer; }
-.command-live-range option { background:#304a64; color:#e6edf5; }
+.command-live-range option { background:#1C2C42; color:#e6edf5; }
 .command-live-range:focus-visible { outline:2px solid #69d6dd; outline-offset:2px; }

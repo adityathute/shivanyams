@@ -211,9 +211,6 @@
 .staff-admin .staff-permissions-panel input.staff-modern-switch{width:32px;height:18px;flex-basis:32px}
 .staff-admin .staff-permissions-panel input.staff-modern-switch::before{width:12px;height:12px}
 .staff-admin .staff-permissions-panel input.staff-modern-switch:checked::before{transform:translateX(14px)}
-.staff-admin .staff-permission-info{position:relative;display:inline-flex;align-items:center;color:#2563eb;flex:none;cursor:help}
-.staff-admin .staff-permission-info>[role=tooltip]{display:none;position:absolute;z-index:12;bottom:calc(100% + 6px);right:0;width:220px;max-width:70vw;padding:8px;background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text,#172b45);border:1px solid var(--shivanya-color-border,#dbe5f1);border-radius:6px;box-shadow:0 4px 14px #0002;font-size:11px;line-height:1.4;font-weight:400;white-space:normal}
-.staff-admin .staff-permission-info:is(:hover,:focus)>[role=tooltip]{display:block}
 .staff-admin .staff-permission-matrix{border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:7px;min-width:0}
 .staff-admin :is(.staff-permission-matrix-header,.staff-permission-matrix-row){display:grid;grid-template-columns:minmax(100px,1.5fr) minmax(60px,.6fr) minmax(60px,.6fr) minmax(110px,1fr) minmax(110px,1fr);align-items:center;gap:8px;padding:6px 10px;font-size:12px}
 .staff-admin .staff-permission-matrix-header{background:var(--shivanya-color-surface-secondary,#f1f5f9);font-weight:600;border-radius:6px 6px 0 0;color:var(--shivanya-color-text-secondary,#64748b)}
@@ -262,3 +259,30 @@
  .staff-admin .staff-permission-save-footer{flex-wrap:wrap}
  .staff-admin .staff-permission-save-footer>.admin-top-actions{margin-inline-start:auto}
 }
+
+/* Compact categories, overview and mobile save actions. */
+.staff-admin .staff-category-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:13px}
+.staff-admin .staff-category-heading small{font-weight:400;font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-admin .staff-manage-page .staff-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.staff-admin .staff-category-grid label{padding:6px 8px;min-height:36px;box-sizing:border-box}
+.staff-admin .staff-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.staff-admin .staff-overview-card{display:flex;align-items:center;gap:9px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:8px;padding:9px;min-width:0}
+.staff-admin .staff-overview-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:7px;background:#edf2ff;color:#2563eb}
+.staff-admin .staff-overview-copy{display:grid;gap:4px;min-width:0;font-size:12px}
+.staff-admin .staff-overview-status{font-size:11px;font-weight:500;overflow-wrap:anywhere}
+.staff-admin .staff-overview-status[data-level=true]{color:#2563eb}
+.staff-admin .staff-permission-unavailable{font-size:10px;color:#b45309}
+.staff-admin .staff-permission-save-footer>.admin-top-actions{display:flex;align-items:center;gap:8px}
+@media(max-width:760px){
+ .staff-admin .staff-manage-page .staff-category-grid,.staff-admin .staff-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .staff-admin .staff-category-grid label{font-size:11px;padding:5px 7px}
+ .staff-admin .staff-overview-card{padding:7px;gap:6px}
+ .staff-admin .staff-overview-icon{width:26px;height:26px}
+ .staff-admin .staff-overview-copy{font-size:11px}
+ .staff-admin .staff-overview-status{font-size:10px}
+ .staff-admin .staff-permission-save-footer{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .staff-admin .staff-permission-save-footer>.admin-top-actions{display:grid;grid-template-columns:1fr 2fr;width:100%;margin:0;gap:8px}
+ .staff-admin .staff-permission-save-footer>.admin-top-actions>:is(a,button){display:flex;justify-content:center;align-items:center;min-width:0;width:100%;height:36px;min-height:36px;padding:0 6px;font-size:12px;box-sizing:border-box;white-space:nowrap}
+}
+[data-theme=dark] .staff-admin .staff-overview-icon{background:#253751;color:#93c5fd}
+[data-theme=dark] .staff-admin .staff-overview-status[data-level=true]{color:#93c5fd}

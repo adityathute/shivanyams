@@ -51,8 +51,6 @@
 @media(max-width:600px){.seo-compact-overview-grid .seo-audit-ring{width:68px;flex-basis:68px}.seo-compact-overview-grid .seo-audit-summary-copy h3{font-size:15px}.seo-compact-overview-grid .seo-website-facts>div{padding:8px}}
 
 /* Compact Website SEO navigation and mobile report headers. */
-.seo-dashboard-layout .seo-dashboard-back{display:inline-flex;align-items:center;gap:8px;justify-self:start;width:fit-content;color:var(--admin-accent,#075be8);font-size:13px;font-weight:600;text-decoration:none;padding:4px 0}
-.seo-dashboard-layout .seo-dashboard-back:hover{text-decoration:underline}
 .seo-dashboard-layout :is(.seo-compact-overview,.seo-external-panel) :is(.admin-panel-heading,.seo-metric-card-heading){display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:12px}
 .seo-dashboard-layout :is(.seo-compact-overview,.seo-external-panel) :is(.admin-panel-heading>div,.seo-metric-card-heading h3){flex:1 1 0;min-width:0}
 .seo-dashboard-layout :is(.seo-metric-load,.seo-ranking-refresh){display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-height:34px;white-space:nowrap;gap:6px}
@@ -71,7 +69,6 @@
 /* Website SEO only: eliminate accumulated legacy margins and oversized gaps. */
 .management-route .admin-shell > .website-seo-workspace,
 .seo-dashboard-layout.website-seo-workspace{gap:12px}
-.website-seo-workspace > .seo-dashboard-back{padding:0;line-height:1.4;margin:0}
 .website-seo-workspace > .admin-topbar{padding:0;margin:0;gap:0}
 .website-seo-workspace > .admin-topbar h1{margin:4px 0}
 .website-seo-workspace > .admin-topbar p{margin:0;line-height:1.45}
@@ -107,3 +104,19 @@
 .website-seo-workspace .seo-website-panel>.admin-panel-heading{border-bottom:0;padding-bottom:0}
 .website-seo-workspace :is(.seo-website-panel,.seo-external-card,.seo-audit-summary,.seo-website-facts>div,.seo-metric-tile,.seo-ranking-dates>div){border:1px solid var(--admin-border,var(--shivanya-color-border,#dce4ee));border-radius:9px}
 @media(max-width:700px){.website-seo-workspace .seo-external-panel .seo-device-card{border:0;border-radius:0}}
+
+/* Flow text around the top-right action instead of reserving a full button row. */
+.website-seo-workspace :is(.admin-topbar,.admin-panel-heading,.seo-metric-card-heading).seo-flow-heading{display:flow-root;min-width:0;margin:0;padding:0;border-bottom:0}
+.website-seo-workspace .seo-flow-heading :is(h1,h2,h3,p){margin:0;min-width:0;overflow-wrap:anywhere}
+.website-seo-workspace .seo-flow-heading h1{margin:4px 0}
+.website-seo-workspace .seo-flow-heading p{margin:4px 0 0;line-height:1.45}
+.website-seo-workspace .seo-flow-heading .seo-heading-action{float:right;display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:34px;gap:6px;margin:0 0 0 8px;padding:6px 10px;white-space:nowrap;text-decoration:none}
+.website-seo-workspace .seo-flow-heading .seo-mobile-device-refresh{display:none}
+.website-seo-workspace .seo-page-rankings .seo-metric-limitations{border:0}
+@media(max-width:700px){
+.website-seo-workspace .seo-flow-heading .seo-heading-action{width:32px;min-width:32px;min-height:32px;padding:0;margin-left:6px}
+.website-seo-workspace .seo-flow-heading :is(.seo-dashboard-back,.seo-open-report)>span{display:none}
+.website-seo-workspace .seo-flow-heading .seo-mobile-device-refresh{display:inline-flex}
+.website-seo-workspace .seo-device-card .seo-measurement-heading :is(h3,.seo-heading-action){display:none}
+.website-seo-workspace .seo-device-card .seo-measurement-heading p{margin:0}
+}

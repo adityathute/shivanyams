@@ -77,7 +77,7 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
   const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   const currentPage=Math.min(page,totalPages-1);
   return <article className="admin-post-panel seo-website-panel seo-page-rankings">
-    <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button seo-ranking-refresh" aria-label="Refresh rankings" title="Refresh rankings" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button></div>
+    <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-ranking-refresh" aria-label="Refresh rankings" title="Refresh rankings" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div>
     {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
     {!report&&<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>{busy?"Collecting page rankings…":"No saved page ranking report yet"}</strong><small>{!state?"Waiting for saved reports.":state.configured?"Refresh rankings to retrieve a report.":"Configure Search Console to retrieve rankings."}</small></div></div>}
@@ -130,8 +130,7 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
     finally{setSaving(false);}
   }
   return <article id="google-page-indexing" className="seo-external-card" style={{scrollMarginTop:"6rem"}}>
-    <div className="seo-metric-card-heading"><h3>Google page indexing</h3><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open report ↗</a></div>
-    <p>Manual snapshot · All known pages · {state?.property??"Property not configured"}</p>
+    <div className="seo-metric-card-heading seo-flow-heading"><a className="admin-secondary-button seo-heading-action seo-open-report" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a><h3>Google page indexing</h3><p>Manual snapshot · All known pages · {state?.property??"Property not configured"}</p></div>
     {report?<><div className="seo-metric-tiles"><Metric label="Indexed" value={report.indexed}/><Metric label="Not indexed" value={report.not_indexed}/></div><p>Report date: {report.report_date} · Entered {dateTime(report.retrieved_at)}</p></>:<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>No saved indexing report</strong><small>Enter the exact counts from your Search Console report.</small></div></div>}
     <p>Use the exact totals from the same Search Console property and report date. Do not use sitemap-only or issue-detail totals. Not indexed includes legitimate exclusions.</p>
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
@@ -191,8 +190,7 @@ export function ExternalSeoMetrics(){
   function renderCard(service:typeof services[number]){
       const state=data[service.id],value=state?.report;
       return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className={"seo-external-card seo-measurement-card"+(service.id.startsWith("pagespeed")?" seo-device-card":"")} data-device={service.id.startsWith("pagespeed")?service.id:undefined} key={service.id}>
-        <div className="seo-metric-card-heading"><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" aria-label={"Refresh "+service.title} title={"Refresh "+service.title} aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>Refresh</span></button></div>
-        <p>{service.description}</p>
+        <div className="seo-metric-card-heading seo-flow-heading seo-measurement-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action" aria-label={"Refresh "+service.title} title={"Refresh "+service.title} aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>Refresh</span></button><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><p>{service.description}</p></div>
         {value&&<Report service={service.id} value={value} previous={state.previous}/>}
         {errors[service.id]&&<p role="alert" className="seo-metric-unavailable">{errors[service.id]} {value?"Previous report retained.":""}</p>}
         {!state&&!errors[service.id]&&<p role="status">Loading saved report…</p>}
@@ -202,11 +200,11 @@ export function ExternalSeoMetrics(){
       </article>;
   }
   return <section className="admin-post-panel seo-website-panel seo-external-panel">
-    <div className="admin-panel-heading seo-metrics-heading"><div><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div><button type="button" className="admin-secondary-button seo-metric-load" aria-label="Refresh all" title="Refresh all" aria-busy={anyBusy} disabled={anyBusy||!services.some(service=>data[service.id]?.configured)} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button></div>
+    <div className="admin-panel-heading seo-metrics-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh all" title="Refresh all" aria-busy={anyBusy} disabled={anyBusy||!services.some(service=>data[service.id]?.configured)} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div>
     {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
     <div className="seo-external-grid seo-persistent-grid seo-overview-grid">{services.slice(0,3).map(renderCard)}</div>
     <section className="seo-external-card seo-pagespeed-panel" data-device={device}>
-      <div className="seo-metric-card-heading"><h3>PageSpeed Insights</h3></div>
+      <div className="seo-metric-card-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action seo-mobile-device-refresh" aria-label="Refresh selected PageSpeed report" title="Refresh selected PageSpeed report" aria-busy={!!busy[device]} disabled={anyBusy||!data[device]?.configured} onClick={()=>void load(device,true)}><RefreshGlyph size={15} spinning={!!busy[device]}/><span>Refresh</span></button><h3>PageSpeed Insights</h3></div>
       <div className="seo-audit-tabs seo-device-tabs" aria-label="PageSpeed device">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{id==="pagespeed"?<><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></>:<><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></>}</svg>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>
       <div className="seo-pagespeed-grid">{services.slice(3).map(renderCard)}</div>
     </section>

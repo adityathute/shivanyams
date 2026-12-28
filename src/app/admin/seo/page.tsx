@@ -45,13 +45,12 @@ function SeoDashboard({accountId}:{accountId:string}) {
   }
   const totalChecks=groups.reduce((sum,group)=>sum+group.rules.length,0);
   return <div className="seo-dashboard-layout website-seo-workspace">
-    <Link className="seo-dashboard-back" href="/admin"><ArrowLeftIcon size={16} decorative/>Back to Dashboard</Link>
-    <header className="admin-topbar">
-      <div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div>
-
+    <header className="admin-topbar seo-flow-heading">
+      <Link className="admin-secondary-button seo-heading-action seo-dashboard-back" href="/admin" aria-label="Back to Dashboard" title="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span>Back to Dashboard</span></Link>
+      <span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p>
     </header>
     <section className="admin-post-panel seo-website-panel seo-compact-overview">
-      <div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div><button type="button" className="admin-secondary-button seo-metric-load" aria-label="Refresh website audit" title="Refresh website audit" aria-busy={busy} disabled={busy||!restored} onClick={()=>void run()}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button></div>
+      <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh website audit" title="Refresh website audit" aria-busy={busy} disabled={busy||!restored} onClick={()=>void run()}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}
       {report?<div className="seo-compact-overview-grid"><SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>
         <div className="seo-website-facts">

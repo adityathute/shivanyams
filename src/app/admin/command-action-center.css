@@ -1,8 +1,8 @@
 /* Portal-only Action Center; existing SDK theme tokens and transfer dialogs. */
 .command-center .command-action-center {
-  --action-blue:var(--shivanya-color-primary,var(--cc-accent));
-  --action-soft:color-mix(in srgb,var(--action-blue) 8%,var(--cc-card));
-  --action-hover:color-mix(in srgb,var(--action-blue) 13%,var(--cc-card));
+  --action-blue:#2563eb; --action-green:#15803d; --action-purple:#7c3aed;
+  --action-teal:#0d9488; --action-amber:#b45309; --action-red:#dc2626;
+  --action-indigo:#6366f1; --action-gold:#a16207; --action-slate:#64748b;
   --action-group:var(--shivanya-color-surface-secondary,var(--shivanya-color-background,#f8fafc));
   display:flex; flex-direction:column; align-self:start; min-width:0; gap:16px;
   container-type:inline-size;
@@ -15,12 +15,14 @@
 .command-action-center .command-action-primary > :is(button.admin-export-manager-trigger,button.admin-post-import-trigger) {
   display:flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;
   width:100%; min-width:0; min-height:44px; height:auto; padding:8px 5px; margin:0;
-  border:1px solid var(--action-blue); border-radius:8px; font-size:12px; font-weight:600;
+  border:1px solid color-mix(in srgb,var(--action-tone) 45%,var(--cc-card)); border-radius:8px; font-size:12px; font-weight:600;
+  color:color-mix(in srgb,var(--action-tone) 75%,var(--cc-text));
+  background:color-mix(in srgb,var(--action-tone) 6%,var(--cc-card));
   line-height:1.25; text-align:center; white-space:normal;
   transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-.command-action-center .command-action-primary > button.admin-export-manager-trigger { background:var(--action-blue); color:var(--shivanya-color-primary-foreground,#fff); }
-.command-action-center .command-action-primary > button.admin-post-import-trigger { color:var(--cc-accent); background:var(--action-soft); }
+.command-action-center .command-action-primary > button.admin-export-manager-trigger { --action-tone:var(--action-blue); }
+.command-action-center .command-action-primary > button.admin-post-import-trigger { --action-tone:var(--action-green); }
 .command-action-primary > button svg { flex-shrink:0; }
 .command-action-primary > button span { min-width:0; white-space:normal; }
 .command-action-groups { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
@@ -37,16 +39,27 @@
   font-size:12px; font-weight:500; line-height:1.3; text-decoration:none;
   transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-.command-action-icon { display:grid; place-items:center; flex:0 0 26px; height:26px; border-radius:6px; background:var(--action-soft); color:var(--cc-accent); }
+.command-action-link[data-tone="blue"] { --action-tone:var(--action-blue); }
+.command-action-link[data-tone="green"] { --action-tone:var(--action-green); }
+.command-action-link[data-tone="purple"] { --action-tone:var(--action-purple); }
+.command-action-link[data-tone="teal"] { --action-tone:var(--action-teal); }
+.command-action-link[data-tone="amber"] { --action-tone:var(--action-amber); }
+.command-action-link[data-tone="red"] { --action-tone:var(--action-red); }
+.command-action-link[data-tone="indigo"] { --action-tone:var(--action-indigo); }
+.command-action-link[data-tone="gold"] { --action-tone:var(--action-gold); }
+.command-action-link[data-tone="slate"] { --action-tone:var(--action-slate); }
+.command-action-icon { display:grid; place-items:center; flex:0 0 26px; height:26px; color:color-mix(in srgb,var(--action-tone,var(--action-blue)) 75%,var(--cc-text)); }
 .command-action-label { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .command-action-count { flex:0 0 auto; max-width:34%; color:var(--cc-muted); font-size:12px; font-variant-numeric:tabular-nums; text-align:right; }
 .command-action-count[data-pending="true"] { color:var(--cc-accent); }
 .command-action-arrow { display:flex; flex:0 0 auto; color:var(--cc-muted); }
 @media(hover:hover) and (pointer:fine) {
-  .command-action-center .command-action-link:hover { background:var(--action-hover); border-color:var(--cc-accent); box-shadow:0 2px 5px color-mix(in srgb,var(--action-blue) 12%,transparent); color:var(--cc-accent); }
-  .command-action-center .command-action-primary > button.admin-post-import-trigger:hover { background:var(--action-hover); }
-  .command-action-center .command-action-primary > button.admin-export-manager-trigger:hover { background:color-mix(in srgb,var(--action-blue) 85%,#000); }
+  .command-action-center .command-action-link:hover { background:color-mix(in srgb,var(--action-tone) 3%,var(--cc-card)); border-color:var(--action-tone); }
+  .command-action-center .command-action-link:hover .command-action-arrow { color:color-mix(in srgb,var(--action-tone) 75%,var(--cc-text)); }
+  .command-action-center .command-action-primary > :is(button.admin-export-manager-trigger,button.admin-post-import-trigger):hover { background:color-mix(in srgb,var(--action-tone) 10%,var(--cc-card)); border-color:var(--action-tone); }
 }
+.command-action-center .command-action-link:focus-visible,
+.command-action-center .command-action-primary > :is(button.admin-export-manager-trigger,button.admin-post-import-trigger):focus-visible { outline:2px solid var(--action-tone); outline-offset:2px; }
 @container (min-width:580px) {
   .command-action-groups { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
 }

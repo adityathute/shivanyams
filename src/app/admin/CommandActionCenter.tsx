@@ -18,40 +18,41 @@ type ActionLink = {
   label: string;
   href: string;
   icon: typeof FileTextIcon;
+  tone: "blue" | "green" | "purple" | "teal" | "amber" | "red" | "indigo" | "gold" | "slate";
   count?: keyof AdminNotificationCounts;
   pendingFilter?: string;
 };
 
 const actionGroups: { label: string; items: ActionLink[] }[] = [
   { label: "Content management", items: [
-    { label: "Add new post", href: "/admin/add-post", icon: PlusIcon },
-    { label: "Manage posts", href: "/admin/posts", icon: FileTextIcon },
-    { label: "Content Hub", href: "/admin/notifications", icon: GridIcon, count: "content" },
-    { label: "Manage tags", href: "/admin/tags", icon: TagIcon },
+    { label: "Add new post", href: "/admin/add-post", icon: PlusIcon, tone: "green" },
+    { label: "Manage posts", href: "/admin/posts", icon: FileTextIcon, tone: "blue" },
+    { label: "Content Hub", href: "/admin/notifications", icon: GridIcon, tone: "purple", count: "content" },
+    { label: "Manage tags", href: "/admin/tags", icon: TagIcon, tone: "teal" },
   ] },
   { label: "SEO & Quality", items: [
-    { label: "SEO overview", href: "/admin/seo", icon: GlobeIcon },
-    { label: "Content audit", href: "/admin/seo/content-audit", icon: ClipboardIcon },
-    { label: "SEO review", href: "/admin/seo/review", icon: SearchIcon, count: "seo" },
-    { label: "AdSense readiness", href: "/admin/seo/adsense-readiness", icon: WalletIcon },
+    { label: "SEO overview", href: "/admin/seo", icon: GlobeIcon, tone: "blue" },
+    { label: "Content audit", href: "/admin/seo/content-audit", icon: ClipboardIcon, tone: "amber" },
+    { label: "SEO review", href: "/admin/seo/review", icon: SearchIcon, tone: "purple", count: "seo" },
+    { label: "AdSense readiness", href: "/admin/seo/adsense-readiness", icon: WalletIcon, tone: "green" },
   ] },
   { label: "Community management", items: [
-    { label: "Contact messages", href: "/admin/contact-messages", icon: MailIcon, count: "contact", pendingFilter: "new" },
-    { label: "Comments", href: "/admin/comments", icon: MessagesIcon, count: "comments", pendingFilter: "pending" },
-    { label: "Questions", href: "/admin/questions", icon: QuestionMarkCircleIcon, count: "questions", pendingFilter: "unanswered" },
-    { label: "Reports", href: "/admin/reports", icon: ReportIcon, count: "reports", pendingFilter: "open" },
+    { label: "Contact messages", href: "/admin/contact-messages", icon: MailIcon, tone: "blue", count: "contact", pendingFilter: "new" },
+    { label: "Comments", href: "/admin/comments", icon: MessagesIcon, tone: "teal", count: "comments", pendingFilter: "pending" },
+    { label: "Questions", href: "/admin/questions", icon: QuestionMarkCircleIcon, tone: "amber", count: "questions", pendingFilter: "unanswered" },
+    { label: "Reports", href: "/admin/reports", icon: ReportIcon, tone: "red", count: "reports", pendingFilter: "open" },
   ] },
   { label: "Staff management", items: [
-    { label: "Manage staff & roles", href: "/admin/staff", icon: UsersIcon },
-    { label: "Staff reviews", href: "/admin/staff/review", icon: ClipboardIcon, count: "staff" },
-    { label: "Staff statistics", href: "/admin/staff/statistics", icon: StocksIcon },
+    { label: "Manage staff & roles", href: "/admin/staff", icon: UsersIcon, tone: "indigo" },
+    { label: "Staff reviews", href: "/admin/staff/review", icon: ClipboardIcon, tone: "amber", count: "staff" },
+    { label: "Staff statistics", href: "/admin/staff/statistics", icon: StocksIcon, tone: "teal" },
   ] },
   { label: "Analytics & System", items: [
-    { label: "Website statistics", href: statisticsHref("overview", "30"), icon: StocksIcon },
-    { label: "Analytics Explorer", href: statisticsExplorerHref("website", "30"), icon: AnalyticsIcon },
-    { label: "Registered accounts", href: recordHref("auth-accounts", "all"), icon: UsersIcon },
-    { label: "Achievements", href: "/admin/achievements", icon: BadgeIcon, count: "achievements" },
-    { label: "VPS Health", href: "/admin/vps-health", icon: ServerIcon },
+    { label: "Website statistics", href: statisticsHref("overview", "30"), icon: StocksIcon, tone: "blue" },
+    { label: "Analytics Explorer", href: statisticsExplorerHref("website", "30"), icon: AnalyticsIcon, tone: "purple" },
+    { label: "Registered accounts", href: recordHref("auth-accounts", "all"), icon: UsersIcon, tone: "teal" },
+    { label: "Achievements", href: "/admin/achievements", icon: BadgeIcon, tone: "gold", count: "achievements" },
+    { label: "VPS Health", href: "/admin/vps-health", icon: ServerIcon, tone: "slate" },
   ] },
 ];
 
@@ -84,7 +85,7 @@ export function CommandActionCenter({ counts }: { counts: AdminNotificationCount
             const pending = validCount(count) && count > 0;
             const href = item.pendingFilter && pending ? item.href + "?status=" + item.pendingFilter : item.href;
             const Icon = item.icon;
-            return <Link key={item.label} href={href} prefetch={false} className="command-action-link" title={item.label}>
+            return <Link key={item.label} href={href} prefetch={false} className="command-action-link" data-tone={item.tone} title={item.label}>
               <span className="command-action-icon" aria-hidden="true"><Icon size={16}/></span>
               <span className="command-action-label">{item.label}</span>
               {item.count && <strong className="command-action-count" data-pending={pending} aria-label={validCount(count) ? String(count) + (item.count === "achievements" ? " unread" : " pending") : "Count unavailable"}>{validCount(count) ? <CommandNumber value={count}/> : "—"}</strong>}

@@ -143,17 +143,7 @@
 .command-live-minutes > div { grid-template-columns:minmax(0,1fr); }
 .command-center .admin-notification-count { flex-shrink:1; max-width:35%; }
 
-/* Traffic and Action Center share the existing summary/notification requests. */
-.command-center-traffic,.command-action-center { display:flex; flex-direction:column; gap:.55rem; }
-.command-action-groups { display:grid; gap:.65rem; }
-.command-action-group h3 { color:var(--cc-muted); font-size:.73rem; font-weight:600; margin:0 0 .3rem; }
-.command-action-group .command-center-links { border:1px solid var(--cc-border); border-radius:.65rem; padding:0 .55rem; }
-.command-action-group .command-center-links a:first-child { border-top:0; }
-.command-action-group .command-center-links a { min-height:2.45rem; }
-.command-action-count { min-width:2.25rem; max-width:42%; color:var(--cc-muted); text-align:right; font-variant-numeric:tabular-nums; }
-.command-action-count[data-pending="true"] { color:var(--cc-accent); }
-.command-action-footer { border-top:1px solid var(--cc-border); padding-top:.65rem; margin-top:auto; display:grid; gap:.25rem; }
-@media(max-width:639px) { .command-action-group .command-center-links a { min-height:44px; } }
+.command-center-traffic { display:flex; flex-direction:column; gap:.55rem; }
 
 /* Command Center only: SDK animated numbers and subtle hover. */
 .command-center .command-animated-number { min-width:0; max-width:100%; font-variant-numeric:tabular-nums; }
@@ -174,17 +164,6 @@
   }
 }
 @media(prefers-reduced-motion:reduce) { .command-center .command-center-metric { transition:none; } .command-center .command-center-metric:hover { transform:none; } }
-.command-action-center { align-self:start; min-width:0; gap:12px; }
-.command-action-center .command-action-groups { grid-template-columns:minmax(0,1fr); gap:.65rem; }
-.command-action-center .command-action-group .command-center-links a { min-height:2.2rem; min-width:0; }
-.command-action-center .command-center-links a > span:first-child { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.command-action-center .command-action-count { flex-shrink:0; }
-.command-action-center .command-action-footer { margin-top:0; }
-@media(max-width:1023px) and (min-width:640px) {
-  .command-action-center .command-action-groups { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
-}
-@media(max-width:639px) { .command-action-center .command-action-group .command-center-links a { min-height:44px; } }
-
 /* Pointer focus must not introduce a browser-default black outline.
    Retain an explicit, inset accent ring on keyboard-focused scrolling regions. */
 .command-center :is(a,button,select,.command-center-metrics,.command-traffic-table-wrap):focus:not(:focus-visible) { outline:none; }

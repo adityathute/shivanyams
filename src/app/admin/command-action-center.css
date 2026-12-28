@@ -1,0 +1,59 @@
+/* Portal-only Action Center; existing SDK theme tokens and transfer dialogs. */
+.command-center .command-action-center {
+  --action-blue:var(--shivanya-color-primary,var(--cc-accent));
+  --action-soft:color-mix(in srgb,var(--action-blue) 8%,var(--cc-card));
+  --action-hover:color-mix(in srgb,var(--action-blue) 13%,var(--cc-card));
+  --action-group:var(--shivanya-color-surface-secondary,var(--shivanya-color-background,#f8fafc));
+  display:flex; flex-direction:column; align-self:start; min-width:0; gap:16px;
+  container-type:inline-size;
+}
+.command-action-heading { align-items:flex-start; gap:8px; }
+.command-action-heading > div:first-child { min-width:0; }
+.command-action-total { flex:0 1 40%; min-width:0; display:grid; justify-items:end; gap:2px; text-align:right; }
+.command-action-total strong { color:var(--cc-accent); min-width:0; max-width:100%; }
+.command-action-total small { white-space:nowrap; font-size:11px; }
+.command-action-primary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:stretch; }
+.command-action-center .command-action-primary > :is(button.admin-export-manager-trigger,button.admin-post-import-trigger) {
+  display:flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;
+  width:100%; min-width:0; min-height:44px; height:auto; padding:8px 5px; margin:0;
+  border:1px solid var(--action-blue); border-radius:8px; font-size:12px; font-weight:600;
+  line-height:1.25; text-align:center; white-space:normal;
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.command-action-center .command-action-primary > button.admin-export-manager-trigger { background:var(--action-blue); color:var(--shivanya-color-primary-foreground,#fff); }
+.command-action-center .command-action-primary > button.admin-post-import-trigger { color:var(--cc-accent); background:var(--action-soft); }
+.command-action-primary > button svg { flex-shrink:0; }
+.command-action-primary > button span { min-width:0; white-space:normal; }
+.command-action-groups { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.command-action-group {
+  min-width:0; border:1px solid var(--cc-border); border-radius:10px;
+  background:var(--action-group); padding:8px; display:grid; gap:6px;
+}
+.command-action-group h3 { color:var(--cc-muted); font-size:11px; font-weight:600; margin:2px 2px 3px; }
+.command-action-rows { display:grid; gap:4px; min-width:0; }
+.command-action-center .command-action-link {
+  display:flex; align-items:center; gap:6px; min-width:0; min-height:38px;
+  box-sizing:border-box; padding:5px; border:1px solid var(--cc-border);
+  border-radius:8px; background:var(--cc-card); color:var(--cc-text);
+  font-size:12px; font-weight:500; line-height:1.3; text-decoration:none;
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.command-action-icon { display:grid; place-items:center; flex:0 0 26px; height:26px; border-radius:6px; background:var(--action-soft); color:var(--cc-accent); }
+.command-action-label { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.command-action-count { flex:0 0 auto; max-width:34%; color:var(--cc-muted); font-size:12px; font-variant-numeric:tabular-nums; text-align:right; }
+.command-action-count[data-pending="true"] { color:var(--cc-accent); }
+.command-action-arrow { display:flex; flex:0 0 auto; color:var(--cc-muted); }
+@media(hover:hover) and (pointer:fine) {
+  .command-action-center .command-action-link:hover { background:var(--action-hover); border-color:var(--cc-accent); box-shadow:0 2px 5px color-mix(in srgb,var(--action-blue) 12%,transparent); color:var(--cc-accent); }
+  .command-action-center .command-action-primary > button.admin-post-import-trigger:hover { background:var(--action-hover); }
+  .command-action-center .command-action-primary > button.admin-export-manager-trigger:hover { background:color-mix(in srgb,var(--action-blue) 85%,#000); }
+}
+@container (min-width:580px) {
+  .command-action-groups { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+}
+@media(max-width:639px) {
+  .command-action-center .command-action-link { min-height:44px; padding:6px 8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .command-action-center .command-action-link,.command-action-center .command-action-primary > button { transition:none; }
+}

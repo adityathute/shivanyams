@@ -67,3 +67,38 @@
 .seo-external-panel>.seo-metric-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .seo-external-panel>.seo-metric-links>a{font-size:11px;min-width:0;white-space:normal}
 }
+
+/* Website SEO only: eliminate accumulated legacy margins and oversized gaps. */
+.management-route .admin-shell > .website-seo-workspace,
+.seo-dashboard-layout.website-seo-workspace{gap:12px}
+.website-seo-workspace > .seo-dashboard-back{padding:0;line-height:1.4;margin:0}
+.website-seo-workspace > .admin-topbar{padding:0;margin:0;gap:0}
+.website-seo-workspace > .admin-topbar h1{margin:4px 0}
+.website-seo-workspace > .admin-topbar p{margin:0;line-height:1.45}
+.website-seo-workspace .seo-website-panel{padding:12px;gap:12px}
+.website-seo-workspace .seo-website-panel>.admin-panel-heading{margin:0;padding:0 0 8px;gap:8px}
+.website-seo-workspace .seo-external-panel .seo-external-card{padding:12px;gap:8px;align-content:start}
+.website-seo-workspace .seo-external-panel .seo-metric-card-heading{margin:0;padding:0;gap:8px;align-items:center;min-height:0}
+.website-seo-workspace .seo-external-panel .seo-external-card>p,
+.website-seo-workspace .seo-external-panel .seo-external-card>small,
+.website-seo-workspace .seo-external-panel .seo-external-card>dl{margin:0;line-height:1.45}
+.website-seo-workspace .seo-external-panel .seo-metric-footer{padding:8px;gap:6px}
+.website-seo-workspace .seo-external-panel .seo-metric-tile{padding:8px;gap:4px}
+.website-seo-workspace .seo-external-panel .seo-metric-tiles{gap:8px}
+.website-seo-workspace .seo-external-panel .seo-report-empty{padding:8px;gap:8px}
+.website-seo-workspace .seo-external-panel .seo-ranking-dates>div{padding:8px}
+.website-seo-workspace .seo-audit-checks,.website-seo-workspace .seo-audit-results{gap:8px}
+.website-seo-workspace .seo-audit-check{padding:10px}
+@media(max-width:700px){
+.management-route .admin-shell > .website-seo-workspace,
+.seo-dashboard-layout.website-seo-workspace{gap:8px}
+.website-seo-workspace .seo-website-panel{padding:10px;gap:8px}
+.website-seo-workspace .seo-external-panel :is(.seo-overview-grid,.seo-pagespeed-grid,.seo-ranking-summary,.seo-ranking-dates,.seo-ranking-filters){gap:8px}
+.website-seo-workspace .seo-external-panel .seo-external-card{padding:10px;gap:8px}
+.website-seo-workspace .seo-external-panel .seo-device-card{padding:0}
+.website-seo-workspace .seo-compact-overview-grid,.website-seo-workspace .seo-compact-overview-grid .seo-website-facts{gap:8px}
+.website-seo-workspace .seo-compact-overview-grid .seo-audit-summary{padding:8px;gap:8px}
+.website-seo-workspace .seo-external-panel .seo-metric-footer{margin-top:0}
+.website-seo-workspace .seo-external-panel .seo-external-card dl>div{padding:4px 0}
+.website-seo-workspace :is(.seo-metric-load,.seo-ranking-refresh){width:32px;min-width:32px;min-height:32px}
+}

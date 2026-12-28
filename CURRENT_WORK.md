@@ -213,3 +213,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Website SEO responsive polish (28 Dec 2026)
 
 - Approved six ranking cards on wide desktop, two on mobile, category filter, synchronized ascending/descending labels, clickable shortened HTTPS URLs, explicit missing-period labels, compact pagination and external links. Mobile report refresh icons stay right with accessible labels and shared spin animation. PageSpeed device tabs share a row with device icons. Back link above heading matches requested navigation style. No backend or metric changes. Browser/build verification pending.
+
+## Website SEO spacing refinement (28 Dec 2026)
+
+- Scoped compact spacing to Website SEO only: 12px desktop section gaps, 8px mobile gaps, reduced header/back-link spacing, centered refresh controls, reset report paragraph and definition-list margins, reduced card, metric, metadata, ranking and audit-check padding. Desktop equal-height report cards retained; mobile automatic footer whitespace removed. Browser/build verification pending.

@@ -44,7 +44,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
     finally { if (controller.current === current) { controller.current = null; setBusy(false); } }
   }
   const totalChecks=groups.reduce((sum,group)=>sum+group.rules.length,0);
-  return <div className="seo-dashboard-layout">
+  return <div className="seo-dashboard-layout website-seo-workspace">
     <Link className="seo-dashboard-back" href="/admin"><ArrowLeftIcon size={16} decorative/>Back to Dashboard</Link>
     <header className="admin-topbar">
       <div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div>

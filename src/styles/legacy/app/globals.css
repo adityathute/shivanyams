@@ -90,7 +90,11 @@ html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-
 /* Shared focus treatment: replace browser black focus outlines, never hide keyboard focus. */
 html body :is(a,button,input,textarea,select,summary,[tabindex],[contenteditable="true"]):focus:not(:focus-visible){outline:none!important}
 html body :is(a,button,input,textarea,select,summary,[tabindex],[contenteditable="true"]):focus-visible{outline-color:var(--shivanya-color-primary,#2563eb)!important}
-html body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select):focus-visible{outline:2px solid var(--shivanya-color-primary,#2563eb)!important;outline-offset:1px}
-html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input) input:focus{outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important}
+/* Native fields retain their existing focus border or SDK ring; do not add a second outline. */
+html body :is(input,textarea,select):focus-visible{outline-color:var(--shivanya-color-primary,#2563eb)}
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input) input:is(:focus,:focus-visible){outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important}
 html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input):focus-within{border-color:var(--shivanya-color-primary,#2563eb);box-shadow:0 0 0 2px color-mix(in srgb,var(--shivanya-color-primary,#2563eb) 20%,transparent)}
 @media(forced-colors:active){html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input):focus-within{outline:2px solid Highlight!important;outline-offset:2px}}
+
+/* Composite inputs have one focus indicator on the wrapper, not the inner field. */
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(:focus,:focus-visible){outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important}

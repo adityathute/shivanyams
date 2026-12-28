@@ -185,3 +185,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Preview return action label (28 Dec 2026)
 
 - Admin post preview Back to Posts returns to Manage Posts (/admin/posts), retaining validated list filters and pagination. Staff preview uses Back to Posts with existing staff management destination; administrator submission review uses Back to Submissions with existing review destination. Mobile retains compact Back label. Browser verification pending.
+
+## Shared inner focus outline correction (28 Dec 2026)
+
+- Removed the global forced 2px input focus outline introduced in ce879988; its three :not() selectors had higher specificity than composite search resets. Explicitly suppress inner focus outlines in shared search/tag controls, retaining the wrapper focus indicator and native/SDK keyboard focus elsewhere. Browser computed-style verification pending.

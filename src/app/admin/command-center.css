@@ -16,7 +16,9 @@
 .command-center-card p,.command-center-card small { color:var(--cc-muted); font-size:.77rem; }
 .command-center-card p { margin:.4rem 0 .65rem; }
 .command-center-card a { color:var(--cc-accent); font-size:.78rem; text-decoration:none; }
-.command-center-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,calc(25% - 12px)); gap:16px; align-items:start; }
+.command-center-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,calc(25% - 12px)); gap:16px; align-items:stretch; }
+.command-center-primary { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.command-center .command-center-main > .command-action-center { align-self:stretch; }
 .command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:16px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; }
 /* White KPI surfaces in light theme; preserve accessible dark-theme colors. */
 .command-center-metrics { --kpi-bg:#fff; --kpi-border:#dfe6ee; --kpi-text:#172b4d; --kpi-muted:#52647b; --kpi-accent:#0e7490; --kpi-icon-bg:#e8f5f8; --kpi-good:#15803d; --kpi-warning:#a16207; --kpi-poor:#b91c1c; --kpi-placeholder:#e2e8f0; }

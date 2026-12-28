@@ -15,6 +15,7 @@ import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import AdminLiveHeader from "./AdminLiveHeader";
 import AdminKpiRow, { type CommandSummary } from "./AdminKpiRow";
 import { CommandTraffic } from "./CommandTraffic";
+import { CommandRevenue } from "./CommandRevenue";
 import { CommandActionCenter } from "./CommandActionCenter";
 import "./command-center.css";
 
@@ -70,7 +71,10 @@ export default function AdminCommandCenter() {
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
     <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
     <div className="command-center-main">
-      <CommandTraffic key={`traffic-${account}`} account={account}/>
+      <div className="command-center-primary">
+        <CommandTraffic key={`traffic-${account}`} account={account}/>
+        <CommandRevenue/>
+      </div>
       <CommandActionCenter key={`actions-${account}`} counts={counts}/>
     </div>
   </div></main></CommandNumberMotion>;

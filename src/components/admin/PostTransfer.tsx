@@ -38,17 +38,24 @@ function reviewValue(value: unknown) {
 
 function ReviewChanges({ row, index, total, onSelect, busy }: { row: ImportRow; index:number; total:number; onSelect:(index:number)=>void; busy:boolean }) {
   const [language, setLanguage] = useState("all");
+  const [kindFilter,setKindFilter]=useState<ReviewChange["kind"]|null>(null);
+  const changes=row.changes||[];
+  const localized=changes.filter(change=>{
+    const suffix=change.path.map(part=>String(part).match(/_(en|mr|hi)$/)?.[1]).filter(Boolean).pop();
+    return language==="all"||!suffix||suffix===language;
+  });
+  const visible=localized.filter(change=>kindFilter===null||change.kind===kindFilter);
+  const counts=(["added","modified","removed"] as const).map(kind=>({kind,count:localized.filter(change=>change.kind===kind).length}));
   return <section className="post-import-review post-import-review-panel" aria-label="Review changes">
     <div className="post-import-review-heading"><h3><ShieldCheckIcon size={17}/> Review changes</h3><small>{index+1} / {total}</small></div>
     <h4 className="post-import-selected-title">{row.title}</h4>
-    <Select label="Language" value={language} fullWidth size="md" options={[{value:"all",label:"All languages"},{value:"en",label:"English"},{value:"mr",label:"Marathi"},{value:"hi",label:"Hindi"}]} onChange={event => setLanguage(event.target.value)} />
+    {row.action==="update"&&row.changes!==undefined&&<div className="post-import-review-toolbar">
+      <div className="post-import-review-counts" role="group" aria-label="Filter changes by type">
+        {counts.map(({kind,count})=><button key={kind} type="button" data-kind={kind} aria-pressed={kindFilter===kind} disabled={busy} title={kindFilter===kind?"Show all change types":"Show only "+kind+" changes"} onClick={()=>setKindFilter(current=>current===kind?null:kind)}>{count} {kind}</button>)}
+      </div>
+      <div className="post-import-review-language"><Select aria-label="Language" value={language} fullWidth size="sm" disabled={busy} options={[{value:"all",label:"All languages"},{value:"en",label:"English"},{value:"mr",label:"Marathi"},{value:"hi",label:"Hindi"}]} onChange={event => setLanguage(event.target.value)} /></div>
+    </div>}
     {row.action!=="update"?<p className="post-import-review-message">{row.action==="replace"?"Review the selected private draft replacement before importing.":"New draft — no existing values to compare."}</p>:[row].map(row => {
-      const changes = row.changes || [];
-      const visible = changes.filter(change => {
-        const key = String(change.path[change.path.length - 1]);
-        const suffix = key.match(/_(en|mr|hi)$/)?.[1];
-        return language === "all" || !suffix || suffix === language;
-      });
       const groups = new Map<string, ReviewChange[]>();
       for (const change of visible) {
         const section = String(change.path[0]);
@@ -56,9 +63,8 @@ function ReviewChanges({ row, index, total, onSelect, busy }: { row: ImportRow; 
       }
       return <article key={row.category + "/" + row.slug} className="post-import-review-post">
         {row.changes === undefined ? <p>Change preview unavailable. Check that the API is updated.</p> : !changes.length ? <p>No changes found.</p> : <>
-          <p className="post-import-review-counts">{(["added","modified","removed"] as const).map(kind => <span key={kind} data-kind={kind}>{changes.filter(change => change.kind === kind).length} {kind}</span>)}</p>
           {changes.some(change => change.kind === "removed") && <Alert color="warning" title="Existing information will be removed">Review the removed values before confirming.</Alert>}
-          {!visible.length && <p>No changes for this language.</p>}
+          {!visible.length && <p className="post-import-review-message" role="status">{kindFilter?"No "+kindFilter+" changes for the selected language.":"No changes for this language."}</p>}
           {Array.from(groups, ([section, items]) => <details key={section} className="post-import-review-section">
             <summary>{reviewLabel([section])} ({items.length})</summary>
             {items.map(change => <div key={JSON.stringify(change.path)} className="post-import-review-change">
@@ -123,7 +129,7 @@ function ImportReview({rows,completed,staff,reviewOpen,busy,error}:{rows:ImportR
       {showSkipped&&<div className="post-import-list-body"><ol className="post-import-result-list" start={skipPage*5+1}>{unchanged.slice(skipPage*5,(skipPage+1)*5).map((row,i)=><li key={row.category+"/"+row.slug}><div className="post-import-skipped-row"><span className="post-import-row-number">{String(skipPage*5+i+1).padStart(2,"0")}</span><span className="post-import-row-copy"><strong>{row.title}</strong><small>{categories.find(([value])=>value===row.category)?.[1]||row.category}</small></span><span className="post-import-row-action" data-kind="unchanged">Unchanged</span></div></li>)}</ol>
       {unchanged.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={skipPage===0} onClick={()=>setSkippedPage(skipPage-1)}>Previous</button><small>{skipPage*5+1}–{Math.min(skipPage*5+5,unchanged.length)} of {unchanged.length}</small><button type="button" className="admin-secondary-button" disabled={(skipPage+1)*5>=unchanged.length} onClick={()=>setSkippedPage(skipPage+1)}>Next</button></div>}</div>}</>}
     </section>
-    {reviewOpen&&!completed&&active&&<ReviewChanges row={active} index={index} total={changed.length} onSelect={select} busy={busy}/>}
+    {reviewOpen&&!completed&&active&&<ReviewChanges key={active.category+"/"+active.slug} row={active} index={index} total={changed.length} onSelect={select} busy={busy}/>}
   </>;
 }
 

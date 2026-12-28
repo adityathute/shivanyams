@@ -43,7 +43,23 @@
 .post-import-selected-title{margin:0;font-size:13px;overflow-wrap:anywhere}
 .admin-post-import-dialog .post-import-review-post{padding:0;border:0}
 .admin-post-import-dialog .post-import-review-counts{font-size:11px;gap:6px}
-.admin-post-import-dialog .post-import-review-counts span{padding:3px 7px;border:1px solid currentColor;border-radius:5px}
+.admin-post-import-dialog .post-import-review-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap}
+.admin-post-import-dialog .post-import-review-toolbar .post-import-review-counts{display:flex;align-items:center;flex:1 1 auto;gap:6px;flex-wrap:wrap;min-width:0}
+.admin-post-import-dialog .post-import-review-language{flex:0 1 148px;min-width:124px;margin-inline-start:auto}
+.admin-post-import-dialog .post-import-review-language .shivanya-select{font-size:12px;min-height:32px}
+.admin-post-import-dialog .post-import-review-counts button{--review-filter:#175cd3;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;padding:5px 8px;min-height:30px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--review-filter) 55%,var(--shivanya-color-border,#dce3ec));border-radius:6px;background:color-mix(in srgb,var(--review-filter) 4%,var(--shivanya-color-background,#fff));color:var(--review-filter);font:inherit;font-weight:600;cursor:pointer}
+.admin-post-import-dialog .post-import-review-counts button[data-kind="added"]{--review-filter:#15803d;color:var(--review-filter)}
+.admin-post-import-dialog .post-import-review-counts button[data-kind="modified"]{--review-filter:#175cd3;color:var(--review-filter)}
+.admin-post-import-dialog .post-import-review-counts button[data-kind="removed"]{--review-filter:#b91c1c;color:var(--review-filter)}
+.admin-post-import-dialog .post-import-review-counts button:hover:not(:disabled){border-color:var(--review-filter);background:color-mix(in srgb,var(--review-filter) 10%,var(--shivanya-color-background,#fff))}
+.admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"]{border-color:var(--review-filter);background:var(--review-filter);color:#fff}
+.admin-post-import-dialog .post-import-review-counts button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.admin-post-import-dialog .post-import-review-counts button:disabled{opacity:.7;cursor:default}
+[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[data-kind="added"]{--review-filter:#86efac;color:var(--review-filter)}
+[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[data-kind="modified"]{--review-filter:#93c5fd;color:var(--review-filter)}
+[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[data-kind="removed"]{--review-filter:#fca5a5;color:var(--review-filter)}
+[data-theme="dark"] .admin-post-import-dialog .post-import-review-counts button[aria-pressed="true"]{color:#111827}
+@media(max-width:480px){.admin-post-import-dialog .post-import-review-toolbar{gap:7px}.admin-post-import-dialog .post-import-review-counts button{padding:4px 6px;font-size:10px}.admin-post-import-dialog .post-import-review-language{flex-basis:124px;min-width:110px}}
 .admin-post-import-dialog .post-import-review [data-kind="modified"]{color:#175cd3}
 .admin-post-import-dialog .post-import-review-values>div:first-child{background:color-mix(in srgb,#b91c1c 4%,var(--shivanya-color-surface,#fff))}
 .admin-post-import-dialog .post-import-review-values>div:last-child{background:color-mix(in srgb,#15803d 4%,var(--shivanya-color-surface,#fff))}

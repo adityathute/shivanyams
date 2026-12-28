@@ -108,7 +108,13 @@ dialog.admin-post-import-dialog > .post-import-footer.post-import-progress-foote
 @media(max-width:640px){.admin-post-import-dialog .post-import-summary-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Keep the SDK file list and input, replacing the large dropzone after selection. */
-dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected{gap:8px}
+/* The selected SDK upload control and heading share one grid row. */
+dialog.admin-post-import-dialog .post-import-upload[data-selected="true"]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
+dialog.admin-post-import-dialog .post-import-upload[data-selected="true"]>h3{grid-column:1;grid-row:1;margin:0;min-width:0}
+dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected{display:contents}
+dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected>.shivanya-file-dropzone{grid-column:2;grid-row:1;white-space:nowrap}
+dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected>.shivanya-file-list{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
+dialog.admin-post-import-dialog .post-import-upload[data-selected="true"]>.post-import-help{grid-column:1/-1;margin:0}
 dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected .shivanya-file-dropzone{display:flex;justify-self:end;align-items:center;justify-content:center;gap:6px;width:auto;min-height:32px;padding:6px 10px;border:1px solid #9bb9ea;border-radius:7px;background:color-mix(in srgb,#2563eb 5%,var(--shivanya-color-background,#fff));color:#175cd3;font-size:11px}
 dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-dropzone:hover:not(:disabled){border-color:#2563eb}
 dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:9px;background:var(--shivanya-color-background,#fff)}

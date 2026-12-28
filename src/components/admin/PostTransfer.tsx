@@ -400,7 +400,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           <div className="post-import-kit-copy"><h3>Universal import kit</h3><p>8 category schemas, templates and AI review instructions.</p></div>
           <Button type="button" variant="outline" className="post-import-kit-button" disabled={busy} loading={pendingAction==="kit"} startIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download Kit</Button>
         </section>
-        <section className="post-import-upload" aria-label="Upload JSON">
+        <section className="post-import-upload" data-selected={files.length>0} aria-label="Upload JSON">
           <h3>Upload Post File</h3>
           <FileUpload key={uploadKey} className={files.length?"post-import-files-selected":undefined} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} multiple={!inside} maxFiles={maxPosts} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { resetValidation(); setFiles([]); setUploadKey(key => key + 1); setError(message); }}>
             {files.length?<><UploadIcon size={15}/><strong>Change files</strong></>:<>

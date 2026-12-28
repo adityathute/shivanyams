@@ -19,6 +19,8 @@ import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificat
 import { StaffDashboardSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
+import { postMetricSortOptions } from "../../lib/post-management-sort";
+import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
@@ -52,6 +54,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const [search, setSearch] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  useEffect(()=>{if(filters.sort==="audit_asc"||filters.sort==="audit_desc")return subscribeContentAuditUpdates(()=>setRevision(value=>value+1));},[filters.sort]);
   const [pageSize, setPageSize] = useState(15);
   const [ready,setReady] = useState(false);
   useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),true);queueMicrotask(()=>{setScope(state.scope);setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setSubmittedSearch(state.q);setFilters({category:state.category,status:state.status,active:state.active,changed:state.changed,sort:state.sort});setReady(true);});},[]);
@@ -139,7 +142,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const switchScope = (value: string) => { if ((value !== "mine" && value !== "all") || value === scope) return; setScope(value); setPage(1); setExportError(""); };
   const activeOptions = [{value:"all",label:"Active & inactive"},{value:"active",label:"Active posts"},{value:"inactive",label:"Inactive posts"}];
   const changedOptions = [{value:"all",label:"Changed any time"},{value:"1",label:"Changed in 24 hours"},{value:"7",label:"Changed in 7 days"},{value:"30",label:"Changed in 30 days"}];
-  const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"}];
+  const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"},...postMetricSortOptions];
   const filterFields = [{key:"category",label:"Category",options:categoryOptions},{key:"status",label:"Publishing status",options:statusOptions},{key:"active",label:"Active status",options:activeOptions},{key:"changed",label:"Last changed",options:changedOptions},{key:"sort",label:"Sort by",options:sortOptions}] as const;
   const canExport = Boolean(data?.configured_permissions.includes("posts.export"));
   const canExportOthers = Boolean(data?.configured_permissions.includes("posts.export_others"));
@@ -225,7 +228,7 @@ function Workspace({ accountId }: { accountId: string }) {
             {exportError && <div className="admin-error" role="alert">{exportError}</div>}
             {tableLoading ? <PostTableSkeleton staff pageSize={pageSize} actions={4}/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label={scope === "mine" ? "My posts" : "All permitted posts"} tabIndex={0}>
-                <PostManagementTable refreshKey={revision} rows={tableData.rows.map(row => {
+                <PostManagementTable sortOrder={filters.sort} onSortChange={next=>{setFilters(previous=>({...previous,sort:next}));setPage(1);}} refreshKey={revision} rows={tableData.rows.map(row => {
                   const proposal = row.row_kind === "submission";
                   return {
                     key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,

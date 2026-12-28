@@ -2,6 +2,12 @@ import { authenticatedFetch } from "./authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 
 export const CONTENT_AUDIT_UPDATED="shivanyams:content-audit-updated";
+export function subscribeContentAuditUpdates(refresh:()=>void){
+  const onStorage=(event:StorageEvent)=>{if(event.key===CONTENT_AUDIT_UPDATED)refresh();};
+  const onVisible=()=>{if(document.visibilityState==="visible")refresh();};
+  window.addEventListener(CONTENT_AUDIT_UPDATED,refresh);window.addEventListener("storage",onStorage);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",onVisible);
+  return()=>{window.removeEventListener(CONTENT_AUDIT_UPDATED,refresh);window.removeEventListener("storage",onStorage);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisible);};
+}
 export type AuditSummary = { checked_at:string; version:number; compared:number; priorities:Record<string,number> };
 type AuditReport = { checked_at:string; audit_version:number; compared_published_posts:number; priorities:Record<string,number>; rows:unknown[]; tags:unknown[] };
 

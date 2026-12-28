@@ -209,6 +209,7 @@ class AdminContentAuditTests(TestCase):
         result = self.client.get(scores, params)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(set(result.data["scores"]), {str(self.post.pk), str(hidden.pk)})
+        self.assertEqual(self.client.get(scores, {"all": "1"}).data, result.data)
         self.assertEqual(result.data["scores"][str(self.post.pk)]["score"],
                          self.client.get(detail).data["row"]["audit_score"])
         self.assertEqual(self.client.get(scores, {"ids": "invalid"}).status_code, 400)
@@ -225,6 +226,7 @@ class AdminContentAuditTests(TestCase):
             "roles": ["user"], "email_verified": True, "is_deletion_scheduled": False,
         }))
         self.assertEqual(set(self.client.get(scores, params).data["scores"]), {str(self.post.pk)})
+        self.assertEqual(self.client.get(scores, {"all": "1"}).status_code, 403)
         self.assertEqual(self.client.get(reverse("content-item-audit", args=["post", hidden.pk])).status_code, 404)
         draft = Post.objects.get(slug="private-draft")
         self.assertEqual(self.client.get(reverse("content-item-audit", args=["post", draft.pk])).status_code, 404)

@@ -56,6 +56,8 @@ import { ExportManagerButton } from "../../components/admin/ExportManager";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
+import { comparePostMetric, postMetricSortOptions } from "../../lib/post-management-sort";
+import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
 import { PostVersionBadge } from "../../components/admin/PostVersionBadge";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
@@ -826,6 +828,18 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     [posts, ownOnly, categoryFilter, statusFilter, activeFilter, updatedWithin, search, filterTimestamp],
   );
 
+  const auditSort=sortOrder==="audit_asc"||sortOrder==="audit_desc";
+  const [auditSortRevision,setAuditSortRevision]=useState(0);
+  const [auditSortResult,setAuditSortResult]=useState<{key:string;scores:Record<string,{score:number|null}>;error:boolean}|null>(null);
+  const auditSortKey=refreshKey+":"+auditSortRevision;
+  const sortAuditScores=auditSortResult?.key===auditSortKey?auditSortResult.scores:null;
+  useEffect(()=>{if(auditSort)return subscribeContentAuditUpdates(()=>setAuditSortRevision(value=>value+1));},[auditSort]);
+  useEffect(()=>{
+    if(!isAdmin||!auditSort)return;
+    const controller=new AbortController();
+    async function load(){try{const response=await adminFetch(API_URL+"/seo/content-audit/scores/?all=1",{signal:controller.signal,cache:"no-store"});if(!response.ok)throw new Error("Audit scores unavailable");const data=await response.json();if(!controller.signal.aborted)setAuditSortResult({key:auditSortKey,scores:data.scores??{},error:false});}catch{if(!controller.signal.aborted)setAuditSortResult({key:auditSortKey,scores:{},error:true});}}
+    void load();return()=>controller.abort();
+  },[isAdmin,auditSort,auditSortKey]);
   const sortedPosts = useMemo(
     () =>
       [...filteredPosts].sort((a, b) => {
@@ -835,15 +849,19 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         }
         if (sortOrder === "title")
           return (a.title_en || "").localeCompare(b.title_en || "");
-        if (sortOrder === "views")
-          return (b.views_count || 0) - (a.views_count || 0);
+        if (sortOrder === "views" || sortOrder === "views_asc")
+          return comparePostMetric(a.views_count,b.views_count,sortOrder==="views")||compareLastChangedDates(a,b);
+        if (sortOrder === "seo_asc" || sortOrder === "seo_desc")
+          return comparePostMetric(a.seo_score,b.seo_score,sortOrder==="seo_desc")||compareLastChangedDates(a,b);
+        if (auditSort)
+          return comparePostMetric(sortAuditScores?.[String(a.id)]?.score,sortAuditScores?.[String(b.id)]?.score,sortOrder==="audit_desc")||compareLastChangedDates(a,b);
         if (sortOrder === "visitors")
           return (
             (b.unique_visitors_count || 0) - (a.unique_visitors_count || 0)
           );
         return comparePublishedDates(a, b);
       }),
-    [filteredPosts, sortOrder],
+    [filteredPosts, sortOrder, auditSort, sortAuditScores],
   );
   const sortedAnalyticsPages = useMemo(() => [...analyticsPages].sort((a, b) => b.views - a.views), [analyticsPages]);
   const visibleAnalyticsPages = sortedAnalyticsPages.slice(
@@ -1804,7 +1822,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 { value: "newest", label: "Published: newest" },
                 { value: "oldest", label: "Published: oldest" },
                 { value: "title", label: "Title A–Z" },
-                { value: "views", label: "Most views" },
+                ...postMetricSortOptions,
                 { value: "visitors", label: "Most visitors" },
               ]}
             />
@@ -1890,7 +1908,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 { value: "newest", label: "Published: newest" },
                 { value: "oldest", label: "Published: oldest" },
                 { value: "title", label: "Title A–Z" },
-                { value: "views", label: "Most views" },
+                ...postMetricSortOptions,
                 { value: "visitors", label: "Most visitors" },
               ]}
             />
@@ -1901,6 +1919,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             </footer>
           </dialog>
 
+          {auditSort&&(!sortAuditScores?<p role="status">Loading saved audit scores for sorting…</p>:auditSortResult?.error?<p role="alert" className="admin-error">Audit score sorting unavailable. Refresh posts to retry.</p>:null)}
           {error && <div className="admin-error">{error}</div>}
           {bulkNotice && <div className="admin-bulk-notice" data-tone={bulkNotice.partial ? "warning" : "success"}>
             <div className="admin-bulk-notice-icon" aria-hidden="true">{bulkNotice.partial ? <span>!</span> : <CheckIcon size={16} />}</div>
@@ -1965,7 +1984,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (
             <div className="admin-table-wrap">
-              <PostManagementTable refreshKey={refreshKey} rows={visiblePosts.map(post => {
+              <PostManagementTable sortOrder={sortOrder} onSortChange={next=>{setSortOrder(next);setPage(1);}} refreshKey={refreshKey} rows={visiblePosts.map(post => {
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
                   key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,

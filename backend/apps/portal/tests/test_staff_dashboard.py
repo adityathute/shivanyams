@@ -60,6 +60,37 @@ class StaffDashboardTests(APITestCase):
             hidden = Post.objects.get(slug=slug)
             self.assertEqual(self.client.get(endpoint, {"q": "#" + str(hidden.pk)}).data["total"], 0)
 
+    def test_metric_sorting_is_global_and_scoped(self):
+        from apps.portal.models import SeoMeasurement
+        self.login()
+        ids = []
+        scores = {}
+        for index in range(12):
+            post = Post.objects.create(category=self.jobs, owner_auth_id="staff-1", title_en=f"Metric {index}",
+                slug=f"metric-{index}", status=Post.Status.PUBLISHED, published_at=timezone.now(), views_count=index + 1)
+            ids.append(post.pk)
+            scores[str(post.pk)] = {"score": index + 1, "priority": "Review"}
+        SeoMeasurement.objects.create(origin="internal:content-audit:v1", service="content-audit", latest={"scores": scores})
+        endpoint = reverse("staff-dashboard")
+        for sort, expected in (("views", list(reversed(ids))), ("audit_asc", ids), ("audit_desc", list(reversed(ids)))):
+            first = self.client.get(endpoint, {"sort": sort, "page_size": 10})
+            second = self.client.get(endpoint, {"sort": sort, "page_size": 10, "page": 2})
+            self.assertEqual(first.status_code, 200, first.data)
+            self.assertEqual(second.status_code, 200, second.data)
+            actual = [row["id"] for row in first.data["rows"] + second.data["rows"]]
+            self.assertEqual(actual, expected + [self.own.pk])
+        low = self.client.get(endpoint, {"sort": "views_asc", "page_size": 10})
+        self.assertEqual(low.data["rows"][0]["id"], self.own.pk)
+        for sort in ("seo_asc", "seo_desc"):
+            first = self.client.get(endpoint, {"sort": sort, "page_size": 10})
+            second = self.client.get(endpoint, {"sort": sort, "page_size": 10, "page": 2})
+            self.assertEqual(first.status_code, 200, first.data)
+            self.assertEqual(second.status_code, 200, second.data)
+            rows = first.data["rows"] + second.data["rows"]
+            self.assertEqual({row["id"] for row in rows}, set(ids + [self.own.pk]))
+            values = [row["seo_score"] for row in rows if row["seo_score"] is not None]
+            self.assertEqual(values, sorted(values, reverse=sort.endswith("_desc")))
+
     def test_pagination_and_unfiltered_counts(self):
         self.login()
         for index in range(16):

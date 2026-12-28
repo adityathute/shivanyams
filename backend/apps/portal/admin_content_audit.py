@@ -14,7 +14,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_audit_score import content_audit_score, content_audit_summary
+from .content_audit_score import content_audit_score, content_audit_summary, saved_score_index
 from .duplicate_content import AUDIT_VERSION
 from .management.commands.audit_published_content import (
     AuditCapacityError,
@@ -165,25 +165,25 @@ class ContentAuditScores(PrivateStaffView):
         access = None if admin else current_staff(request)
         if not admin and access is None:
             raise PermissionDenied("Administrator or active staff access required.")
-        if set(request.query_params) != {"ids"}:
-            raise ValidationError("Select post IDs.")
-        raw = request.query_params["ids"].split(",")
-        if not 1 <= len(raw) <= 50 or any(not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) <= 0 for value in raw):
-            raise ValidationError("Select 1 to 50 valid post IDs.")
-        posts = Post.objects.filter(pk__in={int(value) for value in raw}, category__is_active=True).filter(public_post_filter())
+        all_scores = set(request.query_params) == {"all"} and request.query_params["all"] == "1"
+        if all_scores:
+            if not admin:
+                raise PermissionDenied("Administrator access required for the full score index.")
+            scores, checked_at = saved_score_index()
+            selected_ids = [int(key) for key in scores if key.isascii() and key.isdigit()]
+        else:
+            if set(request.query_params) != {"ids"}:
+                raise ValidationError("Select post IDs.")
+            raw = request.query_params["ids"].split(",")
+            if not 1 <= len(raw) <= 50 or any(not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) <= 0 for value in raw):
+                raise ValidationError("Select 1 to 50 valid post IDs.")
+            selected_ids = {int(value) for value in raw}
+            scores, checked_at = saved_score_index()
+        posts = Post.objects.filter(pk__in=selected_ids, category__is_active=True).filter(public_post_filter())
         if not admin:
             posts = posts.filter(category__slug__in=access[2])
         updated = {str(pk): stamp for pk, stamp in posts.values_list("pk", "updated_at")}
         ids = set(updated)
-        if not ids:
-            return Response({"scores": {}})
-        measurement = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE)
-        snapshot = measurement.values_list("latest__scores", "latest__checked_at").first()
-        scores, checked_at = snapshot if snapshot else (None, None)
-        if scores is None:
-            # Older snapshots did not have a compact index. Reuse their findings without re-auditing.
-            report = saved_report() or {}
-            scores = {str(row["post_id"]): content_audit_summary(row) for row in report.get("rows", []) if str(row["post_id"]) in ids}
         try:
             checked = parse_datetime(checked_at) if isinstance(checked_at, str) else None
             if checked is not None and timezone.is_naive(checked):

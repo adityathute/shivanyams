@@ -1,6 +1,6 @@
 const statuses = ["all","draft","pending_review","changes_requested","approved","published","rejected","archived"];
 const categories = ["all","jobs","schemes","exams","admit-cards","results","guides","videos","tools"];
-const sorts = ["updated","updated_oldest","newest","oldest","title","views","visitors"];
+const sorts = ["updated","updated_oldest","newest","oldest","title","views","views_asc","seo_asc","seo_desc","audit_asc","audit_desc","visitors"];
 export function readDashboardState(params:URLSearchParams, staff:boolean) {
   const choose = (name:string, values:string[], fallback:string) => {
     const value = params.get(name) ?? "";
@@ -12,7 +12,7 @@ export function readDashboardState(params:URLSearchParams, staff:boolean) {
     status: choose("status",statuses,"all"), category: choose("category",categories,"all"),
     active: choose("active",["all","active","inactive"],"all"),
     changed: choose("changed",["all","1","7","30"],"all"),
-    sort: choose("sort",staff?sorts.filter(v=>v!=="views"&&v!=="visitors"):sorts,"updated"),
+    sort: choose("sort",staff?sorts.filter(v=>v!=="visitors"):sorts,"updated"),
     q:(params.get("q")||"").slice(0,200),
     page:Number.isSafeInteger(rawPage)&&rawPage>0?Math.min(rawPage,100000):1,
     page_size:Number(choose("page_size",["10","15","25","50"],"15")),

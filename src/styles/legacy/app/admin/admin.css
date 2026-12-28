@@ -4862,3 +4862,12 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
  .management-route .admin-post-panel .admin-toolbar-actions .admin-posts-total{gap:4px}
  .management-route .admin-posts-total>span{font-size:11px;line-height:1.3}
 }
+
+/* Sortable management columns; preserve score buttons and table geometry. */
+.admin-management-table th .admin-post-sort-header{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%;padding:4px 2px;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;line-height:1.25;cursor:pointer}
+.admin-management-table .admin-post-sort-header svg{flex:0 0 12px;color:#8290a4}
+.admin-management-table .admin-post-sort-header[data-active="true"],.admin-management-table .admin-post-sort-header:hover{color:#175cd3;background:#2563eb0a}
+.admin-management-table .admin-post-sort-header[data-active="true"] svg{color:currentColor}
+.admin-management-table .admin-post-sort-header:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+[data-theme="dark"] .admin-management-table .admin-post-sort-header:is(:hover,[data-active="true"]){color:#93c5fd}
+@media(max-width:767px){.admin-management-table th .admin-post-sort-header{min-height:40px}}

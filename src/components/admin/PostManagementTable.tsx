@@ -1,7 +1,8 @@
 "use client";
 import { ResponsiveNumber } from "./ResponsiveNumber";
 import { useEffect, useState } from "react";
-import { CONTENT_AUDIT_UPDATED } from "../../lib/admin-audit-actions";
+import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
+import { nextPostSort,postSortDirection,type PostSortField } from "../../lib/post-management-sort";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { PostSeoAuditModal, type SeoAuditTarget } from "./PostSeoAuditModal";
@@ -11,9 +12,13 @@ import { formatAuthorName } from "../../lib/format-author-name";
 const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score", "Audit Score"];
 const WIDTHS = [19, 5, 8, 8, 10, 5, 9, 9, 15, 6, 6];
 
-export function PostTableColumns() {
+const SORT_FIELDS:Record<string,PostSortField>={"Views":"views","SEO Score":"seo","Audit Score":"audit"};
+export function PostTableColumns({sortOrder="updated",onSortChange}:{sortOrder?:string;onSortChange?:(value:string)=>void}={}) {
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
-    <thead><tr>{HEADINGS.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead></>;
+    <thead><tr>{HEADINGS.map(label=>{
+      const field=SORT_FIELDS[label],direction=field?postSortDirection(sortOrder,field):"none";
+      return <th key={label} scope="col" aria-sort={field&&onSortChange?direction:undefined}>{field&&onSortChange?<button type="button" className="admin-post-sort-header" data-active={direction!=="none"} title={label+" · click to change order"} onClick={()=>onSortChange(nextPostSort(sortOrder,field))}><span>{label}</span><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path opacity={direction==="descending" ? .25 : 1} d="M3 7V1M.8 3.2 3 1l2.2 2.2"/><path opacity={direction==="ascending" ? .25 : 1} d="M9 9v6m-2.2-2.2L9 15l2.2-2.2"/></svg></button>:label}</th>;
+    })}</tr></thead></>;
 }
 
 export function SeoScore({ score, onOpen, label="SEO", priority, stale=false, checkedAt }: { score?: number | null; onOpen?: () => void; label?: "SEO"|"Content audit"; priority?: string; stale?:boolean; checkedAt?:string|null }) {
@@ -43,20 +48,14 @@ function ManagementDate({ value }: { value: ReactNode }) {
 }
 
 type SavedScore={score:number|null;priority:string;stale?:boolean;checked_at?:string|null};
-export function PostManagementTable({ rows,refreshKey=0 }: { rows: TableRow[];refreshKey?:number }) {
+export function PostManagementTable({ rows,refreshKey=0,sortOrder="updated",onSortChange }: { rows: TableRow[];refreshKey?:number;sortOrder?:string;onSortChange?:(value:string)=>void }) {
   const [audit,setAudit]=useState<{target:SeoAuditTarget;tab:"improve"|"content"}|null>(null);
   const ids=Array.from(new Set(rows.flatMap(row=>row.auditTarget?.kind==="post"?[row.auditTarget.id]:[]))).sort((a,b)=>a-b).join(",");
   const [auditRevision,setAuditRevision]=useState(0);
   const [scoreResult,setScoreResult]=useState<{key:string;scores:Record<string,SavedScore>}|null>(null);
   const requestKey=ids+":"+refreshKey+":"+auditRevision;
   const scores=scoreResult?.key===requestKey?scoreResult.scores:{};
-  useEffect(()=>{
-    const refresh=()=>setAuditRevision(value=>value+1);
-    const onStorage=(event:StorageEvent)=>{if(event.key===CONTENT_AUDIT_UPDATED)refresh();};
-    const onVisible=()=>{if(document.visibilityState==="visible")refresh();};
-    window.addEventListener(CONTENT_AUDIT_UPDATED,refresh);window.addEventListener("storage",onStorage);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",onVisible);
-    return()=>{window.removeEventListener(CONTENT_AUDIT_UPDATED,refresh);window.removeEventListener("storage",onStorage);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisible);};
-  },[]);
+  useEffect(()=>subscribeContentAuditUpdates(()=>setAuditRevision(value=>value+1)),[]);
   useEffect(()=>{
     if(!ids)return;
     const controller=new AbortController();
@@ -76,7 +75,7 @@ export function PostManagementTable({ rows,refreshKey=0 }: { rows: TableRow[];re
     void load();return()=>controller.abort();
   },[ids,requestKey]);
   return <><table className="admin-post-table admin-post-table-stable admin-management-table" aria-label="Post management">
-    <PostTableColumns/>
+    <PostTableColumns sortOrder={sortOrder} onSortChange={onSortChange}/>
     <tbody>{rows.map(row => <tr key={row.key}>
       <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>{row.auditTarget ? (row.auditTarget.kind==="post"?"Post ID #":"Submission ID #")+row.auditTarget.id+" · " : ""}/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
       <td className="admin-post-views">{typeof row.views === "number" ? <ResponsiveNumber value={row.views}/> : "—"}</td>

@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -102,7 +102,7 @@ function SearchPageReport({state,busy,error,refresh,disabled=false}:{state?:Meas
       })}
       {!rows.length&&<tr><td colSpan={6}>No returned page rows match this filter.</td></tr>}
       </tbody></table></div>
-      <nav className="seo-ranking-pagination" aria-label="Google page ranking pagination"><small className="seo-ranking-page-count" aria-live="polite">Showing {rows.length?currentPage*pageSize+1:0}–{Math.min((currentPage+1)*pageSize,rows.length)} of {rows.length} URLs</small><div className="seo-ranking-pagination-controls"><div className="seo-ranking-page-size"><Select size="sm" aria-label="Rows per page" value={String(pageSize)} options={[15,30,50].map(n=>({value:String(n),label:n+" rows"}))} onChange={event=>{setPageSize(Number(event.target.value));setPage(0);}}/></div><ManagementPaginationNav page={currentPage+1} pages={totalPages} onPage={page=>setPage(page-1)}/></div></nav>
+      <nav className="seo-ranking-pagination" aria-label="Google page ranking pagination"><small className="seo-ranking-page-count" aria-live="polite">{rows.length?currentPage*pageSize+1:0}–{Math.min((currentPage+1)*pageSize,rows.length)} of {rows.length} results</small><div className="seo-ranking-pagination-controls"><ManagementPageSize value={pageSize} options={[15,30,50]} onChange={size=>{setPageSize(size);setPage(0);}}/><ManagementPaginationNav page={currentPage+1} pages={totalPages} onPage={page=>setPage(page-1)}/></div></nav>
       <p className="seo-metric-limitations">Lower position is better; missing data is not rank zero. Google may omit rows (up to {report.row_limit??1000} requested per period).{report.limit_reached?" Row limit reached.":""} Summary uses all returned current rows; CTR and position are impression-weighted. Page totals may differ from property totals. Average position is not a live rank.</p>
     </>}
   </article>;

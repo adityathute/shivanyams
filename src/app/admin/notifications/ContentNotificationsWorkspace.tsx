@@ -20,7 +20,7 @@ import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/notifications/notifications.css";
 
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
-function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, noun, onPage }: {
+function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, onPage }: {
   page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void;
 }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
@@ -28,7 +28,7 @@ function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, noun, onPage
   const end = Math.min(total, page * pageSize);
   return (
     <div className="admin-table-footer notification-pagination">
-      <span>Showing {start}–{end} of {total} {noun}</span>
+      <span>{start}–{end} of {total} results</span>
       <div className="admin-pagination">
         <ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
       </div>

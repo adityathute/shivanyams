@@ -11,7 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -206,8 +206,8 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
               </table>
             </div>
           )}
-          <div className="admin-table-footer"><span>Showing {filteredComments.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredComments.length)} of {formatCompactNumber(filteredComments.length)} discussions</span>
-            <div className="admin-pagination"><select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label="Rows per page"><option value={10}>10 rows</option><option value={15}>15 rows</option><option value={25}>25 rows</option><option value={50}>50 rows</option></select><ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/></div>
+          <div className="admin-table-footer"><span>{filteredComments.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredComments.length)} of {filteredComments.length} results</span>
+            <div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/></div>
           </div>
         </section>
       </div>

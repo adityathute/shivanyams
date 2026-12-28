@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
@@ -192,11 +192,9 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
         {loading ? <RecordMobileSkeleton columns={columns} count={Math.min(request.limit,6)}/> : !rows.length && <p className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
       </div>
       <div className="admin-table-footer statistics-pagination">
-        <span>{loading ? "Loading page…" : auth ? total == null ? "Accounts unavailable" : total.toLocaleString("en-IN") + " total accounts" : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : "Showing " + (request.offset + 1).toLocaleString("en-IN") + "–" + (request.offset + rows.length).toLocaleString("en-IN") + " of " + total.toLocaleString("en-IN")}</span>
+        <span>{loading?"— results":total==null?"Results unavailable":(rows.length?((auth?(request.page-1)*request.limit:request.offset)+1):0)+"–"+Math.min(total,(auth?(request.page-1)*request.limit:request.offset)+rows.length)+" of "+total+" results"}</span>
         <div className="admin-pagination">
-          <select aria-label="Rows per page" value={request.limit} disabled={loading} onChange={event=>changeRequest({offset:0,page:1,limit:Number(event.target.value)})}>
-            {(auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]).map(value=><option key={value} value={value}>{value} rows</option>)}
-          </select>
+          <ManagementPageSize value={request.limit} options={auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]} disabled={loading} onChange={limit=>changeRequest({offset:0,page:1,limit})}/>
           <ManagementPaginationNav page={auth?request.page:Math.floor(request.offset/request.limit)+1} pages={total==null?undefined:Math.max(1,Math.ceil(total/request.limit))} disabled={loading} canPrevious={previous} canNext={next} onPage={page=>changeRequest({page:auth?page:request.page,offset:auth?request.offset:(page-1)*request.limit})} onPrevious={()=>move(-1)} onNext={()=>move(1)}/>
         </div>
       </div>

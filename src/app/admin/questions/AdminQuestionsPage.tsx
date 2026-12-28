@@ -11,7 +11,7 @@
 // Cleanup Information: Legacy admin/question CSS imports remain; question API payload and mutation contract need verification before marking clean.
 
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -263,11 +263,9 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
           )}
 
           <div className="admin-table-footer">
-            <span>Showing {filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} of {formatCompactNumber(filteredRows.length)} questions</span>
+            <span>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} of {filteredRows.length} results</span>
             <div className="admin-pagination">
-              <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label="Rows per page">
-                <option value={10}>10 rows</option><option value={15}>15 rows</option><option value={25}>25 rows</option><option value={50}>50 rows</option>
-              </select>
+              <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/>
               <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
             </div>
           </div>

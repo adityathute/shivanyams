@@ -15,7 +15,7 @@ div.management-pagination-nav > button.management-page-button:focus-visible {out
 div.management-pagination-nav > button.management-page-button svg {flex:none;}
 div.management-pagination-nav > .management-page-position {min-width:5ch;text-align:center;white-space:nowrap;font-size:12px;color:var(--shivanya-color-text-secondary,#64748b);font-variant-numeric:tabular-nums;}
 @media(max-width:700px){
-  div.management-pagination-nav {--management-page-height:32px;gap:4px;justify-content:space-between;width:100%;flex:1 0 100%;}
+  div.management-pagination-nav {--management-page-height:32px;gap:4px;justify-content:stretch;width:100%;flex:1 0 100%;}
   div.management-pagination-nav > button.management-page-button {padding-inline:6px;font-size:11px;}
   div.management-pagination-nav > button.management-page-boundary {padding:0;}
   div.management-pagination-nav > .management-page-position {min-width:0;font-size:11px;}
@@ -24,7 +24,7 @@ div.management-pagination-nav > .management-page-position {min-width:5ch;text-al
   .seo-ranking-pagination-controls:has(>.management-pagination-nav) {display:flex;flex-wrap:wrap;width:100%;max-width:100%;overflow:visible;justify-content:flex-end;gap:6px;}
 }
 @media(max-width:370px){
-  div.management-pagination-nav {gap:3px;flex-wrap:wrap;}
+  div.management-pagination-nav {gap:3px;}
   div.management-pagination-nav > button.management-page-button {padding-inline:4px;}
   div.management-pagination-nav > button.management-page-boundary {padding:0;}
 }
@@ -38,3 +38,31 @@ div.management-pagination-nav > .management-page-position {min-width:5ch;text-al
 /* Override legacy icon-only ranking and dialog rules for the shared controls. */
 .seo-ranking-pagination-controls .management-pagination-nav > button.management-page-button:not(.management-page-boundary) {width:auto;min-width:0;padding-inline:9px;}
 @media(max-width:700px){.seo-ranking-pagination-controls .management-pagination-nav > button.management-page-button:not(.management-page-boundary){padding-inline:6px;}}
+
+/* The audit footer is the shared reference: range, size, navigation. */
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) .admin-table-footer:has(.management-pagination-nav),
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) .seo-ranking-pagination:has(.management-pagination-nav) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;justify-content:stretch;gap:8px;min-width:0;box-sizing:border-box;
+}
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) > :is(.admin-pagination,.seo-ranking-pagination-controls) {display:contents;}
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) > :first-child {grid-column:1;min-width:0;font-size:12px;color:var(--shivanya-color-text-secondary,#64748b);font-variant-numeric:tabular-nums;}
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {grid-column:2;justify-self:end;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:var(--shivanya-color-text-secondary,#64748b);}
+.management-page-size .shivanya-select-field {width:76px;min-width:0;}
+.management-page-size .shivanya-select-field select {box-sizing:border-box;width:100%;height:38px;min-height:38px;appearance:none;padding-inline-end:28px;cursor:pointer;}
+.management-page-size .shivanya-select-arrow {right:12px;pointer-events:none;}
+.management-page-size select:disabled {cursor:default;}
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) .management-pagination-nav {grid-column:3;justify-self:end;}
+@media(max-width:900px){
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) {grid-template-columns:minmax(0,1fr) auto;}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) .management-pagination-nav {grid-column:1/-1;justify-self:stretch;width:100%;}
+}
+@media(max-width:700px){
+  div.management-pagination-nav {display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,auto) minmax(0,1fr) 32px;gap:4px;align-items:center;}
+  div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) {width:100%;min-width:0;padding-inline:4px;}
+  div.management-pagination-nav > .management-page-position {min-width:0;padding-inline:2px;}
+}
+@media(max-width:370px){
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination):has(.management-pagination-nav) {grid-template-columns:minmax(0,1fr);}
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {grid-column:1/-1;}
+  div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) {gap:2px;font-size:10px;padding-inline:2px;}
+}

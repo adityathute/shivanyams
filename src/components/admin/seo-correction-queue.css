@@ -54,7 +54,6 @@
 .seo-admin-review-queue .seo-review-diff-grid>div[data-side="before"]>small>svg {color:var(--queue-poor);}
 .seo-admin-review-queue .seo-review-diff-grid>div[data-side="proposed"]>small>svg {color:var(--queue-good);}
 .seo-admin-review-queue .seo-review-diff-grid p {color:var(--queue-copy);font-size:12px;line-height:1.45;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;}
-.seo-admin-review-queue .seo-queue-pagination .admin-pagination > select {box-sizing:border-box;height:var(--seo-review-button-height);min-height:var(--seo-review-button-height);opacity:1;cursor:default;}
 .seo-admin-review-queue :is(.seo-review-toggle,.seo-review-actions>button,.seo-queue-refresh) {transition:background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease;}
 .seo-admin-review-queue :is(.seo-review-toggle,.seo-review-actions>button,.seo-queue-refresh):hover:not(:disabled) {border-color:var(--shivanya-color-primary,#2563eb);box-shadow:0 2px 5px rgb(37 99 235 / 16%);}
 .seo-admin-review-queue :is(.seo-review-actions>button,.seo-queue-refresh):focus-visible {outline:2px solid var(--shivanya-color-primary,#2563eb);outline-offset:2px;}

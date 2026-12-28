@@ -13,7 +13,7 @@
 // Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
-import { ManagementLocalTable, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementLocalTable, ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../components/admin/ResponsiveNumber";
@@ -188,22 +188,11 @@ function AnalyticsPagination({
   return (
     <div className={`admin-table-footer admin-analytics-pagination ${className || ""}`.trim()}>
       <span>
-        Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {formatCompactNumber(total)}
+        {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {total} results
       </span>
       <div className="admin-pagination">
         {showPageSize && (
-          <label>
-            Rows
-            <select
-              value={pageSize}
-              onChange={(event) => onPageSizeChange(Number(event.target.value))}
-              aria-label="Rows per page"
-            >
-              {[10, 15, 25, 50].map((size) => (
-                <option key={size} value={size}>{size}</option>
-              ))}
-            </select>
-          </label>
+          <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={onPageSizeChange}/>
         )}
         <ManagementPaginationNav page={page} pages={pageCount} onPage={onPageChange}/>
       </div>
@@ -1985,27 +1974,10 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           )}
           <div className="admin-table-footer" aria-busy={postsLoading}>
             {postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-auth-description" /></span> : <span>
-              Showing {sortedPosts.length ? (page - 1) * pageSize + 1 : 0}–
-              {Math.min(page * pageSize, sortedPosts.length)} of{" "}
-              {formatCompactNumber(sortedPosts.length)} filtered posts ·{" "}
-              {formatCompactNumber(posts.filter((post) => post.is_active !== false).length)} active ·{" "}
-              {formatCompactNumber(posts.filter((post) => post.is_active === false).length)} inactive
-              · <DashboardNumber value={posts.length} /> total
+              {sortedPosts.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, sortedPosts.length)} of {sortedPosts.length} results
             </span>}
             <div className="admin-pagination">
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
-                aria-label="Rows per page"
-              >
-                <option value={10}>10 rows</option>
-                <option value={15}>15 rows</option>
-                <option value={25}>25 rows</option>
-                <option value={50}>50 rows</option>
-              </select>
+              <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}} disabled={postsLoading}/>
               <ManagementPaginationNav page={page} pages={pageCount} disabled={postsLoading} onPage={setPage}/>
             </div>
           </div>

@@ -281,7 +281,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
 
           {loadingTags && !hasLoadedTags ? <TagsPaginationSkeleton/> : filteredTags.length > 0 ? (
             <div className="admin-table-footer">
-              <span>Showing {firstTag}–{lastTag} of {formatCompactNumber(filteredTags.length)} tags</span>
+              <span>{firstTag}–{lastTag} of {filteredTags.length} results</span>
               <div className="admin-pagination">
                 <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
               </div>

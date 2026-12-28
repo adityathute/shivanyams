@@ -21,7 +21,7 @@
 .adsense-readiness .readiness-policy-link{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--audit-border);border-radius:8px;color:var(--audit-accent);text-transform:capitalize;text-decoration:none;font-size:13px}
 .adsense-readiness .readiness-policy-link:hover{background:var(--audit-soft)}
 @media(max-width:1100px){.adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .audit-tabs{flex-wrap:wrap}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}
+@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}
 
 /* Evidence panels shared by both workspaces. */
 .adsense-readiness .readiness-row[open]{border-color:color-mix(in srgb,var(--audit-accent) 28%,var(--audit-border))}
@@ -55,4 +55,26 @@
  .adsense-readiness .readiness-overview-actions>button>span:not(.management-refresh-glyph){display:none}
  .management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header>div:first-child,.management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header-copy{padding-inline-end:40px}
  .management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header .management-icon-back{inset-inline-end:0}
+}
+
+/* One compact desktop toolbar; keep the existing stacked mobile filters. */
+.adsense-readiness .readiness-toolbar{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:8px}
+.adsense-readiness .readiness-tabs{flex:0 0 auto;width:auto;flex-wrap:nowrap;padding:3px;box-sizing:border-box}
+.adsense-readiness .readiness-tabs button{white-space:nowrap;min-height:30px;padding:5px 9px}
+.adsense-readiness .readiness-tab-short{display:none}
+.adsense-readiness .readiness-filters{display:grid;grid-template-columns:minmax(100px,1fr) minmax(130px,160px) minmax(130px,160px);flex:1;gap:8px;min-width:0}
+.adsense-readiness .readiness-filters .management-search{--management-search-height:38px;min-width:0;width:100%}
+.adsense-readiness .readiness-filters .shivanya-select-field{min-width:0;max-width:none;width:100%}
+.adsense-readiness .readiness-filters .shivanya-select-control{position:relative;width:100%;min-width:0}
+.adsense-readiness .readiness-filters select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;max-width:none;height:38px;box-sizing:border-box;padding:0 28px 0 10px;cursor:pointer}
+.adsense-readiness .readiness-filters .shivanya-select-arrow{right:12px;pointer-events:none}
+@media(max-width:1050px){.adsense-readiness .readiness-toolbar{flex-wrap:wrap}.adsense-readiness .readiness-filters{flex:1 1 100%}}
+@media(max-width:700px){
+ .adsense-readiness .readiness-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+ .adsense-readiness .readiness-tabs{width:100%;gap:4px}
+ .adsense-readiness .readiness-tabs button{flex:1;min-width:0;padding-inline:5px}
+ .adsense-readiness .readiness-tab-full{display:none}
+ .adsense-readiness .readiness-tab-short{display:inline}
+ .adsense-readiness .readiness-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adsense-readiness .readiness-filters .management-search{grid-column:1/-1}
 }

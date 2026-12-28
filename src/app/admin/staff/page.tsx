@@ -221,7 +221,7 @@ export default function StaffPage() {
         <p className="staff-access-note">Configured staff can prepare private submissions with their assigned grants. Approval and publishing remain administrator-only. Configured active does not confirm current Auth account availability.</p>
         {notice && <p className="staff-notice" role="status">{notice}</p>}
         <section className="admin-post-panel staff-content-panel">
-          <nav className="staff-tabs management-segmented-tabs" aria-label="Staff management sections">
+          <nav className="management-segmented-tabs" aria-label="Staff management sections">
             {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span className="segment-label-full">{item}</span><span className="segment-label-short">{item==="Post creators"?"Creators":item}</span></button>)}
           </nav>
           {tab === "Staff" && <>

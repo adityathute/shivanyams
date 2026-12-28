@@ -121,3 +121,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Individual audit contrast and spacing correction (28 Dec 2026)
 
 - Owner screenshots showed insufficient visual separation between white cards and near-white backgrounds. Strengthened neutral canvas, explicit white card and tinted nested surfaces with scoped priority over legacy background declarations; dark mode retains distinct surfaces. Removed stacked paragraph margins in SEO cards, gave related rules separate inset cards, preserved 12px section rhythm and increased metric minimum width for longer values. No functionality changes. Browser/computed-style and local build checks pending.
+
+## Individual audit gap correction (28 Dec 2026)
+
+- Removed leftover 12px workspace-tab margin that doubled the body gap to 24px. Fixed report wrapper selector specificity and set its canvas/evidence wrappers to the same tinted modal body background, so metric/finding gutters do not show white. Rounded Other content and technical improvements, normalized header/body padding and section gaps, and retained mobile footer behavior. Scoped CSS only; browser/computed-style verification pending.

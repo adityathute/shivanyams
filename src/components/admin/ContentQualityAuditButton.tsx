@@ -5,6 +5,7 @@ import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { downloadJsonReport, runContentAudit } from "../../lib/admin-audit-actions";
 import Link from "next/link";
+import { ConfirmDialog } from "shivanya-ui";
 import type { SeoAuditTarget } from "./PostSeoAuditModal";
 import { RefreshGlyph } from "./RefreshGlyph";
 import { ModalCloseButton } from "./ModalCloseButton";
@@ -69,6 +70,7 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
+  const [confirmRecheck,setConfirmRecheck]=useState(false);
   const [revision,setRevision]=useState(0);
   useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();return()=>{running.current?.abort();if(node?.open)node.close();};},[]);
   useEffect(()=>{
@@ -94,7 +96,7 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
     const data={report_type:"post-content",target:{kind:target.kind,id:target.id,title:target.title},...result};
     downloadJsonReport(data,"post-"+target.id+"-content-audit");
   }
-  function close(){if(!refreshing)onClose();}
+  function close(){if(confirmRecheck){setConfirmRecheck(false);return;}if(!refreshing)onClose();}
   return <dialog ref={dialog} className="seo-audit-dialog content-quality-dialog individual-content-dialog" aria-label="Post Content Audit" onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
     <div className="seo-audit-modal-layout">
       <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT QUALITY</span><h2>Post Content Audit</h2></div><ModalCloseButton label="Close content audit" disabled={refreshing} onClick={close}/></header>
@@ -104,11 +106,12 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
         {refreshing?<p role="status" className="seo-audit-note">Running the bounded full published catalogue audit…</p>:busy?<p role="status" className="seo-audit-note">Loading content audit…</p>:result&&<Findings result={result} snapshot={result.snapshot===true} editHref={target.editHref}/>}
       </div>
       <footer className="seo-audit-modal-footer individual-audit-actions">
-        <button type="button" className="admin-secondary-button individual-audit-recheck" aria-busy={busy||refreshing} disabled={busy||refreshing} onClick={()=>{if(result?.can_refresh_catalogue){if(window.confirm("Recheck all published posts to update cross-post evidence?"))void refreshCatalogue();}else reload();}}><RefreshGlyph spinning={busy||refreshing}/><span>{busy||refreshing?"Checking…":"Recheck Audit"}</span></button>
+        <button type="button" className="admin-secondary-button individual-audit-recheck" aria-busy={busy||refreshing} disabled={busy||refreshing} onClick={()=>{if(result?.can_refresh_catalogue)setConfirmRecheck(true);else reload();}}><RefreshGlyph spinning={busy||refreshing}/><span>{busy||refreshing?"Checking…":"Recheck Audit"}</span></button>
         {target.editHref&&<Link className="admin-primary-button" href={target.editHref} onClick={event=>{if(refreshing){event.preventDefault();return;}onClose();}} aria-disabled={refreshing}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/></svg><span>Edit Post</span></Link>}
         <button type="button" className="admin-secondary-button" disabled={busy||refreshing||!result?.row} onClick={exportReport}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg><span>Download JSON</span></button>
       </footer>
     </div>
+    <ConfirmDialog open={confirmRecheck} title="Recheck published posts?" message="Recheck all published posts to update cross-post evidence. This refreshes the audit report without changing post content." confirmText="Recheck Audit" cancelText="Cancel" variant="primary" closeOnEscape={false} onCancel={()=>setConfirmRecheck(false)} onConfirm={()=>{setConfirmRecheck(false);void refreshCatalogue();}}/>
   </dialog>;
 }
 

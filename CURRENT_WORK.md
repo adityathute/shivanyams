@@ -129,3 +129,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Portal focus outline correction (28 Dec 2026)
 
 - Source confirmed generic Admin native focus rules also targeted inner audit search input, creating an extra rectangular outline/border inside the existing outer focus ring. Excluded composite search inputs and added shared Portal focus styling, preserving visible outer keyboard focus, SDK controls and forced-colors accessibility. No blanket removal of keyboard focus. Local browser/build verification pending; SDK repository unchanged.
+
+## SDK audit confirmation (28 Dec 2026)
+
+- Replaced the browser confirmation for catalogue recheck with existing shivanya-ui ConfirmDialog rendered inside the native audit dialog (top-layer containment). Cancel/Escape dismiss confirmation; confirm starts existing authorized recheck. No SDK changes. Browser/build verification pending.

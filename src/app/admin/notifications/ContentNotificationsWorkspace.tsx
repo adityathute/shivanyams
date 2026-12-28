@@ -169,7 +169,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
             {staff && <button type="button" className="admin-secondary-button management-icon-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}
           </div>
         </header>
-        {<section className="admin-post-panel">
+        <section className="admin-post-panel">
           <div className={"admin-panel-heading"+(!staff?" notification-collection-heading":"")}><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div>{!staff && <button type="button" className="admin-secondary-button notification-collection-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}</div>
           {control ? <>
           {!staff && <div className="notification-toolbar">
@@ -198,7 +198,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
             </div>}
           </div>
           </> : error ? <p className="admin-error" role="alert">{error}</p> : <HubCollectionSkeletonBody staff={staff}/>}
-        </section>}
+        </section>
 
         <section className="admin-post-panel notification-tab-panel">
           <div className="notification-tabs" role="tablist" aria-label="Content notification views">

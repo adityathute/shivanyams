@@ -36,7 +36,7 @@ export default function AdminRouteLoading() {
   const metric = route.startsWith("/admin/statistics/records/") ? route.split("/")[4] : "";
   if (isRecordKey(metric)) return <StatisticsRecordPageSkeleton metric={metric}/>;
   const kind = managementPages[route as keyof typeof managementPages];
-  if (kind) return <ManagementPageSkeleton kind={kind}/>;
+  if (Object.hasOwn(managementPages,route)&&kind) return <ManagementPageSkeleton kind={kind}/>;
   return <main className="admin-page" aria-busy="true" aria-label="Loading administration">
     <div className="admin-shell">
       <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS ADMINISTRATION</span><h1>Administration</h1><p role="status">Loading workspace…</p></div></header>

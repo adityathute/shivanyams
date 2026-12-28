@@ -84,7 +84,7 @@ test("Content Hub collection refresh stays available in the card and matches its
  const header=page.slice(page.indexOf("<header"),page.indexOf("</header>"));
  assert.match(header,/\{staff && <button/);
  assert.doesNotMatch(header,/notification-collection-refresh/);
- assert.match(page,/\{<section className="admin-post-panel">/);
+ assert.match(page,/<section className="admin-post-panel">/);
  assert.match(page,/notification-collection-refresh.*aria-label="Refresh notifications"/);
  assert.match(page,/<HubCollectionSkeletonBody staff=\{staff\}\/>/);
  const sk=read("../../components/admin/ManagementPageSkeleton.tsx");
@@ -95,7 +95,7 @@ test("Content Hub collection refresh stays available in the card and matches its
 test("admin loading uses existing route-specific skeletons before generic fallback",()=>{
  const parent=read("./loading.tsx");
  for(const route of ["/admin/notifications","/admin/tags","/admin/seo/adsense-readiness","/admin/seo/review","/admin/contact-messages","/admin/comments","/admin/questions","/admin/reports","/admin/staff","/admin/staff/review","/admin/staff/statistics","/admin/statistics","/admin/posts","/admin/achievements","/admin/seo","/admin/vps-health"])assert.ok(parent.includes('"'+route+'"'));
- assert.match(parent,/if \(kind\) return <ManagementPageSkeleton/);
+ assert.match(parent,/if \(Object.hasOwn\(managementPages,route\)&&kind\) return <ManagementPageSkeleton/);
  assert.match(parent,/<StatisticsRecordPageSkeleton metric=\{metric\}/);
  assert.match(parent,/<PreviewLoadingSkeleton/);
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
@@ -106,7 +106,7 @@ test("Staff access gate uses matching public-safe loading components",()=>{
  const gate=read("../../components/admin/StaffAccessLoading.tsx");
  for(const route of ["/staff/editor","/staff/preview/","/staff/achievements","/staff/statistics","/staff/website-statistics","/staff/submissions","/staff/revisions","/staff/content-hub","/staff/seo","/staff/seo/adsense-readiness"])assert.ok(gate.includes('"'+route+'"'));
  assert.match(gate,/if\(!redirecting\)\{/);
- assert.match(gate,/if\(kind\)return <ManagementPageSkeleton kind=\{kind\} staff/);
+ assert.match(gate,/if\(Object.hasOwn\(features,feature\)&&kind\)return <ManagementPageSkeleton kind=\{kind\} staff/);
  assert.doesNotMatch(gate,/authenticatedFetch|useAuth|localStorage|sessionStorage/);
 });
 

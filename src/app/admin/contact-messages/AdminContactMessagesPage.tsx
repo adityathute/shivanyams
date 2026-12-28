@@ -1,7 +1,7 @@
 "use client";
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { ManagementPageSkeleton, ContactRowsSkeleton, ContactPaginationSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -215,7 +215,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <ManagementRowsSkeleton kind="contact"/> : filteredRows.length === 0 ? (
+          {loadingRows ? <ContactRowsSkeleton count={rows.length?Math.max(1,visibleRows.length):pageSize}/> : filteredRows.length === 0 ? (
             <div className="admin-empty">No contact messages or feedback found.</div>
           ) : (
             <div className="admin-table-wrap admin-contact-messages-table-wrap">
@@ -248,13 +248,13 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
               </table>
             </div>
           )}
-          <div className="admin-table-footer">
+          {loadingRows?<ContactPaginationSkeleton pageSize={pageSize}/>:<div className="admin-table-footer">
             <span>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} of {filteredRows.length} results</span>
             <div className="admin-pagination">
               <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/>
               <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
             </div>
-          </div>
+          </div>}
           </>}
         </section>
       </div>

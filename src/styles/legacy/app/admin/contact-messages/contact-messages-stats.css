@@ -95,3 +95,7 @@
  .admin-page.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals{position:static;}
  .admin-page.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals>.contact-inbox-refresh{top:10px;inset-inline-end:10px;}
 }
+
+.admin-contact-messages-page .contact-avatar-placeholder{display:block;width:32px;height:32px;border-radius:50%}
+.admin-contact-messages-page .admin-contact-messages-table.admin-post-skeleton td{vertical-align:middle}
+.admin-contact-messages-page .admin-contact-messages-table.admin-post-skeleton .management-bone-wrap{display:inline-flex;align-items:center;max-width:100%}

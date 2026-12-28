@@ -1,6 +1,7 @@
 """Bounded English Google Search Console page indexing report parser."""
 import csv
 import io
+import re
 import zipfile
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -46,6 +47,19 @@ def parse_index_coverage(upload):
         raise ValueError("Chart exceeds 20 MB.")
     return parse_rows(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True))
 
+def parse_count(value):
+    if value is None or str(value).strip() in ("", "-", "—", "–", "N/A", "n/a"):
+        return None
+    if isinstance(value, bool):
+        raise ValueError("Boolean values are not indexing counts.")
+    text = str(value).strip()
+    if not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.0+)?", text):
+        raise ValueError("Expected a nonnegative whole indexing count (for example 1234 or 1,234).")
+    digits = text.split(".")[0].replace(",", "")
+    if len(digits) > 10 or int(digits) > MAX_COUNT:
+        raise ValueError("Indexing count exceeds the supported range.")
+    return int(digits)
+
 def parse_rows(rows):
     rows = iter(rows)
     headers = [str(value or "").strip().lower() for value in next(rows, ())]
@@ -73,14 +87,15 @@ def parse_rows(rows):
         if day > today or day in seen:
             raise ValueError("Future or duplicate report date.")
         seen.add(day)
-        counts = []
-        for value in (indexed, excluded):
-            value = str(value).strip()
-            if not value.isascii() or not value.isdigit() or len(value) > 10 or int(value) > MAX_COUNT:
-                raise ValueError("Counts must be nonnegative whole numbers.")
-            counts.append(int(value))
+        try:
+            counts = [parse_count(indexed), parse_count(excluded)]
+        except ValueError as exc:
+            raise ValueError(f"Chart row {index + 2} ({day.isoformat()}): {exc}") from exc
+        # Google can omit measurements on some dates. Never substitute zero.
+        if any(count is None for count in counts):
+            continue
         if latest is None or day.isoformat() > latest["report_date"]:
             latest = {"report_date": day.isoformat(), "indexed": counts[0], "not_indexed": counts[1]}
     if latest is None:
-        raise ValueError("No dated indexing counts found.")
+        raise ValueError("No dated row has both Indexed and Not indexed counts.")
     return latest

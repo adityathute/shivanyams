@@ -14,13 +14,12 @@ test("compact management headers have accessible icon controls and shared scope"
   assert.match(source,/aria-label=/);
  }
 });
-test("SEO warm authorization fallback retains a visible safe shell",()=>{
+test("SEO authorization always uses the same public-safe skeleton",()=>{
  const source=read("./seo/page.tsx");
  const fallback=read("./seo/SeoAccessFallback.tsx");
- assert.match(fallback,/return visited\?<main/);
- assert.match(fallback,/Restoring saved reports/);
- assert.match(source,/<StatisticsAccess loadingFallback=/);
- assert.doesNotMatch(fallback,/return visited\?null/);
+ assert.match(fallback,/return <WebsiteSeoSkeleton\/>/);
+ assert.doesNotMatch(fallback,/localStorage|sessionStorage|readSavedAudit|readSeoMetricsCache/);
+ assert.match(source,/<StatisticsAccess loadingFallback={<SeoAccessFallback\/>}/);
 });
 test("management loading states use page-specific skeletons",()=>{
  const source=read("../../components/admin/ManagementPageSkeleton.tsx");
@@ -168,4 +167,18 @@ test("Manage Tags skeleton shares the live table, controls and 15-row page size"
  assert.match(live,/loadingTags && !hasLoadedTags \? \(/);
  assert.match(live,/<AnimatedNumber value=\{tags.length\} fromCurrent\/>/);
  assert.doesNotMatch(live,/ManagementRowsSkeleton/);
+});
+
+test("Website SEO retains saved audit and measurements during refresh",()=>{
+ const page=read("./seo/page.tsx");
+ const skeleton=read("./seo/WebsiteSeoSkeleton.tsx");
+ const external=read("./seo/ExternalSeoMetrics.tsx");
+ assert.match(page,/busy&&!report&&<div className="seo-audit-running"/);
+ assert.match(page,/report&&busy&&<div className="seo-audit-running seo-audit-running-compact"/);
+ assert.ok(page.indexOf("<SeoAuditChecks rows=")<page.indexOf('className="seo-audit-running seo-audit-running-compact"'));
+ assert.match(page,/report\?<div className="seo-compact-overview-grid"/);
+ assert.match(external,/summaryLoading&&!cached\)return <ExternalMetricsSkeleton/);
+ for(const cls of ["seo-compact-overview-grid","seo-audit-mode","seo-audit-note","seo-flow-heading","seo-audit-search-box","seo-metric-card-heading","seo-device-tabs","seo-metric-footer"])assert.ok(skeleton.includes(cls));
+ assert.match(skeleton,/<Select size="sm" fullWidth disabled/);
+ assert.match(skeleton,/seo-dashboard-back/);
 });

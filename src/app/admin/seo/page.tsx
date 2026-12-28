@@ -38,6 +38,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
     const current = new AbortController();
     controller.current = current;
     setBusy(true);
+    setProgress({completed:0,total:0,phase:"Preparing audit"});
     setError("");
     try { const result = await runWebsiteAudit(current.signal,mode,setProgress); if (!current.signal.aborted) {setReport(result);try{localStorage.setItem(storageKey,JSON.stringify(result));setSaved(true);}catch{setSaved(false);}} }
     catch (err) { if (!current.signal.aborted) setError(err instanceof Error ? err.message : "Audit unavailable."); }
@@ -54,7 +55,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
     <section className="admin-post-panel seo-website-panel seo-compact-overview">
       <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh website audit" title="Refresh website audit" aria-busy={busy} disabled={busy} onClick={()=>void run()}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Website audit overview</h2><p>Technical, content and indexing evidence from public pages.</p></div>
       <div className="seo-audit-mode" role="group" aria-label="Audit mode">{(["quick","full"] as const).map(item=><button key={item} type="button" className="admin-secondary-button" aria-pressed={mode===item} disabled={busy} onClick={()=>setMode(item)}>{item==="quick"?"Quick audit":"Full website audit"}</button>)}</div>
-      {busy&&<div className="seo-audit-running" role="status"><div className="seo-audit-running-line"><RefreshGlyph size={20} spinning/><div><strong>Collecting website evidence…</strong><small>{progress.phase}</small></div><span>{progress.total?progress.completed+" / "+progress.total:"Preparing"}</span><button type="button" className="admin-secondary-button" onClick={()=>controller.current?.abort()}>Stop</button></div>{progress.total?<progress max={progress.total} value={progress.completed} aria-label="Pages attempted"/>:<progress aria-label="Preparing audit"/>}{report&&<small>Previous report remains visible until the new audit completes.</small>}</div>}
+      {busy&&!report&&<div className="seo-audit-running" role="status"><div className="seo-audit-running-line"><RefreshGlyph size={20} spinning/><div><strong>Collecting website evidence…</strong><small>{progress.phase}</small></div><span>{progress.total?progress.completed+" / "+progress.total:"Preparing"}</span><button type="button" className="admin-secondary-button" onClick={()=>controller.current?.abort()}>Stop</button></div>{progress.total?<progress max={progress.total} value={progress.completed} aria-label="Pages attempted"/>:<progress aria-label="Preparing audit"/>}</div>}
       {error&&<p className="admin-error" role="alert">{error}</p>}
       {report?<div className="seo-compact-overview-grid"><SeoAuditSummary score={verifiedReport!.score} coverage={verifiedReport!.coverage} rows={verifiedReport!.rows}/>
         <div className="seo-website-facts">
@@ -67,6 +68,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
       <div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div>
       {report?<SeoAuditChecks rows={verifiedReport!.rows}/>:busy?<AuditChecksSkeleton/>:<div className="seo-audit-category-preview">{groups.map(group=><div key={group.label}><span>{group.label}</span><strong>{group.rules.length}</strong></div>)}</div>}
     </div>
+      {report&&busy&&<div className="seo-audit-running seo-audit-running-compact" role="status"><div className="seo-audit-running-line"><RefreshGlyph size={15} spinning/><div><strong>Collecting website evidence…</strong><small>{progress.phase}</small></div><span>{progress.total?progress.completed+" / "+progress.total:"Preparing"}</span><button type="button" className="admin-secondary-button" onClick={()=>controller.current?.abort()}>Stop</button></div>{progress.total?<progress max={progress.total} value={progress.completed} aria-label="Pages attempted"/>:<progress aria-label="Preparing audit"/>}{report&&<small>Previous report remains visible until the new audit completes.</small>}</div>}
       <p className="seo-audit-note">{mode==="quick"?"Quick audit samples up to 21 public pages.":"Full audit attempts every eligible same-origin URL listed in the sitemap (up to 2,000), two requests at a time. Keep this page open."} Neither mode proves sitemap completeness, live rendering, real-user performance or editorial accuracy.</p>
     </section>
     <ExternalSeoMetrics accountId={accountId} onEvidence={setExternal} />

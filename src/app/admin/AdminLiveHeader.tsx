@@ -88,6 +88,12 @@ export default function AdminLiveHeader({ account }: { account: string }) {
   const [stale, setStale] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [manualSpin, setManualSpin] = useState(false);
+  useEffect(() => {
+    if (!manualSpin) return;
+    const timer = window.setTimeout(() => setManualSpin(false), 1250);
+    return () => window.clearTimeout(timer);
+  }, [manualSpin]);
   useEffect(() => {
     const controller = new AbortController();
     let running = false;
@@ -111,7 +117,7 @@ export default function AdminLiveHeader({ account }: { account: string }) {
   }, [account, revision]);
   const totalRecent = snapshot?.buckets.reduce((sum, value) => sum + value, 0);
   return <header className="command-center-hero command-live-header">
-    <div className="command-live-top"><h1>SHIVANYAMS · COMMAND CENTER</h1><button type="button" aria-label="Refresh live views" title="Refresh live views" onClick={() => setRevision(value => value + 1)} disabled={refreshing} className="command-live-refresh"><RefreshIcon size={17}/></button></div>
+    <div className="command-live-top"><h1>SHIVANYAMS · COMMAND CENTER</h1><button type="button" aria-label="Refresh live views" title="Refresh live views" onClick={() => { setManualSpin(true); setRevision(value => value + 1); }} disabled={refreshing || manualSpin} data-animating={manualSpin} className="command-live-refresh"><RefreshIcon size={17} style={{ color: "inherit" }}/></button></div>
     <div className="command-live-main">
       <div className="command-live-counter"><div className="command-live-label"><i data-stale={stale || !snapshot}/>{stale ? "LAST KNOWN WEBSITE VIEWS" : "LIVE WEBSITE VIEWS"}</div><strong className="command-live-digits" title="All recorded public and classified website views; excludes post events and dashboard routes">{snapshot ? <AnimatedNumber value={snapshot.total} fromCurrent/> : "—"}</strong><small className="command-live-rate">{totalRecent === undefined ? "—" : `+${(totalRecent / 60).toLocaleString("en-IN", {maximumFractionDigits: 1})}/sec avg · 60s`}</small><small>All time{snapshot && ` · ${clockFormat.format(new Date(snapshot.checked_at))}`}</small></div>
       <TrafficWave samples={snapshot?.buckets} minutes={snapshot?.minute_buckets}/>

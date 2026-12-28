@@ -1,5 +1,6 @@
 "use client";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
+import { ModalCloseButton } from "@/components/admin/ModalCloseButton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -104,6 +105,10 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
 type Coverage = { source?: string; property: string; report_date: string; indexed: number; not_indexed: number; retrieved_at: string };
 type CoverageState = { property: string | null; report: Coverage | null; previous?: Coverage | null; reason: string };
 
+function CoverageDistribution({indexed,notIndexed}:{indexed:number|null;notIndexed:number|null}){
+  const total=(indexed??0)+(notIndexed??0), percent=total&&indexed!==null?100*indexed/total:null;
+  return <div className="seo-coverage-distribution"><div><span>Indexed {display(percent,"%")}</span><span>Not indexed {display(percent===null?null:100-percent,"%")}</span></div><div className="seo-coverage-bar" role="img" aria-label={"Indexed "+display(percent,"%")}>{percent!==null&&<><span style={{width:percent+"%"}}/><span style={{width:(100-percent)+"%"}}/></>}</div></div>;
+}
 function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:CoverageState)=>void}){
   const [reportDate,setReportDate]=useState("");
   const [indexed,setIndexed]=useState("");
@@ -115,13 +120,21 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
   const previous=state?.previous;
   const total=report?report.indexed+report.not_indexed:0;
   const percent=total&&report?100*report.indexed/total:null;
-  const [method,setMethod]=useState<"import"|"manual">("import");
+  const [method,setMethod]=useState<"import"|"manual"|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(!method)return;const node=dialog.current;if(!node)return;const previousFocus=document.activeElement;node.showModal();return()=>{node.close();if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();};},[method]);
   const [file,setFile]=useState<File|null>(null);
   const [preview,setPreview]=useState<Pick<Coverage,"property"|"report_date"|"indexed"|"not_indexed">|null>(null);
   const [confirmed,setConfirmed]=useState(false);
   const [previewing,setPreviewing]=useState(false);
   const fileInput=useRef<HTMLInputElement>(null);
   const resetFile=()=>{setFile(null);setPreview(null);setConfirmed(false);if(fileInput.current)fileInput.current.value="";};
+  const openEditor=(next:"import"|"manual")=>{resetFile();setMessage("");setFailed(false);setReportDate(report?.report_date??"");setIndexed(report?String(report.indexed):"");setNotIndexed(report?String(report.not_indexed):"");setMethod(next);};
+  const closeEditor=()=>{if(!saving&&!previewing){resetFile();setMessage("");setMethod(null);}};
+  const validCounts=/^\d+$/.test(indexed)&&/^\d+$/.test(notIndexed)&&Number(indexed)<=2147483647&&Number(notIndexed)<=2147483647;
+  const draftTotal=validCounts?Number(indexed)+Number(notIndexed):null;
+  const draftPercent=draftTotal?100*Number(indexed)/draftTotal:null;
+  const saveIcon=<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg>;
   async function uploadReport(commit:boolean, selected:File|null=file){
     if(!state?.property||!selected||saving||previewing||commit&&(!confirmed||preview?.property!==state.property))return;
     if(selected.size>2*1024*1024){setFailed(true);setMessage("Report exceeds 2 MB.");return;}
@@ -133,7 +146,7 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
       const response=await adminFetch(endpoint(commit?"index-coverage-import":"index-coverage-preview"),{method:"POST",body,cache:"no-store"});
       const result=await response.json();
       if(!response.ok)throw new Error(typeof result.detail==="string"?result.detail:Array.isArray(result)?result.join(" "):"Unable to read the indexing report.");
-      if(commit){onSaved(result as CoverageState);resetFile();setMessage("Report saved. Command Center updates after its cached summary refreshes.");}
+      if(commit){onSaved(result as CoverageState);resetFile();setMethod(null);setMessage("Report saved. Command Center updates after its cached summary refreshes.");}
       else setPreview(result);
     }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:"Report unavailable.");}
     finally{setSaving(false);setPreviewing(false);}
@@ -150,32 +163,51 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
       const result=await response.json();
       if(!response.ok)throw new Error(typeof result.detail==="string"?result.detail:Array.isArray(result)?result.join(" "):"Unable to save the indexing report.");
       onSaved(result as CoverageState);
+      setMethod(null);
       setMessage("Report saved. Command Center updates after its cached summary refreshes.");
       setReportDate("");setIndexed("");setNotIndexed("");
     }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:"Unable to save the indexing report.");}
     finally{setSaving(false);}
   }
   return <article id="google-page-indexing" className="seo-external-card" style={{scrollMarginTop:"6rem"}}>
-    <div className="seo-metric-card-heading seo-flow-heading"><a className="admin-secondary-button seo-heading-action seo-open-report" href={state?.property?"https://search.google.com/search-console/index?resource_id="+encodeURIComponent(state.property):"https://search.google.com/search-console"} target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a><h3>Google page indexing</h3><p>All known pages · {state?.property??"Property not configured"}</p></div>
+    <div className="seo-metric-card-heading seo-flow-heading seo-coverage-heading"><div className="seo-coverage-header-actions"><button type="button" className="admin-secondary-button" title="Import report" aria-label="Import report" disabled={!state?.property||saving||previewing} onClick={()=>openEditor("import")}><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><span>Import report</span></button><button type="button" className="admin-secondary-button" title="Manual entry" aria-label="Manual entry" disabled={!state?.property||saving||previewing} onClick={()=>openEditor("manual")}><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/></svg><span>Manual entry</span></button><a className="admin-secondary-button seo-open-report" href={state?.property?"https://search.google.com/search-console/index?resource_id="+encodeURIComponent(state.property):"https://search.google.com/search-console"} target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a></div><h3>Google page indexing</h3><p>All known pages · {state?.property??"Property not configured"}</p></div>
     {report?<><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total known pages" value={total} previous={previous?previous.indexed+previous.not_indexed:null}/><Metric label="Indexed" value={report.indexed} previous={previous?.indexed}/><Metric label="Not indexed" value={report.not_indexed} previous={previous?.not_indexed}/></div><div className="seo-coverage-distribution"><div><span>Indexed {display(percent,"%")}</span><span>Not indexed {display(percent===null?null:100-percent,"%")}</span></div><div className="seo-coverage-bar" role="img" aria-label={"Indexed "+display(percent,"%")} >{percent!==null&&<><span style={{width:percent+"%"}}/><span style={{width:(100-percent)+"%"}}/></>}</div></div><div className="seo-ranking-dates"><div><small>Report date</small><strong>{report.report_date}</strong></div><div><small>Source · saved {dateTime(report.retrieved_at)}</small><strong>{report.source==="import-gsc"?"Google report import":"Manual entry"}</strong></div><div><small>Previous comparison</small><strong>{previous?.report_date??"No previous report"}</strong></div></div></>:<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>No saved indexing report</strong><small>Import a Google report or enter exact counts manually.</small></div></div>}
     <p>Use the exact totals from the same Search Console property and report date. Do not use sitemap-only or issue-detail totals. Not indexed includes legitimate exclusions.</p>
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
-    <div className="seo-coverage-editor">
-    <h4>Update indexing report</h4>
-    <div className="seo-coverage-methods">{(["import","manual"] as const).map(item=><button key={item} type="button" className="admin-secondary-button" aria-pressed={method===item} disabled={saving||previewing} onClick={()=>{setMethod(item);resetFile();setMessage("");if(item==="manual"&&report){setReportDate(report.report_date);setIndexed(String(report.indexed));setNotIndexed(String(report.not_indexed));}}}>{item==="import"?"Import report":"Manual entry"}</button>)}</div>
-    {method==="import"?<div className="seo-coverage-upload">
-      <label>Upload Google indexing report<input ref={fileInput} type="file" accept=".zip,.csv" disabled={!state?.property||saving||previewing} onChange={event=>{const selected=event.target.files?.[0]??null;setFile(selected);setPreview(null);setConfirmed(false);if(selected)void uploadReport(false,selected);}}/></label>
-      <small>English All known pages ZIP or Chart.csv · maximum 2 MB</small>
-      {previewing&&<p role="status"><RefreshGlyph spinning size={15}/> Reading report…</p>}
-      {preview&&<div className="seo-coverage-preview"><strong>Report preview · {preview.report_date}</strong><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total pages" value={preview.indexed+preview.not_indexed}/><Metric label="Indexed" value={preview.indexed}/><Metric label="Not indexed" value={preview.not_indexed}/></div><label className="seo-coverage-confirm"><input type="checkbox" checked={confirmed} disabled={saving} onChange={event=>setConfirmed(event.target.checked)}/>I confirm this export is from {preview.property} and All known pages (the chart alone cannot prove this).</label><div className="seo-coverage-actions"><button type="button" className="admin-secondary-button" disabled={saving} onClick={resetFile}>Cancel</button><button type="button" className="admin-secondary-button" disabled={saving||!confirmed||preview.property!==state?.property||!!(report&&preview.report_date<report.report_date)} onClick={()=>void uploadReport(true)}>{saving?<RefreshGlyph spinning size={15}/>:<span aria-hidden="true">✓</span>} Save report</button></div>{report&&preview.report_date<report.report_date&&<small role="alert">An existing report has a newer date.</small>}</div>}
-    </div>:<form className="seo-index-coverage-form" onSubmit={save}>
-      <label>Report date<input type="date" required value={reportDate} onChange={event=>setReportDate(event.target.value)} disabled={!state?.property||saving}/></label>
-      <label>Indexed<input type="number" min="0" max="2147483647" step="1" required value={indexed} onChange={event=>setIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
-      <label>Not indexed<input type="number" min="0" max="2147483647" step="1" required value={notIndexed} onChange={event=>setNotIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
-      <button type="submit" className="admin-secondary-button" disabled={!state?.property||saving}>{saving?<RefreshGlyph size={15} spinning/>:<span aria-hidden="true">✓</span>} Save report</button>
-    </form>}
-    </div>
-    {message&&<p role={failed?"alert":"status"} className={failed?"admin-error":undefined}>{message}</p>}
+    {!method&&message&&<p role={failed?"alert":"status"} className={failed?"admin-error":undefined}>{message}</p>}
+    {method&&<dialog ref={dialog} className="seo-coverage-dialog" aria-labelledby="seo-coverage-dialog-title" onCancel={event=>{event.preventDefault();closeEditor();}}>
+      <section className="seo-coverage-modal">
+        <header className="seo-coverage-modal-header"><div><small>SHIVANYAMS SEO MANAGEMENT</small><h2 id="seo-coverage-dialog-title">{method==="import"?"Import Indexing Report":"Manual Indexing Report"}</h2><p>{state?.property}</p></div><ModalCloseButton onClick={closeEditor} disabled={saving||previewing}/></header>
+        <div className="seo-coverage-modal-body">
+          {method==="import"?<>
+            <section className="seo-coverage-modal-card">
+              <strong>Google Search Console report</strong>
+              <p>Export All known pages from the configured property.</p>
+              <input className="seo-coverage-file-input" ref={fileInput} type="file" accept=".zip,.csv" disabled={saving||previewing} onChange={event=>{const selected=event.target.files?.[0]??null;setFile(selected);setPreview(null);setConfirmed(false);if(selected)void uploadReport(false,selected);}}/>
+              <div className="seo-coverage-dropzone" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(saving||previewing)return;const selected=event.dataTransfer.files[0];if(selected){setFile(selected);setPreview(null);setConfirmed(false);void uploadReport(false,selected);}}}>
+                <svg width="32" height="32" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>
+                <strong>{file?file.name:"Drag and drop your report here"}</strong>
+                <small>English ZIP or Chart.csv · Maximum 2 MB</small>
+                <button type="button" className="admin-secondary-button" disabled={saving||previewing} onClick={()=>fileInput.current?.click()}>Choose file</button>
+                {file&&<button type="button" className="admin-secondary-button" disabled={saving||previewing} onClick={resetFile}>Remove file</button>}
+              </div>
+              {previewing&&<p role="status"><RefreshGlyph spinning size={15}/> Reading report…</p>}
+            </section>
+            {preview&&<section className="seo-coverage-modal-card"><strong>Report preview · {preview.report_date}</strong><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total pages" value={preview.indexed+preview.not_indexed}/><Metric label="Indexed" value={preview.indexed}/><Metric label="Not indexed" value={preview.not_indexed}/></div><CoverageDistribution indexed={preview.indexed} notIndexed={preview.not_indexed}/><label className="seo-coverage-confirm"><input type="checkbox" checked={confirmed} disabled={saving} onChange={event=>setConfirmed(event.target.checked)}/>I confirm this export is from {preview.property} and All known pages (the chart alone cannot prove this).</label>{report&&preview.report_date<report.report_date&&<small role="alert">An existing report has a newer date.</small>}</section>}
+          </>:<>
+            <form id="seo-coverage-manual-form" className="seo-coverage-modal-card seo-coverage-manual" onSubmit={save}>
+              <strong>Report information</strong>
+              <label>Report date<input type="date" required min={report?.report_date} value={reportDate} onChange={event=>setReportDate(event.target.value)} disabled={saving}/></label>
+              <div className="seo-coverage-count-inputs"><label>Indexed pages<input type="number" min="0" max="2147483647" step="1" required value={indexed} onChange={event=>setIndexed(event.target.value)} disabled={saving}/></label><label>Not indexed pages<input type="number" min="0" max="2147483647" step="1" required value={notIndexed} onChange={event=>setNotIndexed(event.target.value)} disabled={saving}/></label></div>
+            </form>
+            <section className="seo-coverage-modal-card"><strong>Report summary</strong><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total pages" value={draftTotal}/><Metric label="Indexed" value={validCounts?Number(indexed):null}/><Metric label="Not indexed" value={validCounts?Number(notIndexed):null}/></div><CoverageDistribution indexed={draftPercent===null?null:Number(indexed)} notIndexed={draftPercent===null?null:Number(notIndexed)}/></section>
+          </>}
+          <p>Use exact counts from the original report. Not indexed includes legitimate exclusions.</p>
+          {message&&<p role={failed?"alert":"status"} className={failed?"admin-error":undefined}>{message}</p>}
+        </div>
+        <footer className="seo-coverage-modal-footer">{method==="import"?<button type="button" className="admin-primary-button" aria-busy={saving} disabled={saving||previewing||!preview||!confirmed||preview.property!==state?.property||!!(report&&preview.report_date<report.report_date)} onClick={()=>void uploadReport(true)}>{saving?<RefreshGlyph spinning size={15}/>:saveIcon} Save report</button>:<button type="submit" form="seo-coverage-manual-form" className="admin-primary-button" aria-busy={saving} disabled={saving||!validCounts||!reportDate||!!(report&&reportDate<report.report_date)}>{saving?<RefreshGlyph spinning size={15}/>:saveIcon} Save report</button>}</footer>
+      </section>
+    </dialog>}
   </article>;
 }
 

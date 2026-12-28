@@ -107,7 +107,7 @@
 
 .seo-external-panel .seo-ranking-search{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:36px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--shivanya-color-surface,#fff)}
 .seo-external-panel .seo-ranking-search input:is(:focus,:focus-visible),.seo-external-panel .seo-ranking-search input{border:0!important;outline:none!important;box-shadow:none!important;min-width:0;min-height:34px;padding:6px 0;background:transparent}
-.seo-external-panel .seo-ranking-search:focus-within{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb22}
+.website-seo-workspace .seo-external-panel .seo-ranking-search:focus-within{border-color:var(--shivanya-color-border,#dce4ee);box-shadow:none;outline:none}
 .seo-external-panel .seo-ranking-table td[data-trend="good"]{color:var(--seo-good,#15803d)}
 .seo-external-panel .seo-ranking-table td[data-trend="poor"]{color:var(--seo-poor,#dc2626)}
 .seo-external-panel .seo-ranking-pagination{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding-top:8px}
@@ -136,3 +136,7 @@
 .seo-external-panel .seo-page-rankings .seo-metric-limitations{margin:0;padding:8px 10px;border:0;background:var(--seo-report-soft);border-radius:8px;font-size:11px;line-height:1.5}
 @media(max-width:1050px){.seo-external-panel .seo-ranking-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.seo-external-panel .seo-ranking-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-external-panel .seo-ranking-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-external-panel .seo-ranking-search{grid-column:1/-1}.seo-external-panel .seo-ranking-pagination{flex-direction:column;align-items:stretch;gap:8px}.seo-ranking-pagination-controls{justify-content:space-between;flex-wrap:wrap}.seo-ranking-page-size{min-width:90px}}
+
+/* A single keyboard focus indicator on the composite, never on its inner input. */
+.website-seo-workspace .seo-external-panel .seo-ranking-search input:is(:focus,:focus-visible){border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important}
+.website-seo-workspace .seo-external-panel .seo-ranking-search:has(input:focus-visible){outline:2px solid var(--admin-accent,#075be8);outline-offset:2px}

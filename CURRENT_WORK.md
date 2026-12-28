@@ -181,3 +181,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Version History footer removal (28 Dec 2026)
 
 - Removed the preview Version History modal footer and its dedicated styles at owner request. Main header close control, sticky comparison selectors, scrollable body and restore behavior preserved. Browser verification pending.
+
+## Preview return action label (28 Dec 2026)
+
+- Admin post preview Back to Posts returns to Manage Posts (/admin/posts), retaining validated list filters and pagination. Staff preview uses Back to Posts with existing staff management destination; administrator submission review uses Back to Submissions with existing review destination. Mobile retains compact Back label. Browser verification pending.

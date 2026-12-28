@@ -173,3 +173,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Sticky version comparison and shared focus correction (28 Dec 2026)
 
 - Version History keeps header/footer fixed, comparison selectors sticky within the scrolling body, collapses changed fields by default and reuses import review markup with softly tinted existing/updated panels and normal text. Added portal-wide focus styling to replace browser black outlines with theme focus indicators and explicitly exclude inner composite search inputs. No audit or restore logic changes. Local browser/build verification pending.
+
+## Select arrow alignment (28 Dec 2026)
+
+- Removed the global legacy fixed 20px SDK Select arrow offset from admin.css; this displaced arrows in compact My Posts and Version History selectors. Existing SDK relative centering and scoped overrides retained. Browser verification pending.

@@ -321,9 +321,7 @@
   padding: 5px 12px;
   height: 40px;
 }
-.shivanya-select-arrow{
-  top: 20px;
-}
+/* SDK Select uses its own relative vertical centering for every control height. */
 .admin-table-wrap {
   width: 100%;
   overflow-x: auto;

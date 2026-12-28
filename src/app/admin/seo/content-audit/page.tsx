@@ -8,6 +8,7 @@ import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingS
 import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
+import { runContentAudit } from "@/lib/admin-audit-actions";
 import { StatisticsAccess } from "../../statistics/StatisticsAccess";
 import { ContentAuditEvidence } from "../../../../components/admin/ContentAuditEvidence";
 import "./content-audit.css";
@@ -89,16 +90,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
     controller.current=current;
     setBusy(true);setError("");
     try {
-      const response=await adminFetch(API_URL+"/admin/seo/content-audit/",{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({manual:true}),
-        cache:"no-store",signal:current.signal,
-      });
-      if(!response.ok){
-        const data=await response.json().catch(()=>null);
-        throw new Error(typeof data?.detail==="string"?data.detail:"Audit request returned HTTP "+response.status);
-      }
-      const result=await response.json() as Report;
-      if(!Array.isArray(result.rows)||!Array.isArray(result.tags))throw new Error("Invalid audit report.");
+      const result=await runContentAudit<Report>(current.signal);
       if(!current.signal.aborted){setReport(result);setSelected([]);setOnlySelected(false);setExpanded(null);setPage(0);}
     }catch(err){if(!current.signal.aborted)setError(err instanceof Error?err.message:"Audit unavailable.");}
     finally{if(controller.current===current){controller.current=null;if(!current.signal.aborted)setBusy(false);}}

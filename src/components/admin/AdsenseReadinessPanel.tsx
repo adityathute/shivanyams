@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import Link from "next/link";
 import { ArrowLeftIcon, RefreshIcon, DownloadIcon } from "shivanya-ui";
-import { authenticatedFetch } from "../../lib/authenticated-fetch";
-import { getPortalApiUrl } from "../portal/category/CategoryGrid";
+import { loadAdsenseReport, downloadAdsenseReport } from "@/lib/admin-audit-actions";
 import "./AdsenseReadiness.css";
 
 type Finding={issue:string;priority:string;status:string};
@@ -28,10 +27,7 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
     const controller=new AbortController();
     async function restore(){
       try{
-        const response=await authenticatedFetch(getPortalApiUrl("seo/adsense-readiness/"),{cache:"no-store",signal:controller.signal});
-        if(!response.ok)throw new Error("Readiness report unavailable ("+response.status+").");
-        const result=await response.json() as Report;
-        if(!Array.isArray(result.posts)||!Array.isArray(result.website_checks))throw new Error("Invalid report.");
+        const result=await loadAdsenseReport<Report>(controller.signal);
         if(!controller.signal.aborted){setReport(result);setPage(0);}
       }catch(err){if(!controller.signal.aborted){setReport(null);setError(err instanceof Error?err.message:"Report unavailable.");}}
       finally{if(!controller.signal.aborted)setBusy(false);}
@@ -45,9 +41,7 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   }
   function download(){
     if(!report)return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
-    const a=document.createElement("a");a.href=url;a.download="adsense-readiness-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
-    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    downloadAdsenseReport(report);
   }
   const rows=(report?.posts??[]).filter(row=>(filter==="all"||(filter==="high"?row.findings.some(f=>f.priority==="high"):row.status===filter))&&(!category||row.category===category)&&(!query.trim()||[row.title,row.slug,String(row.post_id)].some(s=>s.toLowerCase().includes(query.trim().toLowerCase().replace(/^#/,"")))));
   const pages=Math.max(1,Math.ceil(rows.length/15)),current=Math.min(page,pages-1);

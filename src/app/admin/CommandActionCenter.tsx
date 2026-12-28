@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { runContentAudit, auditSummary, loadAdsenseReport, downloadAdsenseReport, type AuditSummary } from "@/lib/admin-audit-actions";
 import {
   PlusIcon, FileTextIcon, GridIcon, TagIcon,
   GlobeIcon, ClipboardIcon, SearchIcon, WalletIcon, MailIcon,
   MessagesIcon, QuestionMarkCircleIcon, ReportIcon, UsersIcon,
-  StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon,
+  StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon, RefreshIcon, DownloadIcon,
 } from "shivanya-ui";
 import { ImportPostButton } from "@/components/admin/PostTransfer";
 import { ExportManagerButton } from "@/components/admin/ExportManager";
@@ -60,7 +62,34 @@ const actionGroups: { label: string; items: ActionLink[] }[] = [
 const pendingKeys = ["content", "seo", "staff", "contact", "comments", "questions", "reports"] as const;
 const validCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
-export function CommandActionCenter({ counts }: { counts: AdminNotificationCounts }) {
+export function CommandActionCenter({ counts, onAuditComplete }: { counts: AdminNotificationCounts; onAuditComplete:(audit:AuditSummary)=>void }) {
+  const controller=useRef<AbortController|null>(null);
+  const [busy,setBusy]=useState<"audit"|"report"|null>(null);
+  const [message,setMessage]=useState("");
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>()=>controller.current?.abort(),[]);
+  async function run(kind:"audit"|"report"){
+    if(controller.current)return;
+    const current=new AbortController();
+    controller.current=current;setBusy(kind);setFailed(false);setMessage("");
+    try{
+      if(kind==="audit"){
+        const report=await runContentAudit(current.signal);
+        if(current.signal.aborted)return;
+        onAuditComplete(auditSummary(report));
+        setMessage("Audit completed · "+report.compared_published_posts.toLocaleString("en-IN")+" posts reviewed.");
+      }else{
+        const report=await loadAdsenseReport(current.signal);
+        if(current.signal.aborted)return;
+        downloadAdsenseReport(report);
+        setMessage("Full AdSense JSON report download started.");
+      }
+    }catch(error){
+      if(!current.signal.aborted){setFailed(true);setMessage(error instanceof Error?error.message:"Request failed. Please retry.");}
+    }finally{
+      if(controller.current===current){controller.current=null;if(!current.signal.aborted)setBusy(null);}
+    }
+  }
   const total = pendingKeys.every(key => validCount(counts[key]))
     ? pendingKeys.reduce((sum, key) => sum + counts[key]!, 0)
     : null;
@@ -75,7 +104,10 @@ export function CommandActionCenter({ counts }: { counts: AdminNotificationCount
     <div className="command-action-primary">
       <ExportManagerButton/>
       <ImportPostButton/>
+      <button type="button" className="command-audit-trigger" disabled={busy!==null} aria-busy={busy==="audit"} aria-label={busy==="audit"?"Auditing published posts":"Refresh Content Audit"} onClick={()=>void run("audit")}><span className="command-audit-spin" data-spinning={busy==="audit"}><RefreshIcon size={14} decorative/></span><span>Refresh Content Audit</span></button>
+      <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense Report JSON</span></button>
     </div>
+    {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>{busy==="audit"?<>Auditing published posts…<span className="command-audit-progress" aria-hidden="true"/></>:busy==="report"?"Preparing full report…":message}</div>
     <div className="command-action-groups">
       {actionGroups.map(group => <div key={group.label} className="command-action-group">
         <h3>{group.label}</h3>

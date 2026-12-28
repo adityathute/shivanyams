@@ -57,7 +57,7 @@ function RevenueSkeleton() {
 function ActionSkeleton() {
   return <section className="command-center-card command-action-center admin-post-skeleton command-skeleton" aria-busy="true" aria-label="Loading action center">
     <div className="command-center-heading command-action-heading"><div><h2><Bone width="105px" height="16px"/></h2><p><Bone width="135px"/></p></div><div className="command-action-total"><Bone width="42px" height="26px"/></div></div>
-    <div className="command-action-primary">{[0,1].map(i=><Bone key={i} height="44px"/>)}</div>
+    <div className="command-action-primary">{["Export Manager","Import Post","Refresh Content Audit","AdSense Report JSON"].map(label=><div className="command-action-primary-placeholder" key={label}><Bone width="14px" height="14px"/><span className="command-action-placeholder-label"><span>{label}</span></span></div>)}</div>
     <div className="command-action-groups">{[4,4,4,3,5].map((n,i)=><div className="command-action-group" key={i}><h3><Bone width="100px" height="11px"/></h3><div className="command-action-rows">{Array.from({length:n},(_,j)=><div className="command-action-link" key={j}><span className="command-action-icon"><Bone width="14px" height="14px"/></span><span className="command-action-label"><Bone width="72%"/></span><Bone width="8px" height="10px"/></div>)}</div></div>)}</div>
   </section>;
 }

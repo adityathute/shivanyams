@@ -17,6 +17,7 @@ import AdminKpiRow, { type CommandSummary } from "./AdminKpiRow";
 import { CommandTraffic } from "./CommandTraffic";
 import { CommandRevenue } from "./CommandRevenue";
 import { CommandActionCenter } from "./CommandActionCenter";
+import type { AuditSummary } from "@/lib/admin-audit-actions";
 import "./command-center.css";
 
 type Summary = CommandSummary;
@@ -62,20 +63,23 @@ export default function AdminCommandCenter() {
   const isAdmin = user?.roles?.includes("admin") === true;
   const account = isAdmin && user?.id != null ? String(user.id) : null;
   const counts = useAdminNotificationCounts(account);
-  const { summary, refreshing, error } = useSummary(account);
+  const { summary, refreshing, error, refresh } = useSummary(account);
+  const [completedAudit,setCompletedAudit]=useState<{account:string;audit:AuditSummary}|null>(null);
+  const latestAudit=completedAudit?.account===account?completedAudit.audit:null;
+  const displayedSummary=summary&&latestAudit&&(!summary.audit?.checked_at||Date.parse(latestAudit.checked_at)>Date.parse(summary.audit.checked_at))?{...summary,audit:latestAudit}:summary;
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   if (loading) return <CommandCenterSkeleton/>;
   if (!isAdmin || !account) return null;
   return <CommandNumberMotion><main className="admin-page"><div className="admin-shell command-center">
     <AdminLiveHeader key={account} account={account}/>
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
-    {!summary && !error ? <CommandKpiSkeleton/> : <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>}
+    {!summary && !error ? <CommandKpiSkeleton/> : <AdminKpiRow summary={displayedSummary} refreshing={refreshing} error={Boolean(error)}/>}
     <div className="command-center-main">
       <div className="command-center-primary">
         <CommandTraffic key={`traffic-${account}`} account={account}/>
         <CommandRevenue/>
       </div>
-      <CommandActionCenter key={`actions-${account}`} counts={counts}/>
+      <CommandActionCenter key={`actions-${account}`} counts={counts} onAuditComplete={audit=>{setCompletedAudit({account,audit});refresh();}}/>
     </div>
   </div></main></CommandNumberMotion>;
 }

@@ -107,7 +107,7 @@ export function CommandActionCenter({ counts, onAuditComplete }: { counts: Admin
       <button type="button" className="command-audit-trigger" disabled={busy!==null} aria-busy={busy==="audit"} aria-label={busy==="audit"?"Auditing published posts":"Refresh Content Audit"} onClick={()=>void run("audit")}><span className="command-audit-spin" data-spinning={busy==="audit"}><RefreshIcon size={14} decorative/></span><span>Refresh Content Audit</span></button>
       <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense Report JSON</span></button>
     </div>
-    {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>{busy==="audit"?<>Auditing published posts…<span className="command-audit-progress" aria-hidden="true"/></>:busy==="report"?"Preparing full report…":message}</div>
+    {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>{busy==="audit"?<>Auditing published posts…<span className="command-audit-progress" aria-hidden="true"/></>:busy==="report"?"Preparing full report…":message}</div>}
     <div className="command-action-groups">
       {actionGroups.map(group => <div key={group.label} className="command-action-group">
         <h3>{group.label}</h3>

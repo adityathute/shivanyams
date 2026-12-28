@@ -41,3 +41,13 @@ test("remaining detailed records, achievements and VPS pages use matched loading
  assert.match(achievements,/management-icon-refresh/);
  assert.match(achievements,/Refresh website totals/);
 });
+
+test("Admin segment provides an immediate public-safe loading boundary",()=>{
+ const fallback=read("./loading.tsx");
+ assert.match(fallback,/Loading workspace/);
+ assert.match(fallback,/aria-busy="true"/);
+ assert.doesNotMatch(fallback,/authenticatedFetch|localStorage|sessionStorage|useAuth/);
+ const access=read("./statistics/StatisticsAccess.tsx");
+ assert.match(access,/if \(!isAdmin \|\| !user\) return <main/);
+ assert.match(access,/Returning to website/);
+});

@@ -15,6 +15,6 @@ export function StatisticsAccess({ children, loadingFallback }: { children: (acc
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
   if (loading) return loadingFallback ?? <AdminLoadingSkeleton fullPage />;
-  if (!isAdmin || !user) return null;
+  if (!isAdmin || !user) return <main className="admin-page"><div className="admin-shell"><header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS ADMINISTRATION</span><h1>Administration</h1><p role="status">Returning to website…</p></div></header></div></main>;
   return <main className="admin-page statistics-workspace"><div className="admin-shell">{children(String(user.id))}</div></main>;
 }

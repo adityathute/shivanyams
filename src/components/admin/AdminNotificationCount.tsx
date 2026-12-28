@@ -10,7 +10,7 @@ import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 
 export type AdminNotificationCounts = Partial<Record<"seo"|"contact"|"comments"|"questions"|"reports"|"content"|"staff"|"achievements"|"achievement_website"|"achievement_team"|"achievement_personal", number>>;
 
-export function useAdminNotificationCounts(account: string | null, scope: "admin" | "staff" = "admin") {
+export function useAdminNotificationCounts(account: string | null, scope: "admin" | "staff" = "admin", refreshKey = 0) {
   const [snapshot,setSnapshot]=useState<{account:string;scope:string;counts:AdminNotificationCounts}|null>(null);
   useEffect(()=>{
     if(!account)return;
@@ -33,7 +33,7 @@ export function useAdminNotificationCounts(account: string | null, scope: "admin
     const unsubscribe=subscribePortalDataChanges(()=>void load());
     document.addEventListener("visibilitychange",load);
     return()=>{controller.abort();window.clearInterval(timer);unsubscribe();document.removeEventListener("visibilitychange",load);};
-  },[account,scope]);
+  },[account,scope,refreshKey]);
   return snapshot?.account===account&&snapshot.scope===scope?snapshot.counts:{};
 }
 export function AdminNotificationCount({count,label,responsive=false}:{count?:number;label:string;responsive?:boolean}){

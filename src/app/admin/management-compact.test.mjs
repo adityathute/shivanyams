@@ -329,3 +329,18 @@ test("Admin and Staff pagination share first/last and labeled previous/next",()=
  for(const path of ["./AdminDashboard.tsx","./tags/AdminTagsPage.tsx","./comments/AdminCommentsPage.tsx","./contact-messages/AdminContactMessagesPage.tsx","./questions/AdminQuestionsPage.tsx","./reports/AdminReportsPage.tsx","./staff/page.tsx","./staff/ManageStaff.tsx","./notifications/ContentNotificationsWorkspace.tsx","./statistics/StatisticsRecordClient.tsx","./seo/ExternalSeoMetrics.tsx","../staff/page.tsx","../staff/revisions/page.tsx","../staff/seo/content-audit/page.tsx","../../components/admin/StaffSubmissionsPanel.tsx","../../components/admin/StaffContentWorkspace.tsx","../../components/admin/StaffStatisticsPanel.tsx","../../components/admin/ContentHubSkeleton.tsx","../../components/admin/TagsLoadingSkeleton.tsx","../../components/admin/AdminLoadingSkeleton.tsx"])assert.match(read(path),/<ManagementPaginationNav/);
  for(const path of ["./AdminDashboard.tsx","./CommandTraffic.tsx","./statistics/NonPublicStatistics.tsx","./statistics/StatisticsCards.tsx","./statistics/AdvancedStatistics.tsx","../../components/admin/StaffStatisticsPanel.tsx"])assert.match(read(path),/<ManagementLocalTable/);
 });
+
+test("Admin SEO review queue uses one back link and matching refresh beside status",()=>{
+ const page=read("./seo/review/page.tsx");
+ const queue=read("../../components/admin/SeoCorrectionQueue.tsx");
+ const skeleton=read("../../components/admin/ManagementPageSkeleton.tsx");
+ const css=read("../../components/admin/seo-correction-queue.css");
+ assert.match(page,/href="\/admin\/seo"/);
+ assert.doesNotMatch(page,/href="\/admin"|Admin Dashboard<\/Link>/);
+ assert.match(page,/onRefreshCounts=/);
+ assert.match(queue,/function refresh\(\)\{setError\(""\);setLoading\(true\);setRevision/);
+ assert.match(queue,/onClick=\{refresh\}><RefreshGlyph size=\{16\} spinning=\{loading\}/);
+ assert.match(queue,/disabled=\{loading\|\|busy!==null\}/);
+ assert.match(skeleton,/seo-queue-refresh" disabled aria-label="Refresh SEO review queue"/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) var\(--seo-queue-control-height\)/);
+});

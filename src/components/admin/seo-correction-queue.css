@@ -1,0 +1,19 @@
+/* Admin-only SEO review header controls, shared by live queue and skeleton. */
+.seo-admin-review-queue .seo-queue-heading {align-items:center;gap:10px;}
+.seo-admin-review-queue .seo-queue-filter {
+  --seo-queue-control-height:34px;
+  display:grid;grid-template-columns:minmax(0,1fr) var(--seo-queue-control-height);
+  align-items:center;gap:8px;width:232px;flex:0 0 232px;min-width:0;max-width:100%;
+}
+.seo-admin-review-queue .seo-queue-filter .shivanya-select-field {min-width:0;}
+.seo-admin-review-queue .seo-queue-filter select {height:var(--seo-queue-control-height);min-height:var(--seo-queue-control-height);box-sizing:border-box;}
+.seo-admin-review-queue .seo-queue-filter > .seo-queue-refresh {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  width:var(--seo-queue-control-height);min-width:var(--seo-queue-control-height);
+  height:var(--seo-queue-control-height);min-height:var(--seo-queue-control-height);
+  padding:0;margin:0;gap:0;
+}
+@media(max-width:700px){
+  .seo-admin-review-queue .seo-queue-heading {display:flex;flex-wrap:wrap;align-items:flex-start;}
+  .seo-admin-review-queue .seo-queue-filter {width:100%;flex:1 1 100%;gap:6px;}
+}

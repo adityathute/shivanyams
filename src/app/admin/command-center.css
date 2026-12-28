@@ -76,11 +76,8 @@
 .command-live-header .command-live-top h1 { font-size:.72rem; font-weight:600; margin:0; color:#bfd0e2; letter-spacing:.06em; }
 .command-live-header .command-live-refresh { box-sizing:border-box; flex:0 0 30px; align-self:center; margin:0 0 0 auto; padding:0; border:0; background:transparent; color:#e6edf5; width:30px; height:30px; display:grid; place-items:center; line-height:0; cursor:pointer; }
 /* SDK RefreshIcon arc (M20 10a8 8 0 1 0 2 5) is offset inside its 24-unit viewBox. Center the actual arc, not the SVG box. */
-.command-live-refresh svg { display:block; width:17px; height:17px; margin:0; transform-box:view-box; transform-origin:58.36% 63.74%; transform:translate(-8.36%,-13.74%); }
 .command-live-refresh:disabled { cursor:wait; }
 .command-live-refresh[data-animating="true"] { color:#69d6dd; }
-.command-live-refresh[data-animating="true"] svg { animation:command-live-spin 1.2s ease-in-out; }
-@keyframes command-live-spin { from { transform:translate(-8.36%,-13.74%) rotate(0deg); } to { transform:translate(-8.36%,-13.74%) rotate(720deg); } }
 .command-live-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.15fr); gap:1rem; align-items:center; }
 .command-live-counter,.command-live-clock { display:grid; gap:.15rem; min-width:0; }
 .command-live-label { font-size:.7rem; color:#bfd0e2; display:flex; gap:.35rem; align-items:center; }
@@ -109,7 +106,7 @@
 .command-live-minute-track span { display:block; width:100%; background:#69d6dd; border-radius:3px 3px 0 0; transition:height .7s ease; }
 @media(max-width:767px) { .command-center .command-live-header { padding:.7rem .8rem; } .command-live-main { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; } .command-live-counter { grid-column:1; grid-row:1; } .command-live-clock { grid-column:2; grid-row:1; padding-left:.5rem; } .command-live-activity { grid-column:1/-1; grid-row:2; border-left:0; border-top:1px solid #ffffff18; padding:.5rem 0 0; } .command-live-digits { font-size:clamp(1.25rem,5.6vw,2rem); } .command-live-clock .command-live-digits { font-size:clamp(1.2rem,5vw,1.9rem); } .command-live-clock small[lang="mr"] { font-size:.69rem; } .command-live-wave { height:42px; } }
 @media(max-width:359px) { .command-live-main { grid-template-columns:1fr; } .command-live-counter,.command-live-clock,.command-live-activity { grid-column:1; grid-row:auto; } .command-live-clock { border-left:0; border-top:1px solid #ffffff18; padding:.4rem 0 0; text-align:left; justify-items:start; } }
-@media(prefers-reduced-motion:reduce) { .command-live-refresh[data-animating="true"] svg { animation:none; } .command-live-minute-track span { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .command-live-minute-track span { transition:none; } }
 
 /* Live header full-width alignment */
 .command-center .command-live-header {

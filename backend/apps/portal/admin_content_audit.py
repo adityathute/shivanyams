@@ -2,6 +2,9 @@
 import json
 from collections import Counter
 from threading import Lock
+from uuid import UUID
+
+from .audit_run_progress import AuditRunProgress, read_audit_progress
 
 from django.db import connection, transaction
 from django.db.models import Q
@@ -37,17 +40,36 @@ def saved_report():
     return SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values_list("latest", flat=True).first() or None
 
 
+def valid_run_id(value):
+    try:
+        return str(UUID(value, version=4)) if isinstance(value, str) and len(value) == 36 and str(UUID(value)) == value and UUID(value).version == 4 else None
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 class AdminContentAudit(PrivateStaffView):
     permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
+        if "progress" in request.query_params:
+            run_id = valid_run_id(request.query_params["progress"])
+            if not run_id or set(request.query_params) != {"progress"}:
+                return Response({"detail": "Invalid audit run ID."}, status=400)
+            return Response({"progress": read_audit_progress(run_id)})
         return Response({"report": saved_report()})
 
     def post(self, request):
-        if request.query_params or request.data != {"manual": True} or request.data.get("manual") is not True:
+        if (request.query_params or not isinstance(request.data, dict)
+                or set(request.data) not in ({"manual"}, {"manual", "run_id"})
+                or request.data.get("manual") is not True):
             return Response({"detail": "Explicit manual audit required."}, status=400)
+        run_id = valid_run_id(request.data.get("run_id")) if "run_id" in request.data else None
+        if "run_id" in request.data and not run_id:
+            return Response({"detail": "Invalid audit run ID."}, status=400)
         if not local_lock.acquire(blocking=False):
             return Response({"detail": "An audit is already running."}, status=409)
+        progress = None
+        finished = False
         try:
             with transaction.atomic():
                 if connection.vendor == "postgresql":
@@ -55,7 +77,10 @@ class AdminContentAudit(PrivateStaffView):
                         cursor.execute("SELECT pg_try_advisory_xact_lock(%s)", [AUDIT_LOCK_KEY])
                         if not cursor.fetchone()[0]:
                             return Response({"detail": "An audit is already running."}, status=409)
-                rows, tags = build_published_audit(max_posts=MAX_POSTS)
+                if run_id:
+                    progress = AuditRunProgress(run_id)
+                    progress.update(0, None, "preparing")
+                rows, tags = build_published_audit(max_posts=MAX_POSTS, **({"progress": progress.update} if progress else {}))
                 payload = {
                     "audit_version": AUDIT_VERSION,
                     "checked_at": timezone.now().isoformat(),
@@ -69,10 +94,15 @@ class AdminContentAudit(PrivateStaffView):
                     raise AuditCapacityError("Report exceeds interactive size limit; use the management command.")
                 SeoMeasurement.objects.update_or_create(origin=REPORT_ORIGIN, service=REPORT_SERVICE,
                     defaults={"latest": payload, "previous": {}, "attempted_at": timezone.now()})
+            finished = True
+            if progress:
+                progress.update(len(rows), len(rows), "complete")
             return Response(payload)
         except AuditCapacityError as exc:
             return Response({"detail": str(exc)}, status=422)
         finally:
+            if progress and not finished:
+                progress.fail()
             local_lock.release()
 
 

@@ -7,6 +7,7 @@ import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, Chevro
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "./index-coverage.css";
+import "./page-rankings.css";
 
 type Service = "search-pages" | "search-console" | "inspection" | "crux" | "pagespeed" | "pagespeed-desktop";
 type PageMetrics = {clicks:number;impressions:number;ctr:number;position:number};

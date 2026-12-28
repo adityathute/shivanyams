@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { runContentAudit, auditSummary, loadAdsenseReport, downloadAdsenseReport, type AuditSummary } from "@/lib/admin-audit-actions";
+import { runContentAudit, auditSummary, loadAdsenseReport, downloadAdsenseReport, downloadJsonReport, type AuditSummary, type AuditProgress } from "@/lib/admin-audit-actions";
 import {
   PlusIcon, FileTextIcon, GridIcon, TagIcon,
   GlobeIcon, ClipboardIcon, SearchIcon, WalletIcon, MailIcon,
   MessagesIcon, QuestionMarkCircleIcon, ReportIcon, UsersIcon,
-  StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon, RefreshIcon, DownloadIcon,
+  StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon, DownloadIcon,
 } from "shivanya-ui";
 import { ImportPostButton } from "@/components/admin/PostTransfer";
 import { ExportManagerButton } from "@/components/admin/ExportManager";
 import type { AdminNotificationCounts } from "@/components/admin/AdminNotificationCount";
 import { CommandNumber } from "./CommandNumber";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
+import { fetchStatisticsV2 } from "./statistics/statistics-api";
+import type { CommandSummary } from "./AdminKpiRow";
 import { recordHref, statisticsExplorerHref, statisticsHref } from "./statistics/statistics-navigation";
 import "./command-action-center.css";
 
@@ -25,7 +28,7 @@ type ActionLink = {
   pendingFilter?: string;
 };
 
-const actionGroups: { label: string; items: ActionLink[] }[] = [
+export const actionGroups: { label: string; items: ActionLink[] }[] = [
   { label: "Content management", items: [
     { label: "Add new post", href: "/admin/add-post", icon: PlusIcon, tone: "green" },
     { label: "Manage posts", href: "/admin/posts", icon: FileTextIcon, tone: "blue" },
@@ -62,30 +65,36 @@ const actionGroups: { label: string; items: ActionLink[] }[] = [
 const pendingKeys = ["content", "seo", "staff", "contact", "comments", "questions", "reports"] as const;
 const validCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
-export function CommandActionCenter({ counts, onAuditComplete }: { counts: AdminNotificationCounts; onAuditComplete:(audit:AuditSummary)=>void }) {
+export function CommandActionCenter({ counts, summary, onAuditComplete }: { counts: AdminNotificationCounts; summary:CommandSummary|null; onAuditComplete:(audit:AuditSummary)=>void }) {
   const controller=useRef<AbortController|null>(null);
-  const [busy,setBusy]=useState<"audit"|"report"|null>(null);
+  const [busy,setBusy]=useState<"audit"|"report"|"stats"|null>(null);
+  const [progress,setProgress]=useState<AuditProgress|null>(null);
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>()=>controller.current?.abort(),[]);
-  async function run(kind:"audit"|"report"){
+  async function run(kind:"audit"|"report"|"stats"){
     if(controller.current)return;
     const current=new AbortController();
-    controller.current=current;setBusy(kind);setFailed(false);setMessage("");
+    controller.current=current;setBusy(kind);setFailed(false);setMessage("");setProgress(null);
     try{
       if(kind==="audit"){
-        const report=await runContentAudit(current.signal);
+        const report=await runContentAudit(current.signal,value=>{if(!current.signal.aborted)setProgress(value);});
         if(current.signal.aborted)return;
         onAuditComplete(auditSummary(report));
         setMessage("Audit completed · "+report.compared_published_posts.toLocaleString("en-IN")+" posts reviewed.");
-      }else{
+      }else if(kind==="report"){
         const report=await loadAdsenseReport(current.signal);
         if(current.signal.aborted)return;
         downloadAdsenseReport(report);
         setMessage("Full AdSense JSON report download started.");
+      }else{
+        const report=await fetchStatisticsV2("all",current.signal);
+        if(current.signal.aborted)return;
+        downloadJsonReport({exported_at:new Date().toISOString(),scope:"All-time website statistics and saved dashboard summary",limitations:"Aggregates and API-limited rankings; not individual visitor records or unconnected revenue data.",statistics:report,command_center:summary},"shivanyams-statistics");
+        setMessage("Statistics JSON report download started.");
       }
     }catch(error){
-      if(!current.signal.aborted){setFailed(true);setMessage(error instanceof Error?error.message:"Request failed. Please retry.");}
+      if(!current.signal.aborted){setProgress(null);setFailed(true);setMessage(error instanceof Error?error.message:"Request failed. Please retry.");}
     }finally{
       if(controller.current===current){controller.current=null;if(!current.signal.aborted)setBusy(null);}
     }
@@ -104,10 +113,13 @@ export function CommandActionCenter({ counts, onAuditComplete }: { counts: Admin
     <div className="command-action-primary">
       <ExportManagerButton/>
       <ImportPostButton/>
-      <button type="button" className="command-audit-trigger" disabled={busy!==null} aria-busy={busy==="audit"} aria-label={busy==="audit"?"Auditing published posts":"Refresh Content Audit"} onClick={()=>void run("audit")}><span className="command-audit-spin" data-spinning={busy==="audit"}><RefreshIcon size={14} decorative/></span><span>Refresh Content Audit</span></button>
-      <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense Report JSON</span></button>
+      <button type="button" className="command-audit-trigger" disabled={busy!==null} aria-busy={busy==="audit"} aria-label="Refresh Content Audit" title="Refresh Content Audit" onClick={()=>void run("audit")}><RefreshGlyph size={14} spinning={busy==="audit"}/><span>Refresh Audit</span></button>
+      <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} title="Download full AdSense Readiness JSON" onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense JSON</span></button>
+      <button type="button" className="command-stats-trigger" disabled={busy!==null} aria-busy={busy==="stats"} title="Download full statistics report JSON" onClick={()=>void run("stats")}><DownloadIcon size={14}/><span>Stats Report</span></button>
     </div>
-    {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>{busy==="audit"?<>Auditing published posts…<span className="command-audit-progress" aria-hidden="true"/></>:busy==="report"?"Preparing full report…":message}</div>}
+    {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>
+      {busy==="audit"||progress?.phase==="complete"?<AuditProgressPanel progress={progress} running={busy==="audit"}/>:busy==="report"?"Preparing AdSense report…":busy==="stats"?"Preparing statistics report…":message}
+    </div>}
     <div className="command-action-groups">
       {actionGroups.map(group => <div key={group.label} className="command-action-group">
         <h3>{group.label}</h3>
@@ -128,4 +140,19 @@ export function CommandActionCenter({ counts, onAuditComplete }: { counts: Admin
       </div>)}
     </div>
   </section>;
+}
+
+function AuditProgressPanel({progress,running}:{progress:AuditProgress|null;running:boolean}){
+  const total=progress?.total??null,processed=progress?.processed??0;
+  const complete=progress?.phase==="complete"&&!running;
+  const percentage=total===null?null:total===0?(complete?100:0):Math.min(100,processed/total*100);
+  const label=complete?"Audit completed":progress?.phase==="comparing"||progress?.phase==="complete"?"Comparing and finalizing posts…":progress?.phase==="failed"?"Audit request finishing…":total===null?"Preparing published catalogue…":"Scanning published posts…";
+  return <div className="command-audit-detail" data-complete={complete}>
+    <div className="command-audit-detail-heading"><strong>{label}</strong><strong>{percentage===null?"—%":<CommandNumber value={percentage} decimals={1} suffix="%"/>}</strong></div>
+    <div className="command-audit-track" role="progressbar" aria-label="Post scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage??undefined}>
+      {percentage===null?<span className="command-audit-indeterminate"/>:<span className="command-audit-fill" style={{width:percentage+"%"}}/>}
+    </div>
+    <div className="command-audit-counts">{[["Scanned",total===null?null:processed],["Remaining",total===null?null:Math.max(0,total-processed)],["Total posts",total]].map(([name,value])=><div key={String(name)}><small>{name}</small><strong><CommandNumber value={typeof value==="number"?value:null}/></strong></div>)}</div>
+    {!complete&&percentage===100&&<small>Scan complete; audit is saved only after cross-post comparison.</small>}
+  </div>;
 }

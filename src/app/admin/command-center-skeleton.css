@@ -3,17 +3,23 @@
 .command-center .command-skeleton .command-skeleton-bone { max-width:100%; min-width:0; flex-shrink:0; }
 .command-skeleton .command-live-minutes .command-skeleton-bone { margin-inline:auto; }
 .command-skeleton .command-live-clock .command-skeleton-bone { justify-self:end; }
-.command-skeleton .command-skeleton-wave { display:flex; min-height:38px; }
-.command-skeleton .command-skeleton-wave .command-skeleton-bone { min-height:38px; }
-.command-skeleton .command-kpi-top { align-items:center; }
-.command-skeleton .command-kpi-value { align-items:center; }
-.command-skeleton .command-kpi-details > div { align-content:start; }
 .command-skeleton .command-skeleton-chart { display:flex; align-items:end; justify-content:space-around; gap:4px; height:246px; max-width:100%; padding:22px 12px 20px; box-sizing:border-box; }
-.command-skeleton .command-traffic-table th,.command-skeleton .command-traffic-table td { height:36px; box-sizing:border-box; }
 .command-skeleton .command-traffic-table .command-skeleton-bone { margin-inline:auto; }
 .command-skeleton .command-traffic-table th:first-child .command-skeleton-bone { margin-inline:0; }
-.command-skeleton .command-revenue-tile dt { flex:1 1 40px; }
 .command-skeleton .command-action-link { border-color:var(--cc-border); box-shadow:none; }
 .command-skeleton .command-action-link:hover { background:var(--cc-card); border-color:var(--cc-border); }
 .command-skeleton .command-center-metric:hover { transform:none; box-shadow:none; border-color:var(--kpi-border); }
 @media (max-width:359px) { .command-skeleton .command-live-clock .command-skeleton-bone { justify-self:start; } }
+
+/* Use the same real labels, row dimensions, and responsive tracks as loaded sections. */
+.command-kpi-loading .command-kpi-placeholder { animation:admin-post-placeholder-pulse 1.4s ease-in-out infinite; opacity:.8; }
+.command-kpi-loading .command-center-number { min-height:1.2em; }
+.command-skeleton .command-live-clock > :is(span,time,small) { display:block; max-width:100%; }
+.command-skeleton .command-live-clock .command-skeleton-bone { margin-inline-start:auto; }
+.command-skeleton .command-live-digits .command-skeleton-bone { margin-block:.1em; }
+.command-skeleton .command-skeleton-traffic-link { color:var(--cc-accent); font-size:.78rem; }
+.command-skeleton .command-traffic-foot small { flex:1; }
+.command-skeleton .command-traffic-tile-top > .command-skeleton-bone { flex:0 0 14px; }
+.command-skeleton .command-traffic-table button { opacity:1; }
+.command-skeleton .command-action-total { min-height:2.16rem; }
+@media(prefers-reduced-motion:reduce){.command-kpi-loading .command-kpi-placeholder{animation:none}}

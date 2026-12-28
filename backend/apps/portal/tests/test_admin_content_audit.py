@@ -43,6 +43,24 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(response.data["tags"][0]["preferred_existing_label"], "Aadhaar")
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
 
+    def test_progress_uses_real_counts_and_requires_admin(self):
+        from uuid import uuid4
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+
+        run_id = str(uuid4())
+        self.admin()
+        with TemporaryDirectory() as directory, patch("apps.portal.audit_run_progress.progress_path", return_value=Path(directory) / "progress.json"):
+            self.assertEqual(self.client.get(self.url, {"progress": run_id}).data, {"progress": None})
+            self.assertEqual(self.client.post(self.url, {"manual": True, "run_id": "invalid"}, format="json").status_code, 400)
+            response = self.client.post(self.url, {"manual": True, "run_id": run_id}, format="json")
+            self.assertEqual(response.status_code, 200)
+            progress = self.client.get(self.url, {"progress": run_id}).data["progress"]
+            self.assertEqual((progress["processed"], progress["total"], progress["phase"]), (1, 1, "complete"))
+            self.assertIsNone(self.client.get(self.url, {"progress": str(uuid4())}).data["progress"])
+            self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
+            self.assertEqual(self.client.get(self.url, {"progress": run_id}).status_code, 403)
+
     def test_interactive_capacity_and_busy_guard(self):
         self.admin()
         with patch("apps.portal.admin_content_audit.MAX_POSTS", 0):

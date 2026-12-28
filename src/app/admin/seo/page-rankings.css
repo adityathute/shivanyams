@@ -1,0 +1,106 @@
+/* Google page rankings: compact, responsive controls and pagination. */
+.seo-page-rankings .seo-ranking-period {
+  margin:0 0 12px;
+  font-size:12px;
+  line-height:1.5;
+  color:var(--shivanya-color-text-secondary,#64748b);
+  overflow-wrap:anywhere;
+}
+.seo-page-rankings .seo-ranking-filters {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:0 0 14px;
+}
+.seo-ranking-search,.seo-ranking-sort {
+  min-width:0;
+  max-width:100%;
+}
+.seo-ranking-search { flex:1 1 260px; max-width:420px; }
+.seo-ranking-sort { flex:0 1 235px; }
+.seo-ranking-search input {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-height:40px;
+  padding:9px 12px;
+  border:1px solid var(--shivanya-color-border,#dce4ee);
+  border-radius:8px;
+  background:var(--shivanya-color-surface,#fff);
+  color:var(--shivanya-color-text,#1b304d);
+  font:inherit;
+  font-size:13px;
+}
+.seo-ranking-search input::placeholder { color:var(--shivanya-color-text-secondary,#64748b); }
+.seo-ranking-search input:focus-visible {
+  outline:2px solid var(--admin-accent,#075be8);
+  outline-offset:2px;
+}
+.seo-ranking-sort .shivanya-select-sm {
+  box-sizing:border-box;
+  width:100%;
+  min-height:40px;
+  padding-right:36px;
+}
+.seo-ranking-sort .shivanya-select-arrow { right:14px; }
+.seo-page-rankings .seo-ranking-pagination {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--shivanya-color-border,#dce4ee);
+}
+.seo-ranking-pagination .admin-secondary-button {
+  min-height:40px;
+  gap:6px;
+  white-space:nowrap;
+  padding:8px 12px;
+}
+.seo-ranking-pagination .admin-secondary-button:disabled { opacity:.5;cursor:not-allowed; }
+.seo-ranking-pagination .admin-secondary-button:focus-visible {
+  outline:2px solid var(--admin-accent,#075be8);
+  outline-offset:2px;
+}
+.seo-ranking-pagination .seo-ranking-page-count {
+  min-width:0;
+  text-align:center;
+  font-size:12px;
+  color:var(--shivanya-color-text-secondary,#64748b);
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.seo-page-rankings .seo-metric-limitations { margin:10px 0 0; }
+@media(max-width:600px) {
+  .seo-page-rankings .seo-ranking-filters { display:grid;grid-template-columns:minmax(0,1fr);gap:8px; }
+  .seo-ranking-search,.seo-ranking-sort { width:100%;max-width:none; }
+  .seo-ranking-search input,.seo-ranking-sort .shivanya-select-sm { min-height:44px;font-size:16px; }
+  .seo-page-rankings .seo-ranking-pagination { gap:6px; }
+  .seo-ranking-pagination .admin-secondary-button { min-height:44px;padding:8px; }
+  .seo-ranking-pagination .seo-ranking-page-count { font-size:11px; }
+}
+
+
+.seo-page-rankings { min-width:0; display:grid; gap:12px; }
+.seo-page-rankings > .admin-panel-heading { margin:0; padding-bottom:12px; gap:12px; }
+.seo-page-rankings .seo-ranking-period,.seo-page-rankings .seo-ranking-filters { margin:0; }
+.seo-page-rankings .seo-ranking-sort select { box-sizing:border-box; width:100%; min-height:40px; border:1px solid var(--shivanya-color-border,#dce4ee); border-radius:8px; background:var(--shivanya-color-surface,#fff); color:var(--shivanya-color-text,#172b4d); padding:8px 34px 8px 12px; font:inherit; font-size:13px; }
+.seo-page-rankings .seo-ranking-sort .shivanya-select-field { width:100%; min-width:0; }
+.seo-page-rankings .seo-ranking-refresh { min-height:40px; gap:8px; white-space:nowrap; }
+.seo-page-rankings .statistics-table-scroll { overflow-x:auto; min-width:0; border:1px solid var(--shivanya-color-border,#dce4ee); border-radius:8px; }
+.seo-page-rankings .seo-ranking-table { width:100%; min-width:780px; table-layout:fixed; }
+.seo-page-rankings .seo-ranking-table th:first-child { width:42%; }
+.seo-page-rankings .seo-ranking-table :is(th,td) { padding:12px; }
+.seo-page-rankings .seo-ranking-table :is(th,td):not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+.seo-page-rankings .seo-ranking-table td:first-child { overflow-wrap:anywhere; }
+.seo-page-rankings .seo-ranking-pagination { margin:0; }
+.seo-page-rankings .seo-ranking-pagination > button { display:inline-flex; align-items:center; justify-content:center; }
+.seo-external-panel > .seo-metric-links { display:flex; flex-wrap:wrap; gap:10px; }
+.seo-external-panel > .seo-metric-limitations { border-top:1px solid var(--shivanya-color-border,#dce4ee); padding-top:12px; }
+@media(max-width:600px) {
+  .seo-page-rankings .seo-ranking-sort select { min-height:44px; font-size:16px; }
+  .seo-page-rankings .seo-ranking-refresh { min-height:44px; }
+  .seo-external-panel > .seo-metric-links { display:grid; grid-template-columns:minmax(0,1fr); }
+}

@@ -111,7 +111,7 @@ def valid_link(value):
         return False
 
 
-def audit_rows(records, catalog=None):
+def audit_rows(records, catalog=None, on_scanned=None):
     catalog = catalog if catalog is not None else {}
     rows, occurrences = [], defaultdict(set)
     examples, fingerprints, metadata = {}, [], []
@@ -269,6 +269,8 @@ def audit_rows(records, catalog=None):
         row["editorial_notes"] = notes
         row["quality_evidence"] = " | ".join(quality_evidence)
         rows.append(row)
+        if on_scanned is not None:
+            on_scanned(len(rows))
     repeated = defaultdict(int)
     shared_words = defaultdict(Counter)
     related = defaultdict(set)
@@ -353,7 +355,7 @@ def published_audit_posts():
     ).order_by("pk")
 
 
-def build_published_audit(max_posts=None):
+def build_published_audit(max_posts=None, progress=None):
     """Shared saved-content report for CLI and explicitly requested admin audits."""
     posts = published_audit_posts()
 
@@ -367,9 +369,17 @@ def build_published_audit(max_posts=None):
             raise AuditCapacityError("Published catalogue exceeds interactive audit limit; use the management command.")
         posts = posts.filter(pk__in=ids)
 
+    total = len(ids) if max_posts is not None else posts.count() if progress is not None else 0
+    if progress is not None:
+        progress(0, total, "scanning")
     catalog = tag_catalog(posts.values_list("pk", "category__slug", "meta_keywords").iterator(chunk_size=200))
     # Always compare against the full published corpus, even for a one-post report.
-    rows = audit_rows(documents(), catalog)
+    def scanned(count):
+        progress(count, max(total, count), "comparing" if count >= total else "scanning")
+
+    rows = audit_rows(documents(), catalog, on_scanned=scanned if progress is not None else None)
+    if progress is not None:
+        progress(len(rows), len(rows), "comparing")
     return rows, tag_report(catalog)
 
 

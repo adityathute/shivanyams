@@ -4,9 +4,31 @@ import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 export type AuditSummary = { checked_at:string; version:number; compared:number; priorities:Record<string,number> };
 type AuditReport = { checked_at:string; audit_version:number; compared_published_posts:number; priorities:Record<string,number>; rows:unknown[]; tags:unknown[] };
 
-export async function runContentAudit<T=AuditReport>(signal:AbortSignal):Promise<T> {
+export type AuditProgress = {processed:number;total:number|null;phase:"preparing"|"scanning"|"comparing"|"complete"|"failed"};
+
+export async function runContentAudit<T=AuditReport>(signal:AbortSignal,onProgress?:(value:AuditProgress)=>void):Promise<T> {
+  const runId=onProgress?crypto.randomUUID():undefined;
+  const poll=new AbortController();
+  const abort=()=>poll.abort();
+  signal.addEventListener("abort",abort,{once:true});
+  let pending=false,active=true;
+  const readProgress=async()=>{
+    if(pending||!active||poll.signal.aborted||!runId)return;
+    pending=true;
+    try {
+      const response=await authenticatedFetch(getPortalApiUrl("admin/seo/content-audit/")+"?progress="+encodeURIComponent(runId),{cache:"no-store",signal:poll.signal});
+      if(!response.ok)return;
+      const value=(await response.json()).progress as AuditProgress|null;
+      if(active&&value&&Number.isSafeInteger(value.processed)&&value.processed>=0&&
+        (value.total===null||Number.isSafeInteger(value.total)&&value.total>=value.processed)&&
+        ["preparing","scanning","comparing","complete","failed"].includes(value.phase))onProgress?.(value);
+    }catch { /* Progress is optional; the audit response remains authoritative. */ }
+    finally {pending=false;}
+  };
+  const timer=runId?window.setInterval(()=>void readProgress(),500):undefined;
+  try {
   const response=await authenticatedFetch(getPortalApiUrl("admin/seo/content-audit/"),{
-    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({manual:true}),cache:"no-store",signal,
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(runId?{manual:true,run_id:runId}:{manual:true}),cache:"no-store",signal,
   });
   if(!response.ok){
     const data=await response.json().catch(()=>null);
@@ -17,7 +39,12 @@ export async function runContentAudit<T=AuditReport>(signal:AbortSignal):Promise
     !Number.isSafeInteger(result.compared_published_posts)||result.compared_published_posts<0||
     !Number.isSafeInteger(result.audit_version)||!result.priorities||typeof result.priorities!=="object"||
     Object.values(result.priorities).some(n=>!Number.isSafeInteger(n)||n<0))throw new Error("Invalid audit report.");
+  onProgress?.({processed:result.compared_published_posts,total:result.compared_published_posts,phase:"complete"});
   return result as unknown as T;
+  }finally{
+    active=false;poll.abort();signal.removeEventListener("abort",abort);
+    if(timer!==undefined)window.clearInterval(timer);
+  }
 }
 
 export function auditSummary(report:AuditReport):AuditSummary {
@@ -32,10 +59,12 @@ export async function loadAdsenseReport<T=unknown>(signal:AbortSignal):Promise<T
   return result as T;
 }
 
-export function downloadAdsenseReport(report:unknown) {
+export function downloadJsonReport(report:unknown,name:string) {
   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
   const a=document.createElement("a");
-  a.href=url;a.download="adsense-readiness-"+new Date().toISOString().slice(0,10)+".json";
+  a.href=url;a.download=name+"-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+
+export function downloadAdsenseReport(report:unknown) { downloadJsonReport(report,"adsense-readiness"); }

@@ -53,7 +53,7 @@ function KpiCard({ card, loading, stale }: { card: Card; loading: boolean; stale
   </>;
   const title = card.note + (card.updated ? " · Updated " + time(card.updated) : "");
   return <section className={classes} title={title}>
-    {card.href ? <Link href={card.href} prefetch={false} className="command-kpi-primary" aria-label={"Open " + card.label}>{primary}</Link> : <div className="command-kpi-primary">{primary}</div>}
+    {!loading && card.href ? <Link href={card.href} prefetch={false} className="command-kpi-primary" aria-label={"Open " + card.label}>{primary}</Link> : <div className="command-kpi-primary">{primary}</div>}
     <small className="command-kpi-sub">{card.sub}</small>
     <div className="command-kpi-details" data-single={card.details.length === 1}>{card.details.map(item => {
       const body = <><small>{item.label}</small><strong data-tone={item.tone}>{loading ? <span className="command-kpi-placeholder"/> : finite(item.value) ? <CommandNumber value={item.value} decimals={item.suffix?1:0} suffix={item.suffix}/> : display(item.value)}</strong></>;
@@ -84,7 +84,7 @@ export default function AdminKpiRow({ summary, refreshing, error }: { summary: C
     { label:"VPS Health", value:vpsStale?"Stale":vps?.status, tone:vpsStale?"warning":vps?.status==="Healthy"?"good":vps?.status==="Critical"?"poor":vps?.status==="Warning"?"warning":undefined, icon:ServerIcon, href:VPS_HEALTH_HREF, sub:"Uptime · "+uptime+(vps?"":" · Not connected"), extra:vps?"DB "+vps.database_status+" · API "+(vps.api_status==="unreachable"?"unreachable":display(vps.api_ms)+"ms"):"DB — · API —", details:[{label:"CPU",value:vps?.cpu_percent,suffix:"%",href:VPS_HEALTH_HREF+"#cpu",tone:vpsStale?undefined:usageTone(vps?.cpu_percent)},{label:"RAM",value:vps?.ram_percent,suffix:"%",href:VPS_HEALTH_HREF+"#ram",tone:vpsStale?undefined:usageTone(vps?.ram_percent)},{label:"Disk",value:vps?.disk_percent,suffix:"%",href:VPS_HEALTH_HREF+"#disk",tone:vpsStale?undefined:usageTone(vps?.disk_percent)}], updated:vps?.checked_at, note:"Host CPU usage over a one-second sample, memory availability, configured filesystem usage and uptime. API loopback liveness latency, optional Docker PostgreSQL healthcheck. Warning at 80%, critical at 95% or failed service; stale after three minutes. Not an external uptime monitor." },
     { label:"Revenue today", value:null, delta:null, deltaTitle:"Revenue growth unavailable until real AdSense earnings and comparable periods are connected.", icon:WalletIcon, href:"/admin/seo/adsense-readiness", sub:"AdSense earnings not connected", details:[{label:"Month",value:null},{label:"Lifetime",value:null},{label:"Page RPM",value:null}], note:"AdSense ad-serving configuration is not an earnings integration." },
   ];
-  return <div className="command-center-metrics" tabIndex={0} aria-label="Key metrics, scroll horizontally if needed" aria-busy={refreshing}>
+  return <div className={"command-center-metrics"+(!summary&&!error?" command-kpi-loading":"")} tabIndex={!summary&&!error?undefined:0} aria-label="Key metrics, scroll horizontally if needed" aria-busy={refreshing}>
     {cards.map((card,i) => <KpiCard key={card.label} card={card} loading={!summary && !error} stale={!!card.updated && (error || (i===2 ? old(card.updated, 600000) : i===4 ? false : i===5 ? old(card.updated, 86400000) : i===6 ? old(card.updated,VPS_STALE_MS) : old(card.updated)))}/>)}
   </div>;
 }

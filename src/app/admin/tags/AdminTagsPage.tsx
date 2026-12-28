@@ -195,10 +195,6 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
           </div>
           <div className="admin-top-actions admin-tags-header-actions">
             <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" onClick={() => void loadTags()} disabled={loadingTags}>
-              <RefreshGlyph size={16} spinning={loadingTags}/>
-              <span>Refresh</span>
-            </button>
           </div>
         </header>
 
@@ -208,10 +204,13 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
               <h2><TagIcon size={18} /> All tags</h2>
               <p>{staff ? "Changes apply only to permitted published posts." : "Changes apply to every post using the tag."}</p>
             </div>
-            <div className="admin-tags-total" aria-label={`${tags.length} total tags`}>
-              <strong>{!staff && loadingTags ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={tags.length} replayKey={animationKey} /></>}</strong>
+            <div className="admin-tags-total" aria-label={loadingTags && tags.length === 0 ? "Loading total tags" : `${tags.length} total tags`}>
+              <strong>{loadingTags && tags.length === 0 ? <ManagementBone width="5ch" height="18px"/> : <><AnimatedNumber value={tags.length} replayKey={animationKey} /></>}</strong>
               <span>Total tags</span>
             </div>
+            <button type="button" aria-label="Refresh tags" title="Refresh tags" className="admin-secondary-button admin-tags-refresh" onClick={() => void loadTags()} disabled={loadingTags} aria-busy={loadingTags}>
+              <RefreshGlyph size={16} spinning={loadingTags}/>
+            </button>
           </div>
 
           <div className="admin-filters admin-tags-filters">

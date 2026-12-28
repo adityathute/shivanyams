@@ -413,3 +413,33 @@
   box-shadow: none;
   border-color: #8b5cf6;
 }
+
+/* Shared live and loading header: total then refresh on desktop; refresh
+   at the upper right and the total below the heading on narrow screens. */
+.management-route .admin-tags-page .admin-tags-panel .admin-tags-panel-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content 38px;
+  grid-template-areas:"heading total refresh";
+  align-items:center;
+  gap:10px;
+  text-align:left;
+}
+.admin-tags-panel-heading > div:first-child {grid-area:heading;min-width:0;}
+.management-route .admin-tags-page .admin-tags-panel .admin-tags-total {
+  grid-area:total;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;
+  flex-wrap:nowrap;gap:6px;min-width:0;max-width:100%;min-height:38px;
+  padding:8px 10px;white-space:nowrap;box-sizing:border-box;
+}
+.admin-tags-panel-heading .admin-tags-total > span {white-space:nowrap;}
+.management-route .admin-tags-page .admin-tags-panel .admin-tags-refresh {
+  grid-area:refresh;display:inline-flex;align-items:center;justify-content:center;
+  width:38px;min-width:38px;height:38px;min-height:38px;padding:0;margin:0;box-sizing:border-box;
+}
+@media(max-width:700px){
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-panel-heading {
+    grid-template-columns:minmax(0,1fr) 38px;
+    grid-template-areas:"heading refresh" "total total";
+    align-items:start;gap:8px;
+  }
+  .management-route .admin-tags-page .admin-tags-panel .admin-tags-total {justify-self:end;}
+}

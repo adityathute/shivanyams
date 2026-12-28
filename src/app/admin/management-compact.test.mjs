@@ -134,3 +134,17 @@ test("Content Hub loading uses the live responsive classes, table columns and pa
  assert.match(skeleton,/inbox:INBOX_COLUMNS/);
  assert.doesNotMatch(live,/ManagementRowsSkeleton/);
 });
+
+test("Manage Tags refresh and total share the responsive card heading",()=>{
+ const page=read("./tags/AdminTagsPage.tsx");
+ const header=page.slice(page.indexOf("<header"),page.indexOf("</header>"));
+ assert.doesNotMatch(header,/RefreshGlyph|admin-tags-refresh/);
+ assert.match(page,/className="admin-secondary-button admin-tags-refresh"/);
+ assert.ok(page.indexOf('className="admin-tags-total"')<page.indexOf('className="admin-secondary-button admin-tags-refresh"'));
+ const skeleton=read("../../components/admin/ManagementPageSkeleton.tsx");
+ assert.match(skeleton,/kind!=="seoReview"&&kind!=="tags"/);
+ assert.match(skeleton,/admin-tags-total.*admin-tags-refresh/);
+ const css=read("../../styles/legacy/app/admin/tags/tags.css");
+ assert.ok(css.includes('grid-template-areas:"heading total refresh"'));
+ assert.ok(css.includes('grid-template-areas:"heading refresh" "total total"'));
+});

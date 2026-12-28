@@ -6,6 +6,7 @@ import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { downloadJsonReport, runContentAudit } from "../../lib/admin-audit-actions";
 import Link from "next/link";
 import type { SeoAuditTarget } from "./PostSeoAuditModal";
+import { RefreshGlyph } from "./RefreshGlyph";
 import { ModalCloseButton } from "./ModalCloseButton";
 import { ContentAuditEvidence, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
 
@@ -103,7 +104,7 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
         {refreshing?<p role="status" className="seo-audit-note">Running the bounded full published catalogue audit…</p>:busy?<p role="status" className="seo-audit-note">Loading content audit…</p>:result&&<Findings result={result} snapshot={result.snapshot===true} editHref={target.editHref}/>}
       </div>
       <footer className="seo-audit-modal-footer individual-audit-actions">
-        <button type="button" className="admin-secondary-button individual-audit-recheck" disabled={busy||refreshing} onClick={()=>{if(result?.can_refresh_catalogue){if(window.confirm("Recheck all published posts to update cross-post evidence?"))void refreshCatalogue();}else reload();}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7"/></svg><span>{refreshing?"Checking…":"Recheck Audit"}</span></button>
+        <button type="button" className="admin-secondary-button individual-audit-recheck" aria-busy={busy||refreshing} disabled={busy||refreshing} onClick={()=>{if(result?.can_refresh_catalogue){if(window.confirm("Recheck all published posts to update cross-post evidence?"))void refreshCatalogue();}else reload();}}><RefreshGlyph spinning={busy||refreshing}/><span>{busy||refreshing?"Checking…":"Recheck Audit"}</span></button>
         {target.editHref&&<Link className="admin-primary-button" href={target.editHref} onClick={event=>{if(refreshing){event.preventDefault();return;}onClose();}} aria-disabled={refreshing}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/></svg><span>Edit Post</span></Link>}
         <button type="button" className="admin-secondary-button" disabled={busy||refreshing||!result?.row} onClick={exportReport}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg><span>Download JSON</span></button>
       </footer>

@@ -113,3 +113,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Owner-approved individual audit layout refinement (28 Dec 2026)
 
 - Scoped CSS refinement: responsive metric cards fill remaining row width, Editorial and SEO findings share a row with Tags full-width below, and individual report uses neutral wrapper / white cards / tinted nested surfaces (theme-aware dark mode). Preserved 12px layout gaps, footer and report data. Local browser/build verification pending; no backend or deployment changes.
+
+## Individual audit refresh animation (28 Dec 2026)
+
+- Both audit footer recheck buttons reuse existing Admin RefreshGlyph and its centered 850ms rotation, including initial loading and manual recheck. Reduced-motion behavior inherited. Also corrected an undefined edit icon expression found in the SEO pending-save footer. Browser/build verification pending.

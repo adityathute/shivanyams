@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_identity import verified_author_name
+from .import_run_progress import import_progress_response, start_import_progress
 from .content_versions import baseline, save_draft
 from .models import Category, Post
 from .permissions import IsPortalAdmin
@@ -452,7 +453,7 @@ def import_contract_response(request, kind):
     return response
 
 
-def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
+def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS, progress=None):
     if upload.size > MAX_IMPORT_BATCH_BYTES:
         raise ValidationError({"file": "ZIP exceeds 40 MB."})
     try:
@@ -463,7 +464,9 @@ def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
             if sum(entry.file_size for entry in entries) > MAX_IMPORT_BATCH_BYTES:
                 raise ValidationError({"file": "Extracted ZIP exceeds 40 MB."})
             documents = []
-            for entry in entries:
+            if progress:
+                progress.update(0, len(entries), "reading")
+            for index, entry in enumerate(entries, 1):
                 if not entry.filename.lower().endswith(".json") or entry.file_size > MAX_BYTES or entry.flag_bits & 1:
                     raise ValidationError({"file": "Only unencrypted JSON files up to 2 MB are allowed in ZIP."})
                 with archive.open(entry) as stream:
@@ -477,6 +480,8 @@ def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
                 documents.extend({key: value for key, value in doc.items() if key != "_reports"} if isinstance(doc, dict) else doc for doc in (parsed if isinstance(parsed, list) else [parsed]))
                 if len(documents) > max_posts:
                     raise ValidationError({"file": f"Maximum {max_posts:,} posts per import."})
+                if progress:
+                    progress.update(index, len(entries), "reading")
             return documents
     except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
         raise ValidationError({"file": "Invalid or unsupported ZIP archive."}) from exc
@@ -520,13 +525,25 @@ def review_token(results):
 class PostTransferImport(APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
+    def get(self, request):
+        return import_progress_response(request, "admin")
+
     def post(self, request):
+        progress = start_import_progress(request, "admin")
+        try:
+            return self.transfer(request, progress)
+        except Exception:
+            if progress:
+                progress.fail()
+            raise
+
+    def transfer(self, request, progress):
         mode = request.query_params.get("mode", "create")
         if mode not in ("create", "update", "upsert"):
             raise ValidationError({"mode": "Unsupported import mode."})
         validate_only = request.query_params.get("validate") == "1"
         upload = request.FILES.get("archive")
-        data = read_import_archive(upload) if upload is not None else request.data
+        data = read_import_archive(upload, progress=progress) if upload is not None else request.data
         batch = isinstance(data, list)
         documents = data if batch else [data]
         if not documents or len(documents) > MAX_ADMIN_IMPORT_POSTS or any(not isinstance(row, dict) for row in documents):
@@ -540,6 +557,8 @@ class PostTransferImport(APIView):
         seen = set()
         results = []
         batch_ids = set()
+        if progress:
+            progress.update(0, len(documents), "processing")
         try:
             with transaction.atomic():
                 for document in documents:
@@ -561,6 +580,10 @@ class PostTransferImport(APIView):
                     if before is not None:
                         row["changes"] = review_changes(before, export_post_payload(post)["post"])
                     results.append(row)
+                    if progress:
+                        progress.update(len(results), len(documents), "processing")
+                if progress:
+                    progress.update(len(results), len(documents), "finalizing")
                 token = review_token(results)
                 expected = request.query_params.get("review_token")
                 if not validate_only and expected is not None and expected != token:

@@ -1,0 +1,16 @@
+/* Shared export progress visual language; scoped to the native import dialog. */
+.admin-post-import-dialog .post-import-progress-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+.admin-post-import-dialog .post-import-kit-button{border:1px solid #9bb9ea;color:#175cd3;background:#eff5ff;border-radius:8px}
+.admin-post-import-dialog .post-import-kit-button:hover:not(:disabled){border-color:#2563eb;background:#e5efff}
+[data-theme="dark"] .admin-post-import-dialog .post-import-kit-button{color:#93c5fd;background:#1e3a5f;border-color:#5279a9}
+.post-import-progress[data-error="true"]{--export-progress:#b91c1c}
+.post-import-summary{display:grid;gap:10px;min-width:0;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:8px;padding:12px}
+.post-import-summary-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.post-import-summary-counts>div{display:grid;gap:4px;min-width:0}
+.post-import-summary-counts small{font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.post-import-summary-counts strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--shivanya-color-text,#172b4d)}
+.post-import-summary summary{cursor:pointer;font-size:12px;font-weight:600}
+.post-import-result-list{max-height:220px;overflow:auto;margin:8px 0 0;padding-inline-start:18px;font-size:12px;overflow-wrap:anywhere}
+.post-import-page{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.post-import-page small{font-size:11px}
+@media(max-width:540px){.admin-post-import-dialog .post-import-progress-footer{padding:12px}.post-import-progress{padding:10px}}

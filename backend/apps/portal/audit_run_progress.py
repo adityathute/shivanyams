@@ -20,9 +20,9 @@ def progress_path():
     return Path(tempfile.gettempdir()) / ("shivanyams-audit-" + namespace + ".json")
 
 
-def read_audit_progress(run_id):
+def read_audit_progress(run_id, path=None):
     try:
-        path = progress_path()
+        path = path or progress_path()
         with path.open(encoding="utf-8") as handle:
             data = json.loads(handle.read(4096))
         if data.get("run_id") == run_id and 0 <= time() - data["updated_at"] <= 900:
@@ -33,8 +33,9 @@ def read_audit_progress(run_id):
 
 
 class AuditRunProgress:
-    def __init__(self, run_id):
+    def __init__(self, run_id, path=None):
         self.run_id = run_id
+        self.path = path
         self.last_write = -1.0
         self.phase = None
         self.processed = 0
@@ -47,7 +48,7 @@ class AuditRunProgress:
         self.phase, self.last_write = phase, monotonic()
         temporary = None
         try:
-            path = progress_path()
+            path = self.path or progress_path()
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=path.stem + "-", delete=False) as handle:
                 temporary = handle.name
                 json.dump({"run_id": self.run_id, "processed": processed, "total": total,

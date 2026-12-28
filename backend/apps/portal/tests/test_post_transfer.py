@@ -27,6 +27,20 @@ class PostTransferTests(APITestCase):
             CATEGORIES[kind]: {},
         }}
 
+    def test_import_progress_is_scoped_and_validation_rolls_back(self):
+        from uuid import uuid4
+        run_id = str(uuid4())
+        url = reverse("post-transfer-import")
+        payload = self.payload("jobs")
+        payload["post"].pop(CATEGORIES["jobs"])
+        response = self.client.post(url + "?validate=1", payload, format="json", HTTP_X_IMPORT_RUN=run_id)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(Post.objects.filter(slug=payload["post"]["slug"]).exists())
+        status = self.client.get(url + "?progress=" + run_id)
+        self.assertEqual(status.data["progress"], {"processed": 1, "total": 1, "phase": "finalizing"})
+        self.client.force_authenticate(user=ExternalAuthUser("other-admin", {"roles": ["admin"]}))
+        self.assertIsNone(self.client.get(url + "?progress=" + run_id).data["progress"])
+
     def test_video_upload_date_contract_and_transfer(self):
         response = self.client.get(reverse("post-transfer-contract", args=["videos"]))
         self.assertEqual(response.status_code, 200)

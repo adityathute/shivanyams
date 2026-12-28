@@ -9,6 +9,10 @@
 import { postExportFilename } from "../../lib/post-export-filename";
 
 import { ModalCloseButton } from "./ModalCloseButton";
+import { RefreshGlyph } from "./RefreshGlyph";
+import { useProgressMotion } from "@/app/admin/use-progress-motion";
+import "./export-manager.css";
+import "./import-progress.css";
 
 import { useEffect, useRef, useState } from "react";
 import "../../styles/legacy/app/admin/admin.css";
@@ -34,10 +38,13 @@ function reviewValue(value: unknown) {
 
 function ReviewChanges({ rows }: { rows: ImportRow[] }) {
   const [language, setLanguage] = useState("all");
+  const [page,setPage]=useState(0);
+  const changed=rows.filter(row=>row.action==="update");
+  const current=Math.min(page,Math.max(0,Math.ceil(changed.length/5)-1));
   return <section className="post-import-review" aria-label="Review changes">
     <h3>Review changes</h3>
     <Select label="Language" value={language} fullWidth size="md" options={[{value:"all",label:"All languages"},{value:"en",label:"English"},{value:"mr",label:"Marathi"},{value:"hi",label:"Hindi"}]} onChange={event => setLanguage(event.target.value)} />
-    {rows.filter(row => row.action === "update").map(row => {
+    {changed.slice(current*5,(current+1)*5).map(row => {
       const changes = row.changes || [];
       const visible = changes.filter(change => {
         const key = String(change.path[change.path.length - 1]);
@@ -68,6 +75,7 @@ function ReviewChanges({ rows }: { rows: ImportRow[] }) {
         </>}
       </article>;
     })}
+    {changed.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>Posts {current*5+1}–{Math.min(changed.length,(current+1)*5)} of {changed.length}</small><button type="button" className="admin-secondary-button" disabled={(current+1)*5>=changed.length} onClick={()=>setPage(current+1)}>Next</button></div>}
   </section>;
 }
 
@@ -117,6 +125,31 @@ function download(name: string, content: unknown, type = "application/json") {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+type ImportProgress = {phase:"reading"|"processing"|"finalizing"|"complete";processed:number;total:number|null};
+function validProgress(value:unknown):value is ImportProgress {
+  if(!value||typeof value!=="object")return false;
+  const p=value as ImportProgress;
+  return ["reading","processing","finalizing"].includes(p.phase)&&Number.isSafeInteger(p.processed)&&p.processed>=0&&(p.total===null||Number.isSafeInteger(p.total)&&p.total>=p.processed);
+}
+function ImportProgressPanel({progress,busy,action,error,completed}:{progress:ImportProgress|null;busy:boolean;action:"validate"|"import";error:string;completed:boolean}){
+  const posts=progress&&progress.phase!=="reading"?progress:null;
+  const target=progress?.phase==="complete"?100:progress?.phase==="finalizing"?99:progress?.total?progress.phase==="reading"?20*progress.processed/progress.total:20+79*progress.processed/progress.total:null;
+  const shown=useProgressMotion(target,!busy);
+  const count=useProgressMotion(posts?.processed??null,!busy);
+  const done=posts&&count!==null?Math.min(posts.processed,Math.floor(count)):null;
+  const ready=progress?.phase==="complete"&&!error;
+  const fmt=(n:number|null|undefined,d=0)=>n==null?"—":n.toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const heading=error?"Action failed":ready?completed?"Import completed":"Validation completed":busy?action==="import"?"Importing drafts…":"Validating posts…":"Ready to validate";
+  const activity=error?"Review the error and validate again.":ready?completed?"Drafts saved successfully.":"Review results before importing.":progress?.phase==="finalizing"?action==="import"?"Finalizing transaction…":"Finalizing review and rolling back validation…":progress?.phase==="processing"?action==="import"?"Processing draft changes…":"Checking schemas, content and duplicates…":progress?.phase==="reading"&&progress.total?"Reading files · "+fmt(progress.processed)+" / "+fmt(progress.total):busy?"Sending files / checking archive…":"Select files to begin.";
+  return <div className="admin-export-manager-progress post-import-progress" data-ready={ready} data-busy={busy} data-error={!!error}>
+    <div className="admin-export-progress-heading"><strong>{busy?<RefreshGlyph size={16} spinning/>:ready?<CheckCircleIcon size={16}/>:<ShieldCheckIcon size={16}/>} {heading}</strong><strong className="admin-export-percent">{target===null?busy?"—%":"0.0%":fmt(shown,1)+"%"}</strong></div>
+    <div className="admin-export-track" role="progressbar" aria-label={heading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={target??undefined}>{target===null&&busy?<span className="admin-export-indeterminate"/>:<span className="admin-export-fill" style={{width:(shown??0)+"%"}}/>}</div>
+    <div className="admin-export-counts"><div><small>{action==="import"?"Processed":"Validated"}</small><strong>{fmt(done)}</strong></div><div><small>Remaining</small><strong>{fmt(posts?.total!=null&&done!==null?Math.max(0,posts.total-done):null)}</strong></div><div><small>Total posts</small><strong>{fmt(posts?.total)}</strong></div></div>
+    <div className="admin-export-activity" data-active={busy} data-ready={ready} title={activity}><span className="admin-export-activity-dot" aria-hidden="true"/><span>{activity}</span></div>
+    <span className="admin-export-live-status" role="status">{heading}</span>
+  </div>;
+}
+
 export function ImportPostButton({ target, initialCategory = "jobs", disabled = false, singleCreate = false, staff = false, staffDraft, allowedCategories, onImported, onImportComplete, autoOpen = false }: { target?: { id: number; category: string }; initialCategory?: string; disabled?: boolean; singleCreate?: boolean; staff?: boolean; staffDraft?: {id:number;revision:number;category:string}; allowedCategories?: string[]; onImported?: (id:number)=>void; onImportComplete?:()=>void; autoOpen?:boolean } = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -135,7 +168,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const updates = validated?.filter(row => row.action === "update") || [];
   const matches = validated?.flatMap(row => row.matches || []) || [];
-  const resetValidation = () => { setValidated(null); setRaw(""); setConfirmed(false); setCompleted(false); setError(""); setErrorMatches([]); };
+  const resetValidation = () => { setValidated(null); setRaw(""); setConfirmed(false); setReviewConfirmed(false); setReviewToken(""); setReviewOpen(false); setProgress(null); setProgressAction("validate"); setCompleted(false); setError(""); setErrorMatches([]); };
   const [errorMatches, setErrorMatches] = useState<DuplicateMatch[]>([]);
   const [confirmed, setConfirmed] = useState(false);
   const [raw, setRaw] = useState("");
@@ -152,11 +185,36 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [uploadKey, setUploadKey] = useState(0);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [reviewOpen,setReviewOpen]=useState(false);
+  const [progress,setProgress]=useState<ImportProgress|null>(null);
+  const [progressAction,setProgressAction]=useState<"validate"|"import">("validate");
+  const [elapsed,setElapsed]=useState(0);
+  const running=useRef(false);
+  const polling=useRef<AbortController|null>(null);
+  useEffect(()=>()=>polling.current?.abort(),[]);
+  useEffect(()=>{if(!busy)return;const start=Date.now();const timer=window.setInterval(()=>setElapsed(Math.floor((Date.now()-start)/1000)),250);return()=>window.clearInterval(timer);},[busy]);
   useEffect(()=>{if(autoOpen&&!dialog.current?.open)dialog.current?.showModal();},[autoOpen]);
 
   async function run(action: "kit" | "validate" | "import") {
-    setBusy(true);
+    if(running.current)return;
+    if(action==="import"&&(!validated||!reviewOpen||completed||(matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)))))return;
+    running.current=true;setBusy(true);setElapsed(0);
     setPendingAction(action);
+    if(action!=="kit"){setProgressAction(action);setProgress({phase:"reading",processed:0,total:null});}
+    if(action==="validate")setReviewOpen(false);
+    const runId=action!=="kit"&&!staffDraft?globalThis.crypto?.randomUUID?.():undefined;
+    const poll=new AbortController();polling.current=poll;
+    let timer:number|undefined,inFlight=false;
+    const endpoint=staff?API_URL+"/staff/submissions/import/":base+"import/";
+    const tracked=(init:RequestInit):RequestInit=>{
+      setProgress({phase:"reading",processed:0,total:null});
+      if(!runId)return init;
+      const headers=new Headers(init.headers);headers.set("X-Import-Run",runId);
+      const read=async()=>{if(inFlight||poll.signal.aborted)return;inFlight=true;try{const response=await adminFetch(endpoint+"?progress="+encodeURIComponent(runId),{signal:poll.signal,cache:"no-store"});if(response.ok){const data=(await response.json()).progress;if(!poll.signal.aborted&&validProgress(data))setProgress(data);}}catch{/* Optional progress; response remains authoritative. */}finally{inFlight=false;}};
+      timer=window.setInterval(()=>void read(),300);
+      return {...init,headers};
+    };
+    const finish=(rows:ImportRow[])=>{poll.abort();setProgress({phase:"complete",processed:rows.length,total:rows.length});};
     setError("");
     setErrorMatches([]);
     try {
@@ -173,17 +231,17 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         if(zipFile){if(inside)throw new Error("Choose one JSON file.");body=importBody("");}
         else{
           const docs:unknown[]=[];
-          for(const file of files){const value=JSON.parse(await file.text());if(inside&&Array.isArray(value))throw new Error("Choose one JSON object.");docs.push(...(Array.isArray(value)?value:[value]));}
+          for(const [index,file] of files.entries()){const value=JSON.parse(await file.text());if(inside&&Array.isArray(value))throw new Error("Choose one JSON object.");docs.push(...(Array.isArray(value)?value:[value]));setProgress({phase:"reading",processed:index+1,total:files.length});}
           if (!docs.length || docs.length > maxPosts) throw new Error("Select between 1 and " + maxPosts.toLocaleString("en-IN") + " posts.");
           if(inside&&(docs.length!==1||(docs[0] as {category?:string})?.category!==selectedCategory))throw new Error("Choose one JSON file for the current category.");
           body=staffDraft?{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:staffDraft.revision,action:action==="validate"?"validate_import":"import",document:docs[0]})}:importBody(JSON.stringify(docs.length===1?docs[0]:docs));
         }
         if(action==="validate"&&!staffDraft)body.headers={...body.headers,"X-Validate-Import":"1"};
-        const response=await adminFetch(API_URL+(staffDraft?"/staff/submissions/"+staffDraft.id+"/":"/staff/submissions/import/"),body);
+        const response=await adminFetch(API_URL+(staffDraft?"/staff/submissions/"+staffDraft.id+"/":"/staff/submissions/import/"),tracked(body));
         const data=await response.json();
         if(!response.ok)throw new Error(JSON.stringify(data,null,2));
         const rows=(staffDraft?[data]:data.rows) as (ImportRow&{id:number})[];
-        setValidated(rows.map(row=>({...row,action:staffDraft?"replace":"create"})));
+        setValidated(rows.map(row=>({...row,action:staffDraft?"replace":"create"})));finish(rows);
         if(action==="import"){
           setCompleted(true);
           if(rows.length===1){dialog.current?.close();if(onImported)onImported(rows[0].id);else if(staffDraft)window.location.reload();else router.push("/staff/editor?submission="+rows[0].id);}
@@ -198,32 +256,33 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         setReviewToken("");
         if (!files.length) throw new Error("Choose JSON files first.");
         if (zipFile) {
-          const result = await requestJson("import/?validate=1&mode=" + importMode, importBody(""));
+          const result = await requestJson("import/?validate=1&mode=" + importMode, tracked(importBody("")));
           setReviewToken(result.review_token || "");
-          setValidated(result.results || [result]);
+          setValidated(result.results || [result]);finish(result.results || [result]);
           return;
         }
         const docs: unknown[] = [];
-        for (const file of files) {
+        for (const [index,file] of files.entries()) {
           if (file.size > 2 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".json")) throw new Error("Choose JSON files up to 2 MB each.");
           const parsed = JSON.parse(await file.text());
           docs.push(...(Array.isArray(parsed) ? parsed : [parsed]));
+          setProgress({phase:"reading",processed:index+1,total:files.length});
         }
         if ((inside) && (docs.length !== 1 || Array.isArray(docs[0]) || (docs[0] as { category?: string })?.category !== (target?.category || initialCategory))) throw new Error("Choose one JSON file for the current post category.");
         if (!docs.length || docs.length > maxPosts) throw new Error("Select between 1 and " + maxPosts.toLocaleString("en-IN") + " posts.");
         const content = JSON.stringify(docs.length === 1 ? docs[0] : docs);
         if (new Blob([content]).size > maxBatchBytes) throw new Error("Total JSON batch exceeds 40 MiB. Split the files into smaller imports.");
-        const result = await requestJson("import/?validate=1&mode=" + importMode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
+        const result = await requestJson("import/?validate=1&mode=" + importMode, tracked({ method: "POST", headers: { "Content-Type": "application/json" }, body: content }));
         setRaw(content);
         setReviewToken(result.review_token || "");
-        setValidated(result.results || [result]);
+        setValidated(result.results || [result]);finish(result.results || [result]);
         return;
       }
       if (!validated || (!raw && !zipFile)) throw new Error("Validate the file first.");
       if (updates.length && (!reviewConfirmed || !reviewToken)) throw new Error("Review and confirm the changes first.");
-      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : "") + (updates.length ? "&review_token=" + encodeURIComponent(reviewToken) : ""), importBody(raw));
+      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : "") + (updates.length ? "&review_token=" + encodeURIComponent(reviewToken) : ""), tracked(importBody(raw)));
       const rows = result.results || [result];
-      setValidated(rows);
+      setValidated(rows);finish(rows);
       setCompleted(true);
       setRaw("");
       if (inside) {
@@ -238,6 +297,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
       if (err instanceof TransferError) setErrorMatches(err.matches);
       if (action === "import") { setValidated(null); setConfirmed(false); }
     } finally {
+      poll.abort();if(timer!==undefined)window.clearInterval(timer);polling.current=null;running.current=false;
       setBusy(false);
       setPendingAction(null);
     }
@@ -259,12 +319,12 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   }
 
   return <>
-    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setMode(defaultMode); setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>{inside ? "Import JSON" : "Import Post"}</Button>
+    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setMode(defaultMode); setFiles([]); setUploadKey(key => key + 1); resetValidation(); dialog.current?.showModal(); }}>{inside ? "Import JSON" : "Import Post"}</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
           <span className="post-import-heading-icon"><UploadIcon size={22} /></span>
-          <div><h2 id="import-post-title">Import Post</h2><p>Create or update drafts from one or multiple JSON files.</p></div>
+          <div><h2 id="import-post-title">Import Post</h2><p>Validate and import JSON or ZIP files.</p></div>
         </div>
         <ModalCloseButton disabled={busy} onClick={()=>dialog.current?.close()}/>
       </header>
@@ -274,33 +334,34 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         <Select label="Import Mode" value={inside||staff?defaultMode:mode} fullWidth size="md" disabled={busy||inside||staff} options={staffDraft||target?[{value:"update",label:"Update current draft"}]:singleCreate||staff?[{value:"create",label:staff?"Create private drafts":"Create new draft"}]:[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />
         <Select label="Schema / Template Category" value={selectedCategory} fullWidth size="md" disabled={busy || inside}
           options={categories.filter(([value])=>!allowedCategories||allowedCategories.includes(value)).map(([value, label]) => ({ value, label }))}
-          onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
+          onChange={event => { setCategory(event.target.value); resetValidation(); }} />
         </div>
         <section className="post-import-resources" aria-label="AI resources">
-          <div className="post-import-kit-copy"><h3>Prepare your JSON file</h3><p>All eight category schemas, templates and comprehensive V8 AI review instructions. Upload this kit, your latest authorized published-post export ZIP (including audit reports), and official notices to your AI assistant. Review duplicates, facts, all three languages, SEO, AdSense evidence and related posts. Validate the corrected JSON before importing.</p></div>
-          <Button type="button" variant="outline" className="post-import-kit-button" disabled={busy} loading={pendingAction==="kit"} startIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download ZIP</Button>
+          <div className="post-import-kit-copy"><h3>Universal import kit</h3><p>8 category schemas, templates and AI review instructions.</p></div>
+          <Button type="button" variant="outline" className="post-import-kit-button" disabled={busy} loading={pendingAction==="kit"} startIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download Kit</Button>
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} multiple={!inside} maxFiles={maxPosts} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} multiple={!inside} maxFiles={maxPosts} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { resetValidation(); setFiles([]); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
             <strong>{files.length ? zipFile ? zipFile.name : `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
             <span>{inside ? "One JSON file · maximum 2 MB" : "One ZIP or up to " + maxPosts.toLocaleString("en-IN") + " JSON posts · 2 MiB per JSON · 40 MiB total · mixed categories allowed"}</span>
           </FileUpload>
-          {!inside && !staff && <p className="post-import-help">For large imports, validate first. The 1,000-post limit is not a performance guarantee; use smaller batches on a busy server.</p>}
+          {!inside && !staff && <p className="post-import-help">Use smaller batches on busy servers. Validate before importing.</p>}
         </section>
+        {(files.length>0||progress)&&<ImportProgressPanel progress={progress} busy={busy&&pendingAction!=="kit"} action={progressAction} error={error} completed={completed}/>}
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
-        {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title={completed ? "Import completed" : "Validation successful"}><p>{validated.length} posts · {validated.filter(row => row.action === "update").length} updates · {validated.filter(row => row.action === "create").length} new posts</p><ul>{validated.map(row => <li key={row.slug}>{completed && !staff ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></Alert>}
-        {!completed && updates.length > 0 && <><ReviewChanges rows={updates} /><label className="post-import-review-confirm"><input type="checkbox" checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={event => setReviewConfirmed(event.target.checked)} /> I reviewed the changes and want to update the draft.</label></>}
-        {!completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and want to proceed.</label></Alert>}
+        {validated && <section className="post-import-summary" aria-label="Validation summary"><h3>{completed?"Import summary":"Validation summary"}</h3><div className="post-import-summary-counts"><div><small>New posts</small><strong>{validated.filter(row=>row.action==="create").length.toLocaleString("en-IN")}</strong></div><div><small>Updates</small><strong>{validated.filter(row=>row.action==="update"||row.action==="replace").length.toLocaleString("en-IN")}</strong></div><div><small>Errors</small><strong>{error?"—":"0"}</strong></div></div><details open={reviewOpen||completed}><summary>Review {validated.length.toLocaleString("en-IN")} posts</summary><ul className="post-import-result-list">{validated.map(row => <li key={row.category+"/"+row.slug}>{completed && !staff ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></details></section>}
+        {reviewOpen && !completed && updates.length > 0 && <><ReviewChanges rows={updates} /><label className="post-import-review-confirm"><input type="checkbox" checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={event => setReviewConfirmed(event.target.checked)} /> I reviewed the changes and want to update the draft.</label></>}
+        {reviewOpen && !completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and want to proceed.</label></Alert>}
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
-      <footer className="post-import-footer">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</Button>
-        <div className="post-import-actions">
-          <Button type="button" variant="outline-primary" disabled={busy || !files.length || Boolean(validated)} loading={pendingAction === "validate"} onClick={() => void run("validate")}>{validated ? "Validated" : "Validate File"}</Button>
-          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || completed || !validated || (matches.length > 0 && !confirmed) || (updates.length > 0 && (!reviewConfirmed || !reviewToken || updates.some(row => row.changes === undefined)))} loading={pendingAction === "import"} onClick={() => void run("import")}>{updates.length ? "Update Drafts" : "Import Drafts"}</Button>
-        </div>
+      <footer className="post-import-footer post-import-progress-footer">
+        <small className="admin-export-footer-status">{busy&&pendingAction!=="kit"?"Elapsed: "+String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):completed?"Import completed":validated?"Review required":""}</small>
+        <button type="button" className="admin-secondary-button admin-export-main-action" aria-busy={busy&&pendingAction!=="kit"} disabled={busy||!files.length||completed||(reviewOpen&&((matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)))))} onClick={()=>{if(!validated)void run("validate");else if(!reviewOpen)setReviewOpen(true);else void run("import");}}>
+          {busy&&pendingAction!=="kit"?<RefreshGlyph size={16} spinning/>:validated?<ArrowRightIcon size={16}/>:<ShieldCheckIcon size={16}/>}
+          <span>{pendingAction==="validate"?"Validating…":pendingAction==="import"?"Importing…":completed?"Imported":validated?reviewOpen?updates.length?"Update Drafts":"Import Drafts":"Review Import":"Validate Files"}</span>
+        </button>
       </footer>
     </dialog>
   </>;

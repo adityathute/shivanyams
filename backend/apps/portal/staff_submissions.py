@@ -11,6 +11,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .admin_identity import author_names, verified_author_name
+from .import_run_progress import import_progress_response, start_import_progress
 from .content_versions import (
     baseline,
     label,
@@ -307,18 +308,33 @@ class StaffSubmissions(PrivateStaffView):
 
 
 class StaffSubmissionImport(PrivateStaffView):
+    def get(self, request):
+        access(request, "posts.import")
+        return import_progress_response(request, "staff")
+
     @transaction.atomic
     def post(self, request):
         staff, _, categories = access(request, "posts.import")
+        progress = start_import_progress(request, "staff")
+        try:
+            return self.transfer(request, staff, categories, progress)
+        except Exception:
+            if progress:
+                progress.fail()
+            raise
+
+    def transfer(self, request, staff, categories, progress):
         upload = request.FILES.get("archive")
         validate_only = request.headers.get("X-Validate-Import") == "1"
-        data = read_import_archive(upload, max_posts=MAX_STAFF_IMPORT_POSTS) if upload is not None else request.data
+        data = read_import_archive(upload, max_posts=MAX_STAFF_IMPORT_POSTS, progress=progress) if upload is not None else request.data
         documents = data if isinstance(data, list) else [data]
         if (not documents or len(documents) > MAX_STAFF_IMPORT_POSTS
                 or len(json.dumps(documents, ensure_ascii=False).encode()) > MAX_IMPORT_BATCH_BYTES):
             raise ValidationError({"file": "Provide 1–100 posts, up to 40 MB."})
         rows = []
         seen = set()
+        if progress:
+            progress.update(0, len(documents), "processing")
         for document in documents:
             item = create_submission(request, document, staff, categories, source="zip" if upload is not None else "json")
             key = item.slug.casefold()
@@ -326,6 +342,10 @@ class StaffSubmissionImport(PrivateStaffView):
                 raise ValidationError({"slug": "Duplicate slug in batch."})
             seen.add(key)
             rows.append(row(item))
+            if progress:
+                progress.update(len(rows), len(documents), "processing")
+        if progress:
+            progress.update(len(rows), len(documents), "finalizing")
         if validate_only:
             transaction.set_rollback(True)
         return Response({"count": len(rows), "rows": rows}, status=200 if validate_only else 201)

@@ -182,3 +182,26 @@ test("Website SEO retains saved audit and measurements during refresh",()=>{
  assert.match(skeleton,/<Select size="sm" fullWidth disabled/);
  assert.match(skeleton,/seo-dashboard-back/);
 });
+
+test("Content Quality Audit shares toolbar, page-size controls and loading layout",()=>{
+ const page=read("./seo/content-audit/page.tsx");
+ const layout=read("./seo/content-audit/AuditLayout.tsx");
+ const css=read("./seo/content-audit/content-audit.css");
+ assert.doesNotMatch(page,/onlySelected|Clear selection|Selected only|AdminLoadingSkeleton/);
+ assert.match(layout,/href="\/admin"/);
+ assert.doesNotMatch(layout,/AdSense Readiness Audit/);
+ assert.match(layout,/ChevronUpIcon size=\{12\}/);
+ assert.match(layout,/ChevronDownIcon size=\{12\}/);
+ assert.match(layout,/AUDIT_PAGE_SIZES = \[15,30,50,100\]/);
+ assert.match(page,/onSize=\{size=>\{setPageSize\(size\);setPage\(0\);\}\}/);
+ assert.match(page,/Math.ceil\(total\/pageSize\)/);
+ assert.match(page,/tags.slice\(current\*pageSize,\(current\+1\)\*pageSize\)/);
+ assert.match(page,/loadingFallback={<ContentAuditSkeleton\/>}/);
+ assert.match(page,/fallback={<ContentAuditSkeleton\/>}/);
+ assert.match(page,/!report&&\(restoring\|\|busy\)&&<AuditResultsSkeleton\/>/);
+ assert.match(page,/selected.length\?\(report\?\.rows\?\?\[\]\).filter/);
+ assert.match(layout,/<AuditToolbar disabled\/>/);
+ assert.match(layout,/<AuditPagination disabled\/>/);
+ assert.match(css,/appearance:none;padding-inline-end:28px/);
+ assert.match(read("./loading.tsx"),/route === "\/admin\/seo\/content-audit"\) return <ContentAuditSkeleton/);
+});

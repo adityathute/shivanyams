@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { statisticsGridRows } from "./statistics-grid-layout.ts";
-import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref } from "./statistics-navigation.ts";
+import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref, statisticsExplorerHref } from "./statistics-navigation.ts";
 import { RECORD_COLUMNS, RECORD_FILTERS, readNestedScope, rowPostId, sortOptions } from "./statistics-record-config.ts";
 
 test("all 18 metric routes plus the separate Auth directory are unique", () => {
@@ -138,4 +138,18 @@ test("calendar day filters preserve the selected cutoff", () => {
     assert.deepEqual(readNestedScope("likes",url.searchParams),{});
   }
   assert.deepEqual(readNestedScope("questions",new URLSearchParams({answered:"invalid"})),{});
+});
+
+
+test("command center opens the exact analytics explorer source and period", () => {
+  const stamp = "2026-12-28T12:54:00+05:30";
+  for (const source of ["website", "visitors", "post"]) {
+    const url = new URL(statisticsExplorerHref(source, "today", stamp), "https://example.invalid");
+    assert.equal(url.pathname, "/admin/statistics");
+    assert.equal(parseSection(url.searchParams.get("section")), "explorer");
+    assert.equal(parsePeriod(url.searchParams.get("period")), "today");
+    assert.equal(url.searchParams.get("source"), source);
+    assert.equal(url.searchParams.get("as_of"), stamp);
+  }
+  assert.equal(new URL(statisticsExplorerHref("website", "7"), "https://example.invalid").searchParams.has("as_of"), false);
 });

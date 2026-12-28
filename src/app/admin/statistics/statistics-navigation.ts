@@ -70,6 +70,11 @@ export function periodLabel(period: StatisticsPeriod) {
 export function statisticsHref(section: StatisticsSection, period: StatisticsPeriod) {
   return "/admin/statistics?" + new URLSearchParams({ section, period }).toString();
 }
+export function statisticsExplorerHref(source: "website" | "post" | "visitors", period: StatisticsPeriod, asOf?: string) {
+  const params = new URLSearchParams({ section: "explorer", period, source });
+  if (asOf) params.set("as_of", asOf);
+  return "/admin/statistics?" + params.toString();
+}
 export type NestedRecordScope = Partial<Record<"visitor_id" | "path" | "post_id" | "comment_id" | "tag" | "device" | "language" | "category" | "view_type" | "answered", string>>;
 
 export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: string, visitorScope?: VisitorScope, nested: NestedRecordScope = {}) {

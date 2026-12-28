@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftIcon, RefreshIcon, Select, StocksIcon } from "shivanya-ui";
 import { fetchStatisticsV2, isStatisticsV2, isTimestamp, type StatisticsV2, type StatisticsPeriod, type StatisticsMetric } from "./statistics-api";
-import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
+import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, statisticsExplorerHref, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
 import { TrafficStatistics } from "./TrafficStatistics";
 import { VisitorBehaviour } from "./VisitorBehaviour";
 import { AudienceStatistics } from "./AudienceStatistics";
@@ -158,7 +158,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const loading = !selected && !failed;
   // Never open a record using a different period than the displayed card.
   const href = (key: RecordKey, visitorScope?: VisitorScope) => selected ? recordHref(key, period, selected.end, visitorScope) : undefined;
-  const explorerHref = (source: "website" | "post" | "visitors") => selected ? "/admin/statistics?" + new URLSearchParams({ section: "explorer", period, source, as_of: selected.end }).toString() : undefined;
+  const explorerHref = (source: "website" | "post" | "visitors") => selected ? statisticsExplorerHref(source, period, selected.end) : undefined;
   const mainCards: Card[] = [
     { label: "Total Website Views", value: metrics?.website_views.value, note: "Public website tracking events", type: "website", href: explorerHref("website") },
     { label: "Unique Visitors", value: metrics?.website_visitors.value, note: "Resolved browser and account identities", type: "website", href: explorerHref("visitors") },

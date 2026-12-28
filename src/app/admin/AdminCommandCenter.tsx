@@ -121,7 +121,7 @@ export default function AdminCommandCenter() {
     <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
     <div className="command-center-main">
       <section className="command-center-card command-center-traffic">
-        <div className="command-center-heading"><div><h2>Traffic intelligence</h2><p>Public website activity · IST</p></div><Link href="/admin/statistics?section=traffic&period=7" prefetch={false}>Full statistics →</Link></div>
+        <div className="command-center-heading"><div><h2>Traffic intelligence</h2><p>Public website activity · IST</p></div><Link href="/admin/statistics?section=overview&period=7" prefetch={false}>Full statistics →</Link></div>
         <div className="command-center-traffic-totals"><div><small>Visitors · last 7 days</small><strong>{responsive(summary?.periods["7"].visitors)}</strong></div><div><small>Views · last 7 days</small><strong>{responsive(summary?.periods["7"].views)}</strong></div></div>
         <div className="command-center-chart" role="group" aria-label="Page views for the last seven calendar dates, including today">
           {summary?.daily.map(row => <div key={row.day} className="command-center-chart-column" title={`${row.day}: ${number(row.views)} views`}><small>{responsive(row.views)}</small><div className="command-center-chart-track"><div style={{ height: `${row.views / maxViews * 100}%` }} className="command-center-chart-bar"/></div><small>{row.day.slice(-2)}</small></div>)}

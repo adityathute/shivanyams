@@ -250,3 +250,30 @@
 .admin-content-audit .audit-post-table td:nth-child(5) {width:90px;}
 .admin-content-audit .audit-toolbar-export button {display:inline-flex;align-items:center;justify-content:center;gap:5px;}
 .admin-content-audit .audit-toolbar-export button svg {flex:none;}
+
+/* Content Quality Audit pilot: keep the existing result range and size
+   selector, add first/last navigation and retain Previous/Next labels. */
+.admin-content-audit .audit-page-nav {
+  --audit-nav-height:34px;display:flex;align-items:center;gap:6px;
+}
+.admin-content-audit .audit-page-nav > .admin-secondary-button {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 auto;height:var(--audit-nav-height);min-height:var(--audit-nav-height);
+  padding:0 9px;gap:4px;white-space:nowrap;font-size:12px;
+}
+.admin-content-audit .audit-page-nav > .audit-page-boundary {
+  width:var(--audit-nav-height);min-width:var(--audit-nav-height);padding:0;
+}
+.admin-content-audit .audit-page-nav > .admin-secondary-button svg {flex:none;}
+.admin-content-audit .audit-page-nav > small {white-space:nowrap;}
+@media(max-width:700px){
+  .admin-content-audit .audit-page-nav {--audit-nav-height:32px;gap:4px;justify-content:space-between;}
+  .admin-content-audit .audit-page-nav > .admin-secondary-button {padding-inline:6px;font-size:11px;}
+  .admin-content-audit .audit-page-nav > .audit-page-boundary {padding:0;}
+  .admin-content-audit .audit-page-nav > small {min-width:0;text-align:center;font-size:11px;}
+}
+@media(max-width:370px){
+  .admin-content-audit .audit-page-nav {gap:3px;flex-wrap:wrap;}
+  .admin-content-audit .audit-page-nav > .admin-secondary-button {padding-inline:4px;}
+  .admin-content-audit .audit-page-nav > .audit-page-boundary {padding:0;}
+}

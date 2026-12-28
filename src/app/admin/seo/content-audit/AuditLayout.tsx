@@ -3,7 +3,7 @@
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import Link from "next/link";
-import { ArrowLeftIcon, DownloadIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { PostSortHeader } from "@/components/admin/PostSortHeader";
 import { auditSortDirection, type AuditSort, type AuditSortField } from "@/lib/content-audit-sort";
@@ -39,11 +39,22 @@ export function AuditToolbar({tab="posts",query="",category="",priority="",categ
     </div>
   </div>;
 }
+function AuditBoundaryIcon({last=false}:{last?:boolean}={}){
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={last?"m6 6 6 6-6 6m7-12 6 6-6 6":"m11 6-6 6 6 6m7-12-6 6 6 6"}/></svg>;
+}
 export function AuditPagination({pageSize=15,current=0,total=0,disabled=false,onSize,onPage}:{pageSize?:PageSize;current?:number;total?:number;disabled?:boolean;onSize?:(size:PageSize)=>void;onPage?:(page:number)=>void}={}){
   const pages=Math.max(1,Math.ceil(total/pageSize));
   const first=total?current*pageSize+1:0;
   const last=Math.min(total,(current+1)*pageSize);
-  return <div className="audit-pagination audit-pagination-controls"><small className="audit-page-range">{disabled?"— results":first+"–"+last+" of "+total+" results"}</small><div className="audit-page-size"><span>Rows per page</span><AuditFilterSelect label="Rows per page" value={String(pageSize)} disabled={disabled} options={AUDIT_PAGE_SIZES.map(size=>({value:String(size),label:String(size)}))} onChange={value=>{const size=Number(value);if(AUDIT_PAGE_SIZES.includes(size as PageSize))onSize?.(size as PageSize);}}/></div><div className="audit-page-nav"><button type="button" className="admin-secondary-button" disabled={disabled||current===0} onClick={()=>onPage?.(current-1)}>Previous</button><small>{disabled?"— / —":(current+1)+" / "+pages}</small><button type="button" className="admin-secondary-button" disabled={disabled||current+1>=pages} onClick={()=>onPage?.(current+1)}>Next</button></div></div>;
+  const atFirst=disabled||current===0;
+  const atLast=disabled||current+1>=pages;
+  return <div className="audit-pagination audit-pagination-controls"><small className="audit-page-range">{disabled?"— results":first+"–"+last+" of "+total+" results"}</small><div className="audit-page-size"><span>Rows per page</span><AuditFilterSelect label="Rows per page" value={String(pageSize)} disabled={disabled} options={AUDIT_PAGE_SIZES.map(size=>({value:String(size),label:String(size)}))} onChange={value=>{const size=Number(value);if(AUDIT_PAGE_SIZES.includes(size as PageSize))onSize?.(size as PageSize);}}/></div><nav className="audit-page-nav" aria-label="Audit pagination">
+    <button type="button" className="admin-secondary-button audit-page-boundary" aria-label="First page" title="First page" disabled={atFirst} onClick={()=>onPage?.(0)}><AuditBoundaryIcon/></button>
+    <button type="button" className="admin-secondary-button" aria-label="Previous page" disabled={atFirst} onClick={()=>onPage?.(current-1)}><ChevronLeftIcon size={14} decorative/><span>Previous</span></button>
+    <small aria-live={disabled?"off":"polite"}>{disabled?"— / —":(current+1)+" / "+pages}</small>
+    <button type="button" className="admin-secondary-button" aria-label="Next page" disabled={atLast} onClick={()=>onPage?.(current+1)}><span>Next</span><ChevronRightIcon size={14} decorative/></button>
+    <button type="button" className="admin-secondary-button audit-page-boundary" aria-label="Last page" title="Last page" disabled={atLast} onClick={()=>onPage?.(pages-1)}><AuditBoundaryIcon last/></button>
+  </nav></div>;
 }
 function Bone({width="70%",height="12px"}:{width?:string;height?:string}={}){
   return <span className="admin-post-placeholder audit-loading-bone" style={{width,height}} aria-hidden="true"/>;

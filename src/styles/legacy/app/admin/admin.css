@@ -292,7 +292,7 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.admin-posts-total span {
+.admin-posts-total > span {
   color: #748299;
   font-size: 12px;
   font-weight: 650;
@@ -1719,7 +1719,7 @@
     gap: 4px;
     padding: 8px 4px;
   }
-  .admin-post-panel .admin-toolbar-actions .admin-posts-total span {
+  .admin-post-panel .admin-toolbar-actions .admin-posts-total > span {
     font-size: 11px;
     line-height: 1.3;
   }
@@ -3458,7 +3458,7 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 /* Match the import trigger to the existing dashboard toolbar controls. */
-.admin-dashboard-header-actions .admin-post-import-trigger.shivanya-button {
+:is(.admin-dashboard-header-actions,.admin-posts-header-actions) .admin-post-import-trigger.shivanya-button {
   box-sizing: border-box;
   height: 40px;
   min-height: 40px;
@@ -3471,7 +3471,7 @@ dialog.admin-post-import-dialog::backdrop {
   letter-spacing: normal;
   gap: 8px;
 }
-.admin-dashboard-header-actions .admin-post-import-trigger .shivanya-button-content {
+:is(.admin-dashboard-header-actions,.admin-posts-header-actions) .admin-post-import-trigger .shivanya-button-content {
   font: inherit;
   letter-spacing: normal;
 }
@@ -4847,4 +4847,18 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 @media(max-width:767px) {
  .management-route .admin-posts-header-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
  .management-route .admin-posts-header-actions > :is(button,a,span) { box-sizing:border-box; width:100%; min-width:0; min-height:44px; }
+}
+
+/* Shared post counters: keep the animated number separate from the muted label. */
+.management-route .admin-post-panel .admin-toolbar-actions .admin-posts-total{gap:8px;border-color:var(--shivanya-color-border,#dce3ec);border-radius:8px;background:var(--shivanya-color-background,#fff)}
+.management-route .admin-posts-total>strong{display:inline-flex;align-items:center;justify-content:center;min-width:3ch;flex:0 0 auto;color:#111111;font-size:18px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums}
+.management-route .admin-posts-total>strong :is(span,b){color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+.management-route .admin-posts-total>span{color:var(--shivanya-color-text-secondary,#64748b);font-size:12px;font-weight:600}
+[data-theme="dark"] .management-route .admin-posts-total>strong,.management-route[data-theme="dark"] .admin-posts-total>strong{color:var(--shivanya-color-text-primary,#f8fafc)}
+.management-route .admin-posts-header-actions .admin-post-import-trigger.shivanya-button{font-size:12px;font-weight:700;line-height:1;gap:8px}
+.management-route .admin-posts-header-actions .admin-post-import-trigger .shivanya-button-content{font:inherit;letter-spacing:normal}
+@media(max-width:767px){
+ .management-route .admin-posts-header-actions>.admin-post-import-trigger.shivanya-button{height:44px;min-height:44px;padding:8px}
+ .management-route .admin-post-panel .admin-toolbar-actions .admin-posts-total{gap:4px}
+ .management-route .admin-posts-total>span{font-size:11px;line-height:1.3}
 }

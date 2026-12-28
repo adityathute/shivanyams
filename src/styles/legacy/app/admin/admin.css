@@ -4899,20 +4899,32 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 @media(max-width:700px){.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){width:calc(100% - 16px);border-radius:12px}.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-header{padding:12px}.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-footer{display:flex}}
 
 /* Individual audit surfaces and consistent 12px layout rhythm. */
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){--individual-audit-card:#fff;--individual-audit-soft:#f5f7fa}
-[data-theme="dark"] .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog),.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog)[data-theme="dark"]{--individual-audit-card:var(--shivanya-color-surface,#263447);--individual-audit-soft:var(--shivanya-color-background,#172233)}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body{display:flex;flex-direction:column;gap:12px;padding:12px;background:var(--individual-audit-soft)}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-summary,.seo-audit-count,.seo-audit-check,.seo-current-value,.seo-compact-score,.seo-search-preview,.seo-audit-note,.seo-other-improvements,.seo-audit-tabs button,.seo-audit-search-box,.seo-language-static){background:var(--individual-audit-card)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){--individual-audit-card:#fff;--individual-audit-soft:#e9eef5;--individual-audit-nested:#f0f3f8;--individual-audit-border:#d4dde8}
+[data-theme="dark"] .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog),.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog)[data-theme="dark"]{--individual-audit-card:var(--shivanya-color-surface,#263447);--individual-audit-soft:#172233;--individual-audit-nested:#1c293a;--individual-audit-border:#435268}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body{display:flex;flex-direction:column;gap:12px;padding:12px;background:var(--individual-audit-soft)!important}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body>*{flex-shrink:0;min-width:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-summary,.seo-audit-count,.seo-audit-check,.seo-compact-score,.seo-search-preview,.seo-audit-note,.seo-other-improvements,.seo-audit-tabs button,.seo-audit-search-box,.seo-language-static){background:var(--individual-audit-card)!important;border-color:var(--individual-audit-border)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-summary,.seo-audit-check,.seo-search-preview,.seo-audit-post-meta,.seo-other-improvements){padding:12px}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-summary,.seo-audit-count-grid,.seo-audit-filters,.seo-grouped-field,.seo-compact-score,.seo-search-preview,.seo-audit-note){margin:0}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-post-meta>div,.seo-audit-summary,.seo-audit-summary-copy,.seo-audit-count-grid,.seo-audit-count,.seo-audit-filters,.seo-audit-tabs,.seo-audit-search,.seo-audit-results,.seo-audit-check-head,.seo-grouped-field,.seo-grouped-rule,.seo-inline-edit,.seo-inline-field,.seo-inline-field-meta,.seo-search-preview,.seo-compact-score,.seo-audit-disclosure>summary,.content-audit-evidence,.cae-metrics,.cae-metrics>div,.cae-findings,.cae-card,.cae-tag-group,.cae-tag-list,.cae-extra,.cae-correction-list,.cae-correction-list>li,.cae-issue-list){gap:12px}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-checks,.seo-audit-check){display:grid;gap:12px}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence{--cae-surface:var(--individual-audit-card);--cae-soft:var(--individual-audit-soft)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence{--cae-surface:var(--individual-audit-card);--cae-soft:var(--individual-audit-nested);--cae-border:var(--individual-audit-border)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence :is(.cae-metrics>div,.cae-card){background:var(--individual-audit-card)!important}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence :is(.cae-extra>div,.cae-correction-list>li,.cae-tag-list>span,.cae-card h4 span){background:var(--individual-audit-nested)!important}
 /* Avoid nested white-on-white cards; the report itself is a neutral layout wrapper. */
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-current-value{background:var(--individual-audit-soft)}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings{padding:0;border:0;background:transparent;gap:12px}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings>.seo-audit-check-head{background:var(--individual-audit-card);gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-current-value{background:var(--individual-audit-nested)!important;border-color:var(--individual-audit-border);padding:12px;display:grid;gap:8px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-check p,.seo-current-value p,.seo-inline-edit,.seo-audit-check h4){margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-grouped-rule{background:var(--individual-audit-nested);border:1px solid var(--individual-audit-border);border-radius:8px;padding:12px;margin-top:12px;gap:8px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-disclosure>summary{padding:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-check-head>div{display:grid;gap:4px;min-width:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings{padding:0;border:0;background:transparent!important;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings>.seo-audit-check-head{background:var(--individual-audit-card)!important;gap:12px;border-color:var(--individual-audit-border)}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics{display:flex;flex-wrap:wrap;gap:12px}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics>div{flex:1 1 120px;min-width:0;gap:8px;padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics>div{flex:1 1 135px;min-width:0;gap:12px;padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics dd{overflow-wrap:anywhere}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-card{padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-card h4{padding-bottom:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-extra>div{padding:12px;border:1px solid var(--individual-audit-border)}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics dd{font-size:15px;line-height:1.35}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>:first-child{grid-row:auto}

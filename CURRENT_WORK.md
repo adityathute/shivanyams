@@ -117,3 +117,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Individual audit refresh animation (28 Dec 2026)
 
 - Both audit footer recheck buttons reuse existing Admin RefreshGlyph and its centered 850ms rotation, including initial loading and manual recheck. Reduced-motion behavior inherited. Also corrected an undefined edit icon expression found in the SEO pending-save footer. Browser/build verification pending.
+
+## Individual audit contrast and spacing correction (28 Dec 2026)
+
+- Owner screenshots showed insufficient visual separation between white cards and near-white backgrounds. Strengthened neutral canvas, explicit white card and tinted nested surfaces with scoped priority over legacy background declarations; dark mode retains distinct surfaces. Removed stacked paragraph margins in SEO cards, gave related rules separate inset cards, preserved 12px section rhythm and increased metric minimum width for longer values. No functionality changes. Browser/computed-style and local build checks pending.

@@ -17,7 +17,7 @@ export function PostTableColumns({sortOrder="updated",onSortChange}:{sortOrder?:
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
     <thead><tr>{HEADINGS.map(label=>{
       const field=SORT_FIELDS[label],direction=field?postSortDirection(sortOrder,field):"none";
-      return <th key={label} scope="col" aria-sort={field&&onSortChange?direction:undefined}>{field&&onSortChange?<button type="button" className="admin-post-sort-header" data-active={direction!=="none"} title={label+" · click to change order"} onClick={()=>onSortChange(nextPostSort(sortOrder,field))}><span>{label}</span><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path opacity={direction==="descending" ? .25 : 1} d="M3 7V1M.8 3.2 3 1l2.2 2.2"/><path opacity={direction==="ascending" ? .25 : 1} d="M9 9v6m-2.2-2.2L9 15l2.2-2.2"/></svg></button>:label}</th>;
+      return <th key={label} scope="col" aria-sort={field&&onSortChange?direction:undefined}>{field&&onSortChange?<button type="button" className="admin-post-sort-header" data-active={direction!=="none"} title={label+" · click to change order"} onClick={()=>onSortChange(nextPostSort(sortOrder,field))}><span>{label}</span><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path opacity={direction==="descending" ? .25 : 1} d="M3.5 10V2M1 4.5 3.5 2 6 4.5"/><path opacity={direction==="ascending" ? .25 : 1} d="M10.5 2v8M8 7.5l2.5 2.5L13 7.5"/></svg></button>:label}</th>;
     })}</tr></thead></>;
 }
 

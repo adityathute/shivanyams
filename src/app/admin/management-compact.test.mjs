@@ -240,3 +240,14 @@ test("Website SEO audit modes precede Refresh on desktop and retain mobile rows"
  assert.ok(css.includes('grid-template-areas:"copy mode refresh"'));
  assert.ok(css.includes('grid-template-areas:"copy refresh" "mode mode"'));
 });
+
+test("Website SEO audit modes use a compact segmented control matched to refresh height",()=>{
+ const heading=read("./seo/WebsiteAuditHeading.tsx");
+ const css=read("./seo/external-seo-metrics.css");
+ assert.match(heading,/className="seo-audit-mode-option" aria-pressed=\{mode===item\}/);
+ assert.match(css,/--seo-audit-control-height:38px/);
+ assert.match(css,/\.seo-audit-overview-heading \.seo-audit-mode\{[\s\S]*?height:var\(--seo-audit-control-height\)/);
+ assert.match(css,/\.seo-audit-overview-heading \.seo-audit-overview-refresh\{[\s\S]*?height:var\(--seo-audit-control-height\)/);
+ assert.match(css,/\.seo-audit-mode-option\[aria-pressed=true\]\{[\s\S]*?background:var\(--stats-surface/);
+ assert.ok(css.includes('grid-template-areas:"copy refresh" "mode mode"'));
+});

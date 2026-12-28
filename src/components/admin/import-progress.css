@@ -90,3 +90,20 @@ dialog.admin-post-import-dialog > .post-import-footer.post-import-progress-foote
 [data-theme="dark"] .post-import-row-action[data-kind="unchanged"]{color:#cbd5e1}
 [data-theme="dark"] .post-import-no-changes{color:#86efac}
 @media(max-width:640px){.admin-post-import-dialog .post-import-summary-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the SDK file list and input, replacing the large dropzone after selection. */
+dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected{gap:8px}
+dialog.admin-post-import-dialog .post-import-upload .post-import-files-selected .shivanya-file-dropzone{display:flex;justify-self:end;align-items:center;justify-content:center;gap:6px;width:auto;min-height:32px;padding:6px 10px;border:1px solid #9bb9ea;border-radius:7px;background:color-mix(in srgb,#2563eb 5%,var(--shivanya-color-background,#fff));color:#175cd3;font-size:11px}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-dropzone:hover:not(:disabled){border-color:#2563eb}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:9px;background:var(--shivanya-color-background,#fff)}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item>span{min-width:0;flex:1;gap:4px}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item strong{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item small{font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button{flex:0 0 30px;width:30px;height:30px;padding:0;border:0;background:transparent;color:#dc2626;display:inline-flex;align-items:center;justify-content:center}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button svg{width:18px;height:18px;transition:transform .18s ease}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button:hover{background:transparent;color:#b91c1c}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button:hover svg{transform:rotate(90deg)}
+dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button:focus-visible{outline:2px solid #2563eb;outline-offset:2px;box-shadow:none}
+[data-theme="dark"] dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-dropzone{color:#93c5fd}
+[data-theme="dark"] dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button{color:#fca5a5}
+@media(prefers-reduced-motion:reduce){dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button svg{transition:none}dialog.admin-post-import-dialog .post-import-files-selected .shivanya-file-item button:hover svg{transform:none}}

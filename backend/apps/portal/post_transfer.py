@@ -585,8 +585,7 @@ class PostTransferImport(APIView):
                             transaction.set_rollback(True)
                     if action == "unchanged":
                         post.refresh_from_db()
-                    else:
-                        batch_ids.add(post.pk)
+                    batch_ids.add(post.pk)
                     row = {"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": post.status if action == "unchanged" else "draft", "action": action, "matches": matches[:10]}
                     if changes is not None:
                         row["changes"] = changes

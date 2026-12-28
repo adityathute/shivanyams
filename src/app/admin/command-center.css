@@ -172,9 +172,7 @@
 .command-action-footer { border-top:1px solid var(--cc-border); padding-top:.65rem; margin-top:auto; display:grid; gap:.25rem; }
 @media(max-width:639px) { .command-action-group .command-center-links a { min-height:44px; } }
 
-/* Command Center only: SDK animated numbers, changed clock digits and subtle hover. */
-.command-center .command-animated-number { min-width:0; max-width:100%; font-variant-numeric:tabular-nums; }
-.command-center .command-animated-number > .admin-responsive-number { max-width:100%; }
+/* Command Center only: changed clock digits and subtle hover. */
 .command-clock-roll { display:inline-flex; align-items:baseline; white-space:nowrap; }
 .command-clock-digit { display:inline-grid; width:.62em; overflow:hidden; vertical-align:baseline; text-align:center; }
 .command-clock-digit > span { display:block; animation:command-clock-digit-in .28s cubic-bezier(.22,.61,.36,1) both; }

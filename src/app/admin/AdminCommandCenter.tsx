@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { AdminLoadingSkeleton } from "@/components/admin/AdminLoadingSkeleton";
-import { CommandNumber, CommandNumberMotion } from "./CommandNumber";
+import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
 import { useAdminNotificationCounts, type AdminNotificationCounts } from "@/components/admin/AdminNotificationCount";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
@@ -20,7 +20,7 @@ import "./command-center.css";
 
 type Summary = CommandSummary;
 const number = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-IN") : "—";
-const responsive = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? <CommandNumber value={value}/> : "—";
+const responsive = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? <ResponsiveNumber value={value}/> : "—";
 const timestamp = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value)) + " IST" : "—";
 const periodLabels = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
 
@@ -98,7 +98,7 @@ export default function AdminCommandCenter() {
   if (loading) return <AdminLoadingSkeleton fullPage />;
   if (!isAdmin || !account) return null;
   const maxViews = Math.max(1, ...(summary?.daily.map(row => row.views) ?? []));
-  return <CommandNumberMotion><main className="admin-page"><div className="admin-shell command-center">
+  return <main className="admin-page"><div className="admin-shell command-center">
     <AdminLiveHeader key={account} account={account}/>
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
     <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
@@ -115,5 +115,5 @@ export default function AdminCommandCenter() {
       </section>
       <ActionCenter counts={counts}/>
     </div>
-  </div></main></CommandNumberMotion>;
+  </div></main>;
 }

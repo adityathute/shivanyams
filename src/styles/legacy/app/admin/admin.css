@@ -4978,7 +4978,6 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 
 /* Version comparison shares import review markup and keeps controls in view. */
 .revision-history-compare-sticky{position:sticky;top:0;z-index:2;box-shadow:0 3px 8px #0000000c}
-.revision-history-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-top:1px solid var(--rh-border);background:var(--rh-card);flex-shrink:0;font-size:12px}
 .revision-history-diffs .post-import-review-section{padding-top:8px}
 .revision-history-diffs .post-import-review-values>div{background:color-mix(in srgb,var(--rh-card) 94%,var(--rh-red));border-color:var(--rh-border);color:inherit}
 .revision-history-diffs .post-import-review-values>.revision-after{background:color-mix(in srgb,var(--rh-card) 94%,var(--rh-green))}
@@ -4987,4 +4986,4 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .revision-history-diffs .post-import-review-values pre{color:inherit;font-size:12px;line-height:1.5}
 .revision-history-diffs [data-kind="modified"]{color:#2563eb}
 [data-theme="dark"] .revision-history-diffs [data-kind="modified"]{color:#93c5fd}
-@media(max-width:700px){.revision-history-footer{padding:8px 12px}.revision-history-compare-sticky{padding:10px;gap:8px}.revision-history-diffs .post-import-review-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.revision-history-compare-sticky{padding:10px;gap:8px}.revision-history-diffs .post-import-review-values{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -84,7 +84,7 @@ export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}
           </section>}
         </>}
       </div>
-      <footer className="revision-history-footer"><span>{rows.length} saved entries</span><button type="button" className="admin-secondary-button" disabled={busy} onClick={close}>Close</button></footer>
+
       <ConfirmDialog open={restore!==null} title="Restore saved version?" message="Create a new private administrator revision using this saved content. The live post remains unchanged. Review the restored content before publishing." confirmText="Restore Draft" cancelText="Cancel" loading={busy} onCancel={()=>setRestore(null)} onConfirm={()=>void restoreVersion()}/>
     </dialog>}</>;
 }

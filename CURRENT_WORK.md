@@ -177,3 +177,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Select arrow alignment (28 Dec 2026)
 
 - Removed the global legacy fixed 20px SDK Select arrow offset from admin.css; this displaced arrows in compact My Posts and Version History selectors. Existing SDK relative centering and scoped overrides retained. Browser verification pending.
+
+## Version History footer removal (28 Dec 2026)
+
+- Removed the preview Version History modal footer and its dedicated styles at owner request. Main header close control, sticky comparison selectors, scrollable body and restore behavior preserved. Browser verification pending.

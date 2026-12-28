@@ -127,6 +127,20 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(StaffSubmission.objects.count(), 2)
         self.assertFalse(Post.objects.filter(slug__in=["new-job", "second-job"]).exists())
 
+    def test_import_progress_respects_staff_permission_and_rollback(self):
+        from uuid import uuid4
+        self.staff()
+        endpoint = reverse("staff-submission-import")
+        run_id = str(uuid4())
+        result = self.client.post(endpoint, self.document(), format="json",
+                                  HTTP_X_VALIDATE_IMPORT="1", HTTP_X_IMPORT_RUN=run_id)
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertFalse(StaffSubmission.objects.exists())
+        progress = self.client.get(endpoint + "?progress=" + run_id)
+        self.assertEqual(progress.data["progress"], {"processed": 1, "total": 1, "phase": "finalizing"})
+        PortalStaff.objects.filter(pk="staff").update(is_active=False)
+        self.assertEqual(self.client.get(endpoint + "?progress=" + run_id).status_code, 403)
+
     def test_revocation_blocks_submission_and_import(self):
         item = self.create()
         PortalStaff.objects.filter(pk="staff").update(is_active=False)

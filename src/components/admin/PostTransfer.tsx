@@ -125,15 +125,15 @@ function download(name: string, content: unknown, type = "application/json") {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-type ImportProgress = {phase:"reading"|"processing"|"finalizing"|"complete";processed:number;total:number|null};
+type ImportProgress = {phase:"reading"|"sending"|"processing"|"finalizing"|"complete";processed:number;total:number|null};
 function validProgress(value:unknown):value is ImportProgress {
   if(!value||typeof value!=="object")return false;
   const p=value as ImportProgress;
   return ["reading","processing","finalizing"].includes(p.phase)&&Number.isSafeInteger(p.processed)&&p.processed>=0&&(p.total===null||Number.isSafeInteger(p.total)&&p.total>=p.processed);
 }
 function ImportProgressPanel({progress,busy,action,error,completed}:{progress:ImportProgress|null;busy:boolean;action:"validate"|"import";error:string;completed:boolean}){
-  const posts=progress&&progress.phase!=="reading"?progress:null;
-  const target=progress?.phase==="complete"?100:progress?.phase==="finalizing"?99:progress?.total?progress.phase==="reading"?20*progress.processed/progress.total:20+79*progress.processed/progress.total:null;
+  const posts=progress&&progress.phase!=="reading"&&progress.phase!=="sending"?progress:null;
+  const target=progress?.phase==="complete"?100:progress?.phase==="finalizing"?99:progress?.total?(progress.phase==="reading"||progress.phase==="sending")?20*progress.processed/progress.total:20+79*progress.processed/progress.total:null;
   const shown=useProgressMotion(target,!busy);
   const count=useProgressMotion(posts?.processed??null,!busy);
   const done=posts&&count!==null?Math.min(posts.processed,Math.floor(count)):null;
@@ -207,11 +207,12 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
     let timer:number|undefined,inFlight=false;
     const endpoint=staff?API_URL+"/staff/submissions/import/":base+"import/";
     const tracked=(init:RequestInit):RequestInit=>{
-      setProgress({phase:"reading",processed:0,total:null});
+      setProgress(previous=>({phase:"sending",processed:previous?.processed??0,total:previous?.total??null}));
       if(!runId)return init;
       const headers=new Headers(init.headers);headers.set("X-Import-Run",runId);
-      const read=async()=>{if(inFlight||poll.signal.aborted)return;inFlight=true;try{const response=await adminFetch(endpoint+"?progress="+encodeURIComponent(runId),{signal:poll.signal,cache:"no-store"});if(response.ok){const data=(await response.json()).progress;if(!poll.signal.aborted&&validProgress(data))setProgress(data);}}catch{/* Optional progress; response remains authoritative. */}finally{inFlight=false;}};
+      const read=async()=>{if(inFlight||poll.signal.aborted)return;inFlight=true;try{const response=await adminFetch(endpoint+"?progress="+encodeURIComponent(runId),{signal:poll.signal,cache:"no-store"});if(response.ok){const data=(await response.json()).progress;if(!poll.signal.aborted&&validProgress(data))setProgress(previous=>data.phase==="reading"&&previous?.phase==="sending"&&previous.total!==null&&data.total===null?previous:data);}}catch{/* Optional progress; response remains authoritative. */}finally{inFlight=false;}};
       timer=window.setInterval(()=>void read(),300);
+      poll.signal.addEventListener("abort",()=>window.clearInterval(timer),{once:true});
       return {...init,headers};
     };
     const finish=(rows:ImportRow[])=>{poll.abort();setProgress({phase:"complete",processed:rows.length,total:rows.length});};

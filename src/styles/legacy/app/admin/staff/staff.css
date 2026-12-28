@@ -191,3 +191,74 @@
  .staff-admin .staff-profile-role select,.staff-admin .staff-profile-access .staff-active-option{height:36px;min-height:36px;font-size:12px}
  .staff-admin .staff-profile-note{border-top:0;padding-top:0;margin-top:10px;font-size:11px}
 }
+
+/* Dense permission controls and responsive access matrix. */
+.staff-admin .staff-permissions-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--shivanya-color-border,#e1e8f2)}
+.staff-admin .staff-permissions-toolbar>.management-segmented-tabs{margin:0;max-width:100%}
+.staff-admin .staff-permission-counts{display:flex;align-items:center;gap:14px;font-size:12px;white-space:nowrap;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-admin .staff-permission-counts strong{margin-inline-start:3px;color:#2563eb}
+.staff-admin .staff-permission-counts span:nth-child(2) strong{color:#15803d}
+.staff-admin .staff-permission-counts span:nth-child(3) strong{color:#dc2626}
+.staff-admin .staff-permissions-body{padding:12px;gap:12px}
+.staff-admin .staff-permission-section{display:grid;gap:7px;min-width:0}
+.staff-admin .staff-permission-section h3{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:1.4}
+.staff-admin .staff-permission-section h3>svg,.staff-admin .staff-permission-module>svg,.staff-admin .staff-account-picker-heading h3>svg{color:#2563eb;flex:none}
+.staff-admin .staff-permission-section h3>small{margin-inline-start:auto;font-size:11px;font-weight:400;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-admin .staff-permission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.staff-admin .staff-permission-grid.staff-permission-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.staff-admin .staff-permission-control{display:flex;align-items:center;gap:5px;min-width:0;min-height:34px;padding:5px 8px;box-sizing:border-box;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:6px;font-size:12px}
+.staff-admin .staff-permission-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.staff-admin .staff-permissions-panel input.staff-modern-switch{width:32px;height:18px;flex-basis:32px}
+.staff-admin .staff-permissions-panel input.staff-modern-switch::before{width:12px;height:12px}
+.staff-admin .staff-permissions-panel input.staff-modern-switch:checked::before{transform:translateX(14px)}
+.staff-admin .staff-permission-info{position:relative;display:inline-flex;align-items:center;color:#2563eb;flex:none;cursor:help}
+.staff-admin .staff-permission-info>[role=tooltip]{display:none;position:absolute;z-index:12;bottom:calc(100% + 6px);right:0;width:220px;max-width:70vw;padding:8px;background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text,#172b45);border:1px solid var(--shivanya-color-border,#dbe5f1);border-radius:6px;box-shadow:0 4px 14px #0002;font-size:11px;line-height:1.4;font-weight:400;white-space:normal}
+.staff-admin .staff-permission-info:is(:hover,:focus)>[role=tooltip]{display:block}
+.staff-admin .staff-permission-matrix{border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:7px;min-width:0}
+.staff-admin :is(.staff-permission-matrix-header,.staff-permission-matrix-row){display:grid;grid-template-columns:minmax(100px,1.5fr) minmax(60px,.6fr) minmax(60px,.6fr) minmax(110px,1fr) minmax(110px,1fr);align-items:center;gap:8px;padding:6px 10px;font-size:12px}
+.staff-admin .staff-permission-matrix-header{background:var(--shivanya-color-surface-secondary,#f1f5f9);font-weight:600;border-radius:6px 6px 0 0;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-admin .staff-permission-matrix-header>span:nth-child(2),.staff-admin .staff-permission-matrix-header>span:nth-child(3){text-align:center}
+.staff-admin .staff-permission-matrix-row{border-top:1px solid var(--shivanya-color-border,#e1e8f2);min-height:39px}
+.staff-admin .staff-permission-module{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}
+.staff-admin .staff-permission-matrix-control{display:flex;justify-content:center}
+.staff-admin .staff-permission-switch-only{border:0;padding:0;min-height:24px;justify-content:center}
+.staff-admin .staff-permission-switch-only input.staff-modern-switch{margin:0}
+.staff-admin [data-access="View and manage"]{color:#15803d}
+.staff-admin [data-access="Read-only access"]{color:#2563eb}
+.staff-admin :is([data-access="No access"],[data-access="Inactive — no access"]){color:#dc2626}
+.staff-admin .staff-permission-mobile-access{display:none}
+.staff-admin .staff-permission-scope{font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-admin .staff-stat-grant{display:flex;align-items:center;gap:8px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:7px;padding:5px 8px}
+.staff-admin .staff-stat-grant>.staff-permission-control{flex:1;border:0;padding:0}
+.staff-admin .staff-stat-grant-level{display:flex;align-items:center;gap:5px;min-width:0;width:220px}
+.staff-admin .staff-stat-grant-level select{min-height:34px;font-size:12px}
+.staff-admin .staff-permission-note{display:flex;align-items:center;gap:5px;margin:0}
+.staff-admin .staff-permission-save-panel{gap:10px;padding:12px}
+.staff-admin .staff-account-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.staff-admin .staff-account-picker-heading h3{display:flex;align-items:center;gap:6px;margin:0}
+.staff-admin .staff-account-picker-heading p{margin:0;font-size:12px}
+.staff-admin .staff-account-picker .staff-account-option{padding:6px 10px;gap:8px}
+.staff-admin .staff-account-avatar{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#edf2ff;color:#2563eb;font-size:12px;font-weight:600}
+.staff-admin .staff-account-picker .staff-directory-pagination{justify-content:flex-end}
+.staff-admin .staff-permission-save-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);padding-top:10px}
+.staff-admin .staff-permission-save-footer p{margin:0}
+.staff-admin .staff-permission-save-footer p[data-changed=true]{color:#b45309}
+@media(max-width:760px){
+ .staff-admin .staff-permissions-toolbar{flex-direction:column;align-items:stretch;padding:8px}
+ .staff-admin .staff-permissions-toolbar>.management-segmented-tabs{width:100%}
+ .staff-admin .staff-permission-counts{justify-content:space-between;gap:6px;font-size:11px}
+ .staff-admin .staff-permissions-body{padding:8px;gap:10px}
+ .staff-admin .staff-permission-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .staff-admin .staff-permission-control{font-size:11px;padding:5px;gap:4px;min-height:36px}
+ .staff-admin :is(.staff-permission-matrix-header,.staff-permission-matrix-row){grid-template-columns:minmax(0,1.3fr) minmax(58px,1fr) minmax(58px,1fr);gap:4px;padding:6px}
+ .staff-admin .staff-permission-matrix-header>span:nth-child(n+4),.staff-admin .staff-permission-effective,.staff-admin .staff-permission-scope{display:none}
+ .staff-admin .staff-permission-module{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 4px;font-size:11px}
+ .staff-admin .staff-permission-module>svg{width:13px;height:13px}
+ .staff-admin .staff-permission-mobile-access{display:block;grid-column:1/-1;font-size:10px;font-weight:400}
+ .staff-admin .staff-stat-grant{flex-wrap:wrap}
+ .staff-admin .staff-stat-grant>.staff-permission-control{flex-basis:100%}
+ .staff-admin .staff-stat-grant-level{width:100%}
+ .staff-admin .staff-stat-grant-level>.shivanya-select-field{flex:1;min-width:0}
+ .staff-admin .staff-permission-save-footer{flex-wrap:wrap}
+ .staff-admin .staff-permission-save-footer>.admin-top-actions{margin-inline-start:auto}
+}

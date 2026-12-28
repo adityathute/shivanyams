@@ -55,7 +55,7 @@
 @media(max-width:639px) { .command-center-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .command-center-grid,.command-center-insights { grid-template-columns:1fr; } .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } .command-center-chart { gap:.25rem; } .command-center-quality > div { padding:.35rem; } }
 
 /* TASK-005.03: compact Midnight Cyan header, isolated from dashboard cards. */
-.command-center .command-live-header { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; min-width:0; gap:.45rem; padding:.75rem 1.1rem; color:#e6edf5; background:#101a2b; }
+.command-center .command-live-header { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; min-width:0; gap:.45rem; padding:.75rem 1.1rem; color:#e6edf5; background:#1c2c42; }
 .command-live-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; color:#9bafc7; font-size:.68rem; letter-spacing:.04em; }
 .command-live-header .command-live-top h1 { font-size:.72rem; font-weight:600; margin:0; color:#9bafc7; letter-spacing:.06em; }
 .command-live-refresh { border:1px solid #ffffff25; border-radius:.45rem; color:#e6edf5; background:#ffffff0a; width:30px; height:30px; display:grid; place-items:center; cursor:pointer; }

@@ -200,7 +200,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
               <p>All submissions are stored in the portal database.</p>
             </div>
             <div className="admin-comments-totals">
-              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></>}</strong><span>Total messages</span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></>}</strong><span className="contact-total-label"><span className="contact-total-full">Total messages</span><span className="contact-total-short">Total</span></span></div>
               <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.new ?? newCount}/></>}</strong><span>New</span></div>
               <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.replied ?? repliedCount}/></>}</strong><span>Replied</span></div>
               <button type="button" aria-label="Refresh messages" title="Refresh messages" className="admin-secondary-button contact-inbox-refresh" onClick={()=>void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/></button>

@@ -317,3 +317,24 @@
 [data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.guide{color:#fbbf24}
 [data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.video{color:#f87171}
 [data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.tool{color:#cbd5e1}
+
+/* Match category icons to the portal sidebar and retain text-only category colors. */
+.staff-admin .staff-category-label{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.staff-admin .staff-category-label>svg{flex:none;width:15px;height:15px}
+.staff-admin .staff-category-label[data-category=jobs]{color:#2563eb}
+.staff-admin .staff-category-label[data-category=schemes]{color:#059669}
+.staff-admin .staff-category-label[data-category=exams]{color:#4f46e5}
+.staff-admin .staff-category-label[data-category=admit-cards]{color:#0891b2}
+.staff-admin .staff-category-label[data-category=results]{color:#7c3aed}
+.staff-admin .staff-category-label[data-category=guides]{color:#d97706}
+.staff-admin .staff-category-label[data-category=videos]{color:#dc2626}
+.staff-admin .staff-category-label[data-category=tools]{color:#4b5563}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=jobs]{color:#60a5fa}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=schemes]{color:#34d399}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=exams]{color:#a5b4fc}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=admit-cards]{color:#67e8f9}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=results]{color:#c4b5fd}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=guides]{color:#fbbf24}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=videos]{color:#f87171}
+[data-theme=dark] .staff-admin .staff-category-label[data-category=tools]{color:#cbd5e1}
+@media(max-width:760px){.staff-admin .staff-category-label{gap:4px}.staff-admin .staff-category-label>svg{width:13px;height:13px}}

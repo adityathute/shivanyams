@@ -1,12 +1,12 @@
 /* Admin-only revenue preview; no earnings API or invented values. */
 .command-revenue {
   --revenue-money:#15803d; --revenue-analytics:#2563eb;
-  container-type:inline-size; flex:1 1 auto; display:flex; flex-direction:column; gap:12px;
+  container-type:inline-size; flex:0 0 auto; display:flex; flex-direction:column; gap:12px;
 }
 [data-theme="dark"] .command-revenue { --revenue-money:#86efac; --revenue-analytics:#93c5fd; }
 .command-revenue-heading { align-items:center; }
 .command-revenue-heading h2 svg { color:var(--revenue-money); flex-shrink:0; }
-.command-revenue-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; flex:1 1 auto; }
+.command-revenue-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; flex:0 0 auto; align-content:start; }
 .command-revenue-tile {
   display:flex; flex-direction:column; gap:7px; min-width:0;
   border:1px solid var(--cc-border); border-radius:8px; padding:8px; background:var(--cc-card);

@@ -8,7 +8,7 @@ import {
   PlusIcon, FileTextIcon, GridIcon, TagIcon,
   GlobeIcon, ClipboardIcon, SearchIcon, WalletIcon, MailIcon,
   MessagesIcon, QuestionMarkCircleIcon, ReportIcon, UsersIcon,
-  StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon, DownloadIcon,
+  StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon, DownloadIcon, CheckCircleIcon, CloseIcon,
 } from "shivanya-ui";
 import { ImportPostButton } from "@/components/admin/PostTransfer";
 import { ExportManagerButton } from "@/components/admin/ExportManager";
@@ -77,6 +77,17 @@ export function CommandActionCenter({ counts, summary, onAuditComplete }: { coun
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>()=>controller.current?.abort(),[]);
+  const autoDismiss=Boolean(message&&!busy&&!failed&&!bundleProgress&&progress?.phase!=="complete");
+  useEffect(()=>{
+    if(!autoDismiss)return;
+    const timer=window.setTimeout(()=>setMessage(""),5200);
+    return ()=>window.clearTimeout(timer);
+  },[autoDismiss,message]);
+  function dismissStatus(){
+    if(busy)return;
+    setMessage("");setFailed(false);setProgress(null);setBundleProgress(null);setBundleUrl(null);
+    if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
+  }
   async function run(kind:"audit"|"report"|"stats"|"all"){
     if(controller.current)return;
     const current=new AbortController();
@@ -129,8 +140,8 @@ export function CommandActionCenter({ counts, summary, onAuditComplete }: { coun
       <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} title="Download full AdSense Readiness JSON" onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense JSON</span></button>
       <button type="button" className="command-stats-trigger" disabled={busy!==null} aria-busy={busy==="stats"} title="Download full statistics report JSON" onClick={()=>void run("stats")}><DownloadIcon size={14}/><span>Stats Report</span></button>
     </div>
-    {(busy||message)&&<div className="command-audit-status" role={failed?"alert":"status"} data-error={failed}>
-      {bundleProgress?<FullExportPanel progress={bundleProgress} scan={progress} failed={failed} message={message} url={bundleUrl}/>:busy==="audit"||progress?.phase==="complete"?<AuditProgressPanel progress={progress} running={busy==="audit"}/>:busy==="report"?"Preparing AdSense report…":busy==="stats"?"Preparing statistics report…":message}
+    {(busy||message)&&<div className="command-audit-status">
+      {bundleProgress?<FullExportPanel progress={bundleProgress} scan={progress} failed={failed} message={message} url={bundleUrl} onDismiss={!busy?dismissStatus:undefined}/>:busy==="audit"||progress?.phase==="complete"?<AuditProgressPanel progress={progress} running={busy==="audit"} onDismiss={!busy?dismissStatus:undefined}/>:<ActionNotice tone={failed?"error":busy?"processing":"success"} title={failed?"Unable to complete action":busy?"Preparing report":"Download started"} message={busy==="report"?"Preparing full AdSense JSON report…":busy==="stats"?"Preparing statistics JSON report…":message} autoDismiss={autoDismiss} onDismiss={!busy?dismissStatus:undefined}/>}
     </div>}
     <div className="command-action-groups">
       {actionGroups.map(group => <div key={group.label} className="command-action-group">
@@ -154,18 +165,32 @@ export function CommandActionCenter({ counts, summary, onAuditComplete }: { coun
   </section>;
 }
 
-function AuditProgressPanel({progress,running}:{progress:AuditProgress|null;running:boolean}){
+type NoticeTone="success"|"processing"|"error";
+function NoticeIcon({tone}:{tone:NoticeTone}){
+  return <span className="command-notice-icon" aria-hidden="true">{tone==="processing"?<RefreshGlyph size={16} spinning/>:tone==="success"?<CheckCircleIcon size={18}/>:<ReportIcon size={18}/>}</span>;
+}
+function NoticeClose({onDismiss}:{onDismiss:()=>void}){
+  return <button type="button" className="command-notice-close" aria-label="Dismiss notification" title="Dismiss notification" onClick={onDismiss}><CloseIcon size={16}/></button>;
+}
+function ActionNotice({tone,title,message,autoDismiss=false,onDismiss}:{tone:NoticeTone;title:string;message:string;autoDismiss?:boolean;onDismiss?:()=>void}){
+  return <div className="command-action-notice" data-tone={tone} data-auto-dismiss={autoDismiss} role={tone==="error"?"alert":"status"}>
+    <NoticeIcon tone={tone}/><div className="command-notice-copy"><strong>{title}</strong><span>{message}</span></div>
+    {onDismiss&&<NoticeClose onDismiss={onDismiss}/>}
+  </div>;
+}
+function AuditProgressPanel({progress,running,onDismiss}:{progress:AuditProgress|null;running:boolean;onDismiss?:()=>void}){
   const total=progress?.total??null,processed=progress?.processed??0;
   const complete=progress?.phase==="complete"&&!running;
   const percentage=total===null?null:total===0?(complete?100:0):Math.min(100,processed/total*100);
   const label=complete?"Audit completed":progress?.phase==="comparing"||progress?.phase==="complete"?"Comparing and finalizing posts…":progress?.phase==="failed"?"Audit request finishing…":total===null?"Preparing published catalogue…":"Scanning published posts…";
-  return <div className="command-audit-detail" data-complete={complete}>
-    <div className="command-audit-detail-heading"><strong>{label}</strong><strong>{percentage===null?"—%":<CommandNumber value={percentage} decimals={1} suffix="%"/>}</strong></div>
+  return <div className="command-audit-detail command-progress-notice" data-tone={complete?"success":"processing"} data-complete={complete}>
+    <div className="command-audit-detail-heading"><NoticeIcon tone={complete?"success":"processing"}/><strong>{label}</strong><strong className="command-progress-percent">{percentage===null?"—%":<CommandNumber value={percentage} decimals={1} suffix="%"/>}</strong>{onDismiss&&<NoticeClose onDismiss={onDismiss}/>}</div>
     <div className="command-audit-track" data-running={running} role="progressbar" aria-label="Post scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage??undefined}>
       {percentage===null?<span className="command-audit-indeterminate"/>:<span className="command-audit-fill" style={{width:percentage+"%"}}/>}
     </div>
     <div className="command-audit-counts">{[["Scanned",total===null?null:processed],["Remaining",total===null?null:Math.max(0,total-processed)],["Total posts",total]].map(([name,value])=><div key={String(name)}><small>{name}</small><strong><CommandNumber value={typeof value==="number"?value:null}/></strong></div>)}</div>
     {running&&<AuditElapsed/>}
+    {complete&&<small role="status">{processed.toLocaleString("en-IN")} posts successfully audited.</small>}
     {!complete&&percentage===100&&<small>Scan complete; audit is saved only after cross-post comparison.</small>}
   </div>;
 }
@@ -177,11 +202,12 @@ function AuditElapsed(){
   return <small>Processing · {Math.floor(seconds/60)}m {seconds%60}s · waiting for verified updates</small>;
 }
 
-function FullExportPanel({progress,scan,failed,message,url}:{progress:FullExportProgress;scan:AuditProgress|null;failed:boolean;message:string;url:string|null}){
+function FullExportPanel({progress,scan,failed,message,url,onDismiss}:{progress:FullExportProgress;scan:AuditProgress|null;failed:boolean;message:string;url:string|null;onDismiss?:()=>void}){
   const done=progress.stage===FULL_EXPORT_STEPS.length&&!!url;
   const percent=done?100:Math.min(99.9,(progress.stage+(progress.fraction??0))/FULL_EXPORT_STEPS.length*100);
-  return <div className="command-audit-detail command-full-export" data-complete={done}>
-    <div className="command-audit-detail-heading"><strong>{failed?"Export failed":done?"Full export completed":"Preparing full export…"}</strong><strong><CommandNumber value={percent} decimals={1} suffix="%"/></strong></div>
+  const tone=failed?"error":done?"success":"processing";
+  return <div className="command-audit-detail command-full-export command-progress-notice" data-tone={tone} data-complete={done}>
+    <div className="command-audit-detail-heading"><NoticeIcon tone={tone}/><strong>{failed?"Export failed":done?"Full export completed":"Preparing full export…"}</strong><strong className="command-progress-percent"><CommandNumber value={percent} decimals={1} suffix="%"/></strong>{onDismiss&&<NoticeClose onDismiss={onDismiss}/>}</div>
     <div className="command-audit-track" data-running={!done&&!failed} role="progressbar" aria-label="Overall export progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span className="command-audit-fill" style={{width:percent+"%"}}/></div>
     {FULL_EXPORT_STEPS.map((label,i)=>{
       const complete=i<progress.stage,active=i===progress.stage&&!failed&&!done;
@@ -192,6 +218,6 @@ function FullExportPanel({progress,scan,failed,message,url}:{progress:FullExport
     })}
     {failed&&<p role="alert">{message}</p>}
     {!done&&!failed&&<AuditElapsed/>}
-    {done&&<a className="admin-secondary-button" href={url!} download="shivanyams-full-export.zip">Download ZIP again</a>}
+    {done&&<><small role="status">Full export ZIP download started.</small><a className="admin-secondary-button" href={url!} download="shivanyams-full-export.zip">Download ZIP again</a></>}
   </div>;
 }

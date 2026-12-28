@@ -205,3 +205,23 @@ test("Content Quality Audit shares toolbar, page-size controls and loading layou
  assert.match(css,/appearance:none;padding-inline-end:28px/);
  assert.match(read("./loading.tsx"),/route === "\/admin\/seo\/content-audit"\) return <ContentAuditSkeleton/);
 });
+
+test("Content audit uses the existing modal, centered action columns and ordered pagination",()=>{
+ const page=read("./seo/content-audit/page.tsx");
+ const layout=read("./seo/content-audit/AuditLayout.tsx");
+ const css=read("./seo/content-audit/content-audit.css");
+ assert.match(page,/<PostContentAuditModal key=\{detailTarget.id\}/);
+ assert.match(page,/aria-haspopup="dialog"/);
+ assert.doesNotMatch(page,/audit-evidence-cell|setExpanded/);
+ assert.match(page,/window.addEventListener\(CONTENT_AUDIT_UPDATED,onUpdated\)/);
+ for(const source of [page,layout]){
+  assert.match(source,/<AuditActionIcon kind="details"\/>/);
+  assert.match(source,/<AuditActionIcon kind="edit"\/>/);
+ }
+ assert.match(css,/audit-post-table :is\(th,td\):nth-child\(n\+3\) \{text-align:center/);
+ assert.ok(layout.indexOf('className="audit-page-range"')<layout.indexOf('className="audit-page-size"'));
+ assert.ok(layout.indexOf('className="audit-page-size"')<layout.indexOf('className="audit-page-nav"'));
+ assert.match(css,/audit-page-range \{margin-inline-end:auto;text-align:start/);
+ assert.match(layout,/audit-header-actions/);
+ assert.match(css,/audit-header-actions \{grid-column:2;grid-row:1/);
+});

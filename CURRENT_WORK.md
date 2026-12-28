@@ -153,3 +153,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Individual editor export reports (28 Dec 2026)
 
 - Existing admin single-post export now attaches freshly calculated exported-document SEO (EN, plus MR/HI for guides) and content audit alongside existing saved catalogue evidence and AdSense readiness. Staff own submission export adds fresh document reports without reading other posts. Pending revisions audited from the actual exported payload; catalogue status preserved separately, no full catalogue scan. Existing schema and _reports import convention retained. Updated single/bulk-single parity regression assertions. Local tests/build pending; multi-post export behavior unchanged.
+
+## Editor heading refinement (28 Dec 2026)
+
+- Display existing post ID inline with editor heading, e.g. Edit Post (#1161), removing the separate ID line. New unsaved posts retain the original heading. Browser/build verification pending.

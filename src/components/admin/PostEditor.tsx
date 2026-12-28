@@ -2644,8 +2644,7 @@ export default function PostEditor({
         <header className="post-editor-header">
           <div>
             <span className="post-editor-eyebrow">CONTENT MANAGEMENT</span>
-            <h1>{editing || postCreated ? "Edit Post" : "Add New Post"}</h1>
-            {(staffMode?staffEditor?.targetId:renderedPostId)!=null&&<small>Post ID #{staffMode?staffEditor?.targetId:renderedPostId}</small>}
+            <h1>{editing || postCreated ? "Edit Post" : "Add New Post"}{(staffMode?staffEditor?.targetId:renderedPostId)!=null&&` (#${staffMode?staffEditor?.targetId:renderedPostId})`}</h1>
             {staffMode&&staffDraftId&&<small>Submission ID #{staffDraftId}</small>}
             <p>
               {staffMode ? (staffDraftId ? `Private draft #${staffDraftId} · reopen from My Submissions after leaving this editor.` : "Your private draft can be reopened from My Submissions after saving.") : "Manage multilingual content and category-specific information."}

@@ -549,3 +549,24 @@
     font-size: 11px;
   }
 }
+
+/* Content Hub: identical live and loading geometry. Content can still grow
+   for long notices, active collection messages, or a smaller result set. */
+.notification-admin .notification-bone {display:block;max-width:100%;border-radius:4px;margin-inline:auto;}
+.notification-admin .notification-switch-copy .notification-bone {margin-inline:0;}
+.notification-admin .notification-summary-heading {min-height:24px;}
+.notification-admin .notification-summary-heading .notification-finished {min-width:0;}
+.notification-admin .notification-summary-heading .notification-finished .notification-bone {margin-inline-start:auto;}
+.notification-admin .notification-metric strong {min-height:1.15em;display:grid;place-items:center;}
+.notification-admin .notification-count-skeleton {display:inline-flex;align-items:center;min-height:18px;}
+.notification-admin .notification-inbox-summary {min-height:18px;line-height:1.5;}
+.notification-admin .notification-inbox-summary .notification-bone {margin-inline:0;max-width:540px;}
+.notification-admin .notification-inbox-scroll > .admin-post-table tbody tr {height:60px;}
+.notification-admin .notification-source-table tbody tr {height:48px;}
+.notification-admin .notification-tabs > button:disabled {cursor:default;opacity:1;}
+.notification-admin .notification-inbox-filters select:disabled {opacity:1;}
+@media(max-width:620px){
+ .notification-admin .notification-inbox-summary {min-height:36px;}
+ .notification-admin .notification-summary-heading .notification-finished {flex-basis:100%;text-align:end;}
+}
+@media(max-width:360px){.notification-admin .notification-inbox-summary {min-height:54px;}}

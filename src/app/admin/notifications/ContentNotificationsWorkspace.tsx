@@ -4,7 +4,7 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, HubCollectionSkeletonBody } from "@/components/admin/ManagementPageSkeleton";
+import { ContentHubSkeleton, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
@@ -19,14 +19,6 @@ import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/notifications/notifications.css";
 
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
-const NOTIFICATION_TABS = [
-  { id: "inbox", label: "Notification Inbox" },
-  { id: "sources", label: "Source Monitoring" },
-  { id: "results", label: "Collection Results" },
-] as const;
-type NotificationTab = (typeof NOTIFICATION_TABS)[number]["id"];
-const TABLE_PAGE_SIZE = 15;
-
 function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, noun, onPage }: {
   page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void;
 }) {
@@ -157,7 +149,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     finally { setBusy(false); }
   }
 
-  if (loading) return <ManagementPageSkeleton kind="hub" staff={staff}/>;
+  if (loading) return <ContentHubSkeleton staff={staff}/>;
   if (!canLoad) return null;
   return (
     <main className="admin-page notification-admin">
@@ -227,21 +219,22 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
                 {item.id === "inbox" && inbox && <AdminNotificationCount count={inbox.counts.pending} label="pending candidates"/>}
                 {item.id === "sources" && inbox && <small>{inbox.source_monitoring.sources.length}</small>}
                 {item.id === "results" && control && <small>{control.reports.length}</small>}
+                {!inbox && !error && <HubCountSkeleton/>}
               </button>
             ))}
           </div>
           <div id="notification-panel-inbox" role="tabpanel" aria-labelledby="notification-tab-inbox" hidden={tab !== "inbox"}>
 
           <div className="admin-panel-heading notification-inbox-heading">
-            <div className="notification-inbox-heading-copy"><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
+            <div className="notification-inbox-heading-copy"><h2>Notification inbox</h2>{inbox ? <p className="notification-inbox-summary">Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p> : !error && <HubInboxSummarySkeleton/>}</div>
             <div className="notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}>
             <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
           </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           </div>
           {error && <div role="alert" className="admin-error">{error}</div>}
-          {inboxPending && !error && <ManagementRowsSkeleton kind="hub"/>}
+          {inboxPending && !error && <><HubRowsSkeleton staff={staff}/><HubPaginationSkeleton/></>}
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
-            <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
+            <table className="admin-post-table"><thead><tr>{INBOX_COLUMNS.map(label=><th key={label}>{label}</th>)}</tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
                 <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td>{row.possible_categories.join(", ")}</td>
                 <td><a href={row.source_url} target="_blank" rel="noopener noreferrer">{row.source_key} ({row.document_type})</a></td>
@@ -254,13 +247,13 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           </div>
           <div id="notification-panel-sources" role="tabpanel" aria-labelledby="notification-tab-sources" hidden={tab !== "sources"}>
             {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" onPage={setSourcePage} /></>}
-            {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <ManagementRowsSkeleton kind="hub"/>)}
+            {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><HubInboxSummarySkeleton/></div></div><HubRowsSkeleton tab="sources"/><HubPaginationSkeleton/></>)}
           </div>
           <div id="notification-panel-results" role="tabpanel" aria-labelledby="notification-tab-results" hidden={tab !== "results"}>
             <div className="admin-panel-heading"><div><h2>Collection results</h2><p>Latest manual collection outcomes by registered source.</p></div></div>
             {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" onPage={setResultPage} /></>}
             {control && control.reports.length === 0 && <div className="admin-empty">{active ? "Collection is in progress. Source results will appear here." : "No collection results yet. Use Fetch All Data to start."}</div>}
-            {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <ManagementRowsSkeleton kind="hub"/>)}
+            {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <><HubRowsSkeleton tab="results"/><HubPaginationSkeleton/></>)}
           </div>
         </section>
       </div>

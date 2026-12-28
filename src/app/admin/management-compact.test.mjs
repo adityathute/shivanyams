@@ -26,7 +26,7 @@ test("management loading states use page-specific skeletons",()=>{
  const source=read("../../components/admin/ManagementPageSkeleton.tsx");
  for(const title of ["Manage Tags","Content Hub","AdSense Readiness Audit","SEO Review Queue","Contact & Feedback","Comments & Replies","Questions","Reports","Staff Review Queue","Staff Statistics","Statistics"])assert.ok(source.includes(title));
  assert.match(source,/StaffListSkeleton headings=\{page.columns\}/);
- assert.match(source,/HubCollectionSkeleton/);
+ assert.match(source,/if\(kind==="hub"\)return <ContentHubSkeleton/);
 });
 
 test("remaining detailed records, achievements and VPS pages use matched loading layouts",()=>{
@@ -88,8 +88,9 @@ test("Content Hub collection refresh stays available in the card and matches its
  assert.match(page,/notification-collection-refresh.*aria-label="Refresh notifications"/);
  assert.match(page,/<HubCollectionSkeletonBody staff=\{staff\}\/>/);
  const sk=read("../../components/admin/ManagementPageSkeleton.tsx");
- assert.match(sk,/notification-collection-refresh/);
- assert.match(sk,/kind!=="seoReview"&&\(kind!=="hub"\|\|staff\)/);
+ const hubSkeleton=read("../../components/admin/ContentHubSkeleton.tsx");
+ assert.match(hubSkeleton,/notification-collection-refresh/);
+ assert.match(sk,/if\(kind==="hub"\)return <ContentHubSkeleton/);
 });
 
 test("admin loading uses existing route-specific skeletons before generic fallback",()=>{
@@ -117,5 +118,19 @@ test("shared management pages use matched skeletons for staff too",()=>{
   assert.ok(page.includes('<ManagementRowsSkeleton kind="'+kind+'"/>'));
  }
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
- assert.match(hub,/return <ManagementPageSkeleton kind="hub" staff=\{staff\}/);
+ assert.match(hub,/return <ContentHubSkeleton staff=\{staff\}/);
+});
+
+test("Content Hub loading uses the live responsive classes, table columns and page size",()=>{
+ const skeleton=read("../../components/admin/ContentHubSkeleton.tsx");
+ const live=read("./notifications/ContentNotificationsWorkspace.tsx");
+ for(const cls of ["notification-admin","notification-toolbar","notification-summary","notification-summary-heading","notification-metrics","notification-metric","notification-tabs","notification-inbox-heading","notification-inbox-filters","notification-inbox-scroll","notification-pagination"]) {
+  assert.ok(skeleton.includes(cls));assert.ok(live.includes(cls));
+ }
+ assert.match(skeleton,/TABLE_PAGE_SIZE = 15/);
+ assert.match(skeleton,/count=TABLE_PAGE_SIZE/);
+ assert.match(live,/<HubRowsSkeleton staff=\{staff\}\/>/);
+ assert.match(live,/INBOX_COLUMNS.map/);
+ assert.match(skeleton,/inbox:INBOX_COLUMNS/);
+ assert.doesNotMatch(live,/ManagementRowsSkeleton/);
 });

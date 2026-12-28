@@ -1,3 +1,6 @@
+# File Location: shivanyams/backend/apps/portal/seo_metrics.py
+# References: existing Portal models and cached aggregate services.
+# Cleanup Status: Not Reviewed; existing SEO service; invalidate saved dashboard report on success.
 """Opt-in, read-only SEO measurements. No user-supplied network destinations."""
 from datetime import datetime, timedelta
 from math import isfinite
@@ -15,6 +18,7 @@ from .models import SeoMeasurement
 from .permissions import IsPortalAdmin
 
 GSC_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
+COMMAND_SEARCH_CACHE_KEY = "portal:admin-command-search:v2"
 CRUX_ENDPOINT = "https://chromeuxreport.googleapis.com/v1/records:queryRecord"
 PSI_ENDPOINT = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
 
@@ -310,6 +314,8 @@ def refresh_measurement(origin, service, manual=False):
             record.previous = record.latest
             record.latest = payload
         record.save(update_fields=["latest", "previous", "last_attempt", "attempted_at", "updated_at"])
+        if service == "search-console" and payload.get("available"):
+            cache.delete(COMMAND_SEARCH_CACHE_KEY)
     finally:
         cache.delete(lock_key)
     return measurement_state(origin, service, record)

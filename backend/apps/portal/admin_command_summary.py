@@ -16,14 +16,14 @@ from .admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
 from .models import AchievementState, NewsletterSubscription, Post, PostView, SeoMeasurement, StaffSubmission, WebsiteView
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
-from .seo_metrics import number, safe_origin
+from .seo_metrics import COMMAND_SEARCH_CACHE_KEY, number, safe_origin
 from .staff_dashboard import PrivateStaffView
 from .statistics_scope import edited_posts, period_bounds
 from .visitor_analytics import VisitorAnalytics
 
-CACHE_KEY = "portal:admin-command-summary:v2"
+CACHE_KEY = "portal:admin-command-summary:v3"
 AUDIENCE_CACHE_KEY = "portal:admin-command-audience:v1"
-SEARCH_CACHE_KEY = "portal:admin-command-search:v1"
+SEARCH_CACHE_KEY = COMMAND_SEARCH_CACHE_KEY
 CACHE_SECONDS = 60
 IST = ZoneInfo("Asia/Kolkata")
 snapshot_lock = Lock()
@@ -67,7 +67,7 @@ def search_snapshot():
             report["ctr"] = None
         report.update(start=saved["latest__start"], end=saved["latest__end"], checked_at=saved["latest__retrieved_at"])
     # Saved finalized report only. Never call Google from this endpoint.
-    cache.set(SEARCH_CACHE_KEY, {"report": report}, 21600)
+    cache.set(SEARCH_CACHE_KEY, {"report": report}, 21600 if report is not None else 60)
     return report
 
 
@@ -87,6 +87,11 @@ def command_summary(now):
     today = now.astimezone(IST).date()
     first_day = today - timedelta(days=6)
     midnight, _ = period_bounds("today", now)
+    yesterday_start = midnight - timedelta(days=1)
+    yesterday_same = WebsiteView.objects.filter(
+        viewed_at__gte=yesterday_start, viewed_at__lt=now - timedelta(days=1),
+    )
+    yesterday_same_time = {"views": yesterday_same.count(), "visitors": identities.event_identity_count(yesterday_same)}
     daily_counts = dict(WebsiteView.objects.filter(
         viewed_at__gte=midnight - timedelta(days=6), viewed_at__lt=now,
     ).order_by().annotate(day=TruncDate("viewed_at", tzinfo=IST)).values("day").annotate(
@@ -122,6 +127,7 @@ def command_summary(now):
     return {
         "checked_at": now.isoformat(), "timezone": "Asia/Kolkata", "inventory": inventory,
         "periods": periods, "daily": daily, "audit": audit,
+        "yesterday_same_time": yesterday_same_time,
         "post_views_today": PostView.objects.filter(viewed_at__gte=midnight, viewed_at__lt=now).count(),
         "audience": audience_snapshot(now, identities, week_keys),
         "google_search": search_snapshot(),

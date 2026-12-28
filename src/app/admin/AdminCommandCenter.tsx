@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { GridIcon, GlobeIcon, UsersIcon, MessagesIcon, StocksIcon, BadgeIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "@/components/admin/AdminLoadingSkeleton";
+import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "@/components/admin/AdminNotificationCount";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
@@ -19,6 +20,7 @@ import "./command-center.css";
 
 type Summary = CommandSummary;
 const number = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-IN") : "—";
+const responsive = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? <ResponsiveNumber value={value}/> : "—";
 const timestamp = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value)) + " IST" : "—";
 const periodLabels = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
 
@@ -110,7 +112,7 @@ export default function AdminCommandCenter() {
     const count = item.count ? counts[item.count] : undefined;
     const filter = item.count ? filters[item.count] : undefined;
     const href = count && filter ? item.href + "?status=" + filter : item.href;
-    return <Link key={item.label} href={href} prefetch={false}><span>{item.label}</span><AdminNotificationCount count={count} label="pending items"/><span aria-hidden="true">›</span></Link>;
+    return <Link key={item.label} href={href} prefetch={false}><span>{item.label}</span><AdminNotificationCount count={count} label="pending items" responsive/><span aria-hidden="true">›</span></Link>;
   }
   const maxViews = Math.max(1, ...(summary?.daily.map(row => row.views) ?? []));
   return <main className="admin-page"><div className="admin-shell command-center">
@@ -120,18 +122,18 @@ export default function AdminCommandCenter() {
     <div className="command-center-main">
       <section className="command-center-card command-center-traffic">
         <div className="command-center-heading"><div><h2>Traffic intelligence</h2><p>Public website activity · IST</p></div><Link href="/admin/statistics?section=traffic&period=7" prefetch={false}>Full statistics →</Link></div>
-        <div className="command-center-traffic-totals"><div><small>Visitors · last 7 days</small><strong>{number(summary?.periods["7"].visitors)}</strong></div><div><small>Views · last 7 days</small><strong>{number(summary?.periods["7"].views)}</strong></div></div>
+        <div className="command-center-traffic-totals"><div><small>Visitors · last 7 days</small><strong>{responsive(summary?.periods["7"].visitors)}</strong></div><div><small>Views · last 7 days</small><strong>{responsive(summary?.periods["7"].views)}</strong></div></div>
         <div className="command-center-chart" role="group" aria-label="Page views for the last seven calendar dates, including today">
-          {summary?.daily.map(row => <div key={row.day} className="command-center-chart-column" title={`${row.day}: ${number(row.views)} views`}><small>{number(row.views)}</small><div className="command-center-chart-track"><div style={{ height: `${row.views / maxViews * 100}%` }} className="command-center-chart-bar"/></div><small>{row.day.slice(-2)}</small></div>)}
+          {summary?.daily.map(row => <div key={row.day} className="command-center-chart-column" title={`${row.day}: ${number(row.views)} views`}><small>{responsive(row.views)}</small><div className="command-center-chart-track"><div style={{ height: `${row.views / maxViews * 100}%` }} className="command-center-chart-bar"/></div><small>{row.day.slice(-2)}</small></div>)}
           {!summary && <p>{refreshing ? "Loading traffic…" : "Traffic data unavailable"}</p>}
         </div>
         <small>Last 7 calendar dates · today is partial</small>
-        <table className="command-center-table"><thead><tr><th>Period</th><th>Visitors</th><th>Views</th></tr></thead><tbody>{periodLabels.map(([key,label]) => <tr key={key}><th scope="row">{label}</th><td>{number(summary?.periods[key]?.visitors)}</td><td>{number(summary?.periods[key]?.views)}</td></tr>)}</tbody></table>
+        <table className="command-center-table"><thead><tr><th>Period</th><th>Visitors</th><th>Views</th></tr></thead><tbody>{periodLabels.map(([key,label]) => <tr key={key}><th scope="row">{label}</th><td>{responsive(summary?.periods[key]?.visitors)}</td><td>{responsive(summary?.periods[key]?.views)}</td></tr>)}</tbody></table>
       </section>
-      <section className="command-center-card" id="command-actions"><div className="command-center-heading"><h2>Action center</h2><strong className="command-center-number">{number(pending)}</strong></div><p>Pending actionable items</p><div className="command-center-links">{pendingItems.map(renderLink)}</div></section>
+      <section className="command-center-card" id="command-actions"><div className="command-center-heading"><h2>Action center</h2><strong className="command-center-number">{responsive(pending)}</strong></div><p>Pending actionable items</p><div className="command-center-links">{pendingItems.map(renderLink)}</div></section>
     </div>
     <div className="command-center-insights">
-      <section className="command-center-card"><div className="command-center-heading"><h2>Content health</h2><Link href="/admin/seo/content-audit" prefetch={false}>Audit →</Link></div><p>Saved audit · {timestamp(summary?.audit?.checked_at)}</p><div className="command-center-quality">{(["No flags", "Review", "High"] as const).map(priority => <div key={priority} data-priority={priority}><small>{priority}</small><strong>{summary?.audit ? number(summary.audit.priorities[priority] ?? 0) : "—"}</strong></div>)}</div><p>{number(summary?.audit?.compared)} posts compared. Saved findings are advisory, not proof of content accuracy.</p><div className="command-center-quick"><Link href="/admin/seo" prefetch={false}>SEO overview</Link><Link href="/admin/seo/adsense-readiness" prefetch={false}>AdSense readiness</Link></div></section>
+      <section className="command-center-card"><div className="command-center-heading"><h2>Content health</h2><Link href="/admin/seo/content-audit" prefetch={false}>Audit →</Link></div><p>Saved audit · {timestamp(summary?.audit?.checked_at)}</p><div className="command-center-quality">{(["No flags", "Review", "High"] as const).map(priority => <div key={priority} data-priority={priority}><small>{priority}</small><strong>{summary?.audit ? responsive(summary.audit.priorities[priority] ?? 0) : "—"}</strong></div>)}</div><p>{responsive(summary?.audit?.compared)} posts compared. Saved findings are advisory, not proof of content accuracy.</p><div className="command-center-quick"><Link href="/admin/seo" prefetch={false}>SEO overview</Link><Link href="/admin/seo/adsense-readiness" prefetch={false}>AdSense readiness</Link></div></section>
       <section className="command-center-card"><div className="command-center-heading"><h2>Revenue intelligence</h2><BadgeIcon size={18}/></div><p>Future AdSense integration</p><div className="command-center-quality">{["Today", "This month", "Lifetime"].map(label => <div key={label}><small>{label}</small><strong>—</strong></div>)}</div><p>No earnings data connected. No requests are made for revenue.</p><Link href="/admin/seo/adsense-readiness" prefetch={false}>View AdSense readiness →</Link></section>
     </div>
     <h2 className="command-center-workspace-title">Management workspace</h2>

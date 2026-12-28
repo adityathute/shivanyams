@@ -62,6 +62,7 @@ class AdminCommandSummaryTests(APITestCase):
         data = response.data
         self.assertEqual(data["periods"]["today"], {"views": 3, "visitors": 2})
         self.assertEqual(data["periods"]["yesterday"], {"views": 1, "visitors": 1})
+        self.assertEqual(data["yesterday_same_time"], {"views": 1, "visitors": 1})
         self.assertEqual(data["periods"]["7"], {"views": 4, "visitors": 2})
         self.assertEqual(data["active_last_5_minutes"], 2)
         self.assertEqual(len(data["daily"]), 7)
@@ -121,3 +122,13 @@ class AdminCommandSummaryTests(APITestCase):
             side_effect=AssertionError("Audience cache miss"),
         ):
             self.assertEqual(self.client.get(self.url).data, data)
+
+    def test_equal_elapsed_day_comparison_excludes_later_yesterday_events(self):
+        self.admin()
+        self.view("early", 1500)
+        self.view("late", 1430)
+        self.view("today", 10)
+        with patch("apps.portal.admin_command_summary.timezone.now", return_value=self.now):
+            data = self.client.get(self.url).data
+        self.assertEqual(data["periods"]["yesterday"], {"views": 2, "visitors": 2})
+        self.assertEqual(data["yesterday_same_time"], {"views": 1, "visitors": 1})

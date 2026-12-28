@@ -1,5 +1,10 @@
+/* File Location: shivanyams/src/components/admin/AdminNotificationCount.tsx
+ * References: SDK UI 1.2.0 / Auth 1.1.0 (read-only).
+ * Cleanup Status: Not Reviewed; existing badge; optional shared ResponsiveNumber for command center only.
+ */
 "use client";
 import { useEffect, useState } from "react";
+import { ResponsiveNumber } from "./ResponsiveNumber";
 import { authenticatedFetch, subscribePortalDataChanges } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 
@@ -31,7 +36,7 @@ export function useAdminNotificationCounts(account: string | null, scope: "admin
   },[account,scope]);
   return snapshot?.account===account&&snapshot.scope===scope?snapshot.counts:{};
 }
-export function AdminNotificationCount({count,label}:{count?:number;label:string}){
+export function AdminNotificationCount({count,label,responsive=false}:{count?:number;label:string;responsive?:boolean}){
   if(typeof count!=="number"||!Number.isSafeInteger(count)||count<=0)return null;
-  return <span className="admin-notification-count" title={count+" "+label} aria-label={count+" "+label}>{count>99?"99+":count}</span>;
+  return <span className="admin-notification-count" title={count+" "+label} aria-label={count+" "+label}>{responsive?<ResponsiveNumber value={count}/>:count>99?"99+":count}</span>;
 }

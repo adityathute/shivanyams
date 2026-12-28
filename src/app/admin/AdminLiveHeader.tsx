@@ -1,8 +1,13 @@
+/* File Location: shivanyams/src/app/admin/AdminLiveHeader.tsx
+ * References: SDK UI 1.2.0 / Auth 1.1.0 (read-only).
+ * Cleanup Status: Not Reviewed; existing live header and SDK RefreshIcon; shared ResponsiveNumber reused.
+ */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { RefreshIcon } from "shivanya-ui";
 import { AnimatedNumber } from "@/components/admin/AnimatedNumber";
+import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 
@@ -63,7 +68,7 @@ function TrafficWave({ samples, minutes, range, mode, onMode, cutoff }: { sample
   const barMax = Math.max(1, ...(bars.values ?? []));
   const recent = samples?.reduce((sum, v) => sum + v, 0);
   return <div className="command-live-activity">
-    <div className="command-live-top"><span title={cutoff ? `Completed data through ${clockFormat.format(new Date(cutoff))} IST` : "Traffic unavailable"}>LIVE TRAFFIC · {rangeLabels[range]}</span><select className="command-live-range" aria-label="Traffic time range" value={mode} onChange={event => onMode(event.target.value as RangeMode)}><option value="auto">AUTO</option>{(Object.keys(rangeLabels) as TrafficRange[]).map(key => <option key={key} value={key}>{rangeLabels[key]}</option>)}</select><strong>{recent === undefined ? "—" : `+${count(recent)}`}</strong></div>
+    <div className="command-live-top"><span title={cutoff ? `Completed data through ${clockFormat.format(new Date(cutoff))} IST` : "Traffic unavailable"}>LIVE TRAFFIC · {rangeLabels[range]}</span><select className="command-live-range" aria-label="Traffic time range" value={mode} onChange={event => onMode(event.target.value as RangeMode)}><option value="auto">AUTO</option>{(Object.keys(rangeLabels) as TrafficRange[]).map(key => <option key={key} value={key}>{rangeLabels[key]}</option>)}</select><strong>{recent === undefined ? "—" : <>+<ResponsiveNumber value={recent}/></>}</strong></div>
     <svg className="command-live-wave" viewBox="0 0 300 52" preserveAspectRatio="none" role="img" aria-label={samples ? `Website views over ${range}, twelve completed intervals, ending ${cutoff ?? "unknown"}: ${samples.join(", ")}` : "Traffic unavailable"}>
       <path d="M0 10H300 M0 29H300 M0 48H300" stroke="#9BAFC7" strokeOpacity=".18" strokeDasharray="3 5" fill="none"/>
       {samples && <><path d={`${path} L300,52 L0,52 Z`} fill="#69D6DD" fillOpacity=".12"/><path d={path} fill="none" stroke="#69D6DD" strokeWidth="5" strokeOpacity=".12" vectorEffect="non-scaling-stroke"/><path d={path} fill="none" stroke="#69D6DD" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/></>}
@@ -72,7 +77,7 @@ function TrafficWave({ samples, minutes, range, mode, onMode, cutoff }: { sample
       const v = bars.values?.[i];
       const older = formatTrafficAge((bars.count-i)*bars.seconds);
       const newer = formatTrafficAge((bars.count-i-1)*bars.seconds);
-      return <div key={`${range}-${i}`} title={`${v === undefined ? "Unavailable" : count(v)} views · ${older}–${newer} before cutoff`}><small>{v === undefined ? "—" : count(v)}</small><div className="command-live-minute-track"><span style={{height:`${v === undefined ? 0 : v / barMax * 100}%`}}/></div><small>−{older}</small></div>;
+      return <div key={`${range}-${i}`} title={`${v === undefined ? "Unavailable" : count(v)} views · ${older}–${newer} before cutoff`}><small>{v === undefined ? "—" : <ResponsiveNumber value={v}/>}</small><div className="command-live-minute-track"><span style={{height:`${v === undefined ? 0 : v / barMax * 100}%`}}/></div><small>−{older}</small></div>;
     })}</div>
   </div>;
 }

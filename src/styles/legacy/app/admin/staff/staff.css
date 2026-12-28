@@ -338,3 +338,19 @@
 [data-theme=dark] .staff-admin .staff-category-label[data-category=videos]{color:#f87171}
 [data-theme=dark] .staff-admin .staff-category-label[data-category=tools]{color:#cbd5e1}
 @media(max-width:760px){.staff-admin .staff-category-label{gap:4px}.staff-admin .staff-category-label>svg{width:13px;height:13px}}
+
+/* Dedicated Manage Staff loading geometry. */
+.staff-admin .staff-manage-bone{display:inline-block;vertical-align:middle;max-width:100%;flex-shrink:0;background:#e2e8f0;animation:staff-manage-pulse 1.4s ease-in-out infinite;border-radius:4px}
+.staff-admin .staff-manage-bone-stack{display:grid;gap:5px;min-width:0}
+.staff-admin .staff-manage-skeleton-select{display:flex;align-items:center;min-height:36px;width:100%;padding:0 10px;box-sizing:border-box;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:7px}
+.staff-admin .staff-manage-loading .staff-permission-counts>span{display:flex;align-items:center;gap:3px}
+.staff-admin .staff-manage-loading .staff-status{background:transparent}
+.staff-admin .staff-manage-loading .staff-permission-control>.staff-manage-bone:last-child,.staff-admin .staff-manage-loading .staff-active-option>.staff-manage-bone:last-child{margin-inline-start:auto}
+[data-theme=dark] .staff-admin .staff-manage-bone{background:#344154}
+@keyframes staff-manage-pulse{50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.staff-admin .staff-manage-bone{animation:none}}
+/* Keep inactive account controls neutral and remove the orphaned footer divider. */
+.staff-admin .staff-profile-access .staff-active-option:has(input:not(:checked)){border-color:var(--shivanya-color-border,#e1e8f2);background:transparent;box-shadow:none}
+.staff-admin .staff-manage-page input.staff-modern-switch:not(:focus-visible){outline:none;box-shadow:none}
+.staff-admin .staff-permission-save-panel[data-account-active=false]>.staff-permission-save-footer{border-top:0;padding-top:0}
+.staff-admin .staff-permission-save-panel[data-account-active=false]{gap:0}

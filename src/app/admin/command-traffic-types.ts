@@ -12,7 +12,7 @@ export type TrafficRow = TrafficCounts & { start:string|null; end:string; previo
 export type TrafficBucket = TrafficCounts & { start:string; end:string; label:string; highlight:boolean };
 export type TrafficReport = { checked_at:string; period:TrafficPeriod; periods:Record<TrafficPeriod,TrafficRow>; chart:{unit:"day"|"week"|"month"|"year"; context:boolean; buckets:TrafficBucket[]} };
 export const CHART_MODES = [
-  {value:"split",label:"Registered / Anonymous views"},
+  {value:"split",label:"Reg / Anon views"},
   {value:"views",label:"Website views"},
   {value:"visitors",label:"Visitor breakdown"},
   {value:"posts",label:"Post performance"},

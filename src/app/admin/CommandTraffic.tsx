@@ -90,7 +90,7 @@ export function CommandTraffic({account}:{account:string}) {
     </div>)}</div>
     <div className="command-traffic-chart-panel">
       <div className="command-center-heading command-traffic-heading"><div><h2 title="Traffic breakdown">Traffic breakdown</h2><p>{ready?(snapshot.chart.context?"Last 7 calendar dates · selected day highlighted":snapshot.chart.unit==="day"?"Daily intervals":snapshot.chart.unit==="week"?"Weekly intervals":snapshot.chart.unit==="month"?"Monthly intervals":"Yearly intervals"):"Selected reporting period"} · IST</p></div>
-      <Select size="sm" aria-label="Traffic chart type" title={CHART_MODES.find(option=>option.value===mode)?.label} value={mode} options={CHART_MODES.map(option=>({...option}))} onChange={event=>setMode(event.target.value as ChartMode)}/></div>
+      <Select size="sm" aria-label="Traffic chart type" title={mode==="split"?"Registered / Anonymous views":CHART_MODES.find(option=>option.value===mode)?.label} value={mode} options={CHART_MODES.map(option=>({...option}))} onChange={event=>setMode(event.target.value as ChartMode)}/></div>
       {ready?<CommandTrafficChart key={period+":"+mode} report={snapshot} mode={mode}/>:<p role="status" className="command-traffic-empty">{loading?"Loading chart…":"Chart unavailable"}</p>}
     </div>
     <h2>Detailed traffic overview</h2>

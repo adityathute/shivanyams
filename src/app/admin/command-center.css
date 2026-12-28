@@ -19,7 +19,7 @@
 .command-center-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,calc(25% - 12px)); gap:16px; align-items:start; }
 .command-center-primary { display:flex; flex-direction:column; gap:16px; min-width:0; align-self:start; }
 .command-center .command-center-main > .command-action-center { align-self:stretch; }
-.command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:16px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; }
+.command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:12px; min-width:0; overflow-x:auto; padding:0; scrollbar-width:thin; }
 /* White KPI surfaces in light theme; preserve accessible dark-theme colors. */
 .command-center-metrics { --kpi-bg:#fff; --kpi-border:#dfe6ee; --kpi-text:#172b4d; --kpi-muted:#52647b; --kpi-accent:#0e7490; --kpi-icon-bg:#e8f5f8; --kpi-good:#15803d; --kpi-warning:#a16207; --kpi-poor:#b91c1c; --kpi-placeholder:#e2e8f0; }
 [data-theme="dark"] .command-center-metrics { --kpi-bg:#263A50; --kpi-border:#ffffff20; --kpi-text:#e6edf5; --kpi-muted:#bfd0e2; --kpi-accent:#69d6dd; --kpi-icon-bg:#69d6dd18; --kpi-good:#86efac; --kpi-warning:#fcd34d; --kpi-poor:#fca5a5; --kpi-placeholder:#ffffff20; }

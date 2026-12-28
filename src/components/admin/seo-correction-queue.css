@@ -64,5 +64,9 @@
   .seo-admin-review-queue .seo-compact-review-card {padding:8px;gap:7px;}
   .seo-admin-review-queue .seo-review-score-values {font-size:15px;}
   .seo-admin-review-queue .seo-review-toggle,.seo-admin-review-queue .seo-compact-review-card .seo-review-actions>button {padding-inline:6px;font-size:11px;gap:4px;}
+  .seo-admin-review-queue .seo-compact-review-toolbar:has(>.seo-review-actions) {justify-content:flex-start;gap:6px;}
+  .seo-admin-review-queue .seo-compact-review-toolbar:has(>.seo-review-actions)>.seo-review-toggle {flex:1 1 auto;}
+  .seo-admin-review-queue .seo-compact-review-card .seo-review-actions {flex:1 1 auto;margin:0;gap:6px;justify-content:stretch;}
+  .seo-admin-review-queue .seo-compact-review-card .seo-review-actions>button {flex:1 1 auto;}
   .seo-admin-review-queue .seo-review-diff-grid {grid-template-columns:minmax(0,1fr);}
 }

@@ -193,3 +193,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Editor footer preview action (28 Dec 2026)
 
 - Replaced bottom Cancel with Preview in shared new/edit post form. Reuses existing save-before-preview handler and validation, with eye icon and in-flight guards. Header Preview and other footer actions retained. No automatic publication. Browser/build verification pending.
+
+## Manage Posts numeric ID search (28 Dec 2026)
+
+- Fixed Admin and Staff post management searches to accept plain numeric IDs as well as explicit #ID. Plain numbers also retain title/slug matching for years and recruitment references; #ID remains exact-only. Existing filters and staff access boundaries preserved. Added frontend and backend regression cases and clarified search placeholders. Local tests/build/browser verification pending.

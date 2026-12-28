@@ -1733,8 +1733,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 ref={postSearchInput}
                 value={search}
                 onChange={event => changePostSearch(event.target.value)}
-                placeholder="Search posts or #ID..."
-                aria-label="Search by post title or slug"
+                placeholder="Search title, slug or ID..."
+                aria-label="Search by post title, slug or ID"
               />
               {search && <button type="button" className="portal-search-clear" aria-label="Clear post search" onClick={() => { changePostSearch(""); postSearchInput.current?.focus(); }}><CloseIcon size={16} aria-hidden="true" /></button>}
             </div>

@@ -134,12 +134,18 @@ class StaffDashboard(PrivateStaffView):
         proposals = StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories).exclude(status="published").exclude(events__action="discard")
         table_total = counts["total"] + proposals.count()
         posts = visible
-        if term.startswith("#") and term[1:].isascii() and term[1:].isdigit() and len(term) <= 19:
-            posts = posts.filter(pk=int(term[1:]))
+        id_text = term.removeprefix("#")
+        post_id = int(id_text) if id_text.isascii() and id_text.isdigit() and len(id_text) <= 19 else None
+        if post_id is not None and not 0 < post_id <= 9223372036854775807:
+            post_id = None
+        if term.startswith("#") and id_text.isascii() and id_text.isdigit():
+            posts = posts.filter(pk=post_id) if post_id is not None else posts.none()
             proposals = proposals.none()
         elif term:
-            posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
-                                 | Q(title_hi__icontains=term) | Q(slug__icontains=term))
+            match = Q(title_en__icontains=term) | Q(title_mr__icontains=term) | Q(title_hi__icontains=term) | Q(slug__icontains=term)
+            if post_id is not None:
+                match |= Q(pk=post_id)
+            posts = posts.filter(match)
             proposals = proposals.filter(Q(title__icontains=term) | Q(slug__icontains=term)
                                          | Q(document__post__title_mr__icontains=term) | Q(document__post__title_hi__icontains=term))
         if status != "all":

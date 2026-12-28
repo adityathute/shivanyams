@@ -54,11 +54,16 @@ class StaffDashboardTests(APITestCase):
     def test_exact_post_id_search_preserves_scope(self):
         self.login()
         endpoint = reverse("staff-dashboard")
-        own = self.client.get(endpoint, {"q": "#" + str(self.own.pk)})
-        self.assertEqual([row["id"] for row in own.data["rows"]], [self.own.pk])
-        for slug in ("other-draft", "unpermitted-exam"):
-            hidden = Post.objects.get(slug=slug)
-            self.assertEqual(self.client.get(endpoint, {"q": "#" + str(hidden.pk)}).data["total"], 0)
+        for prefix in ("", "#"):
+            own = self.client.get(endpoint, {"q": prefix + str(self.own.pk)})
+            self.assertEqual([row["id"] for row in own.data["rows"]], [self.own.pk])
+            self.assertEqual(self.client.get(endpoint, {"q": prefix + str(self.own.pk), "status": "published"}).data["total"], 0)
+            for slug in ("other-draft", "unpermitted-exam"):
+                hidden = Post.objects.get(slug=slug)
+                self.assertEqual(self.client.get(endpoint, {"q": prefix + str(hidden.pk)}).data["total"], 0)
+        self.assertEqual(self.client.get(endpoint, {"q": "#9999999999999999999"}).data["total"], 0)
+        Post.objects.create(category=self.jobs, owner_auth_id="staff-1", title_en="Recruitment 2026", slug="recruitment-2026")
+        self.assertEqual(self.client.get(endpoint, {"q": "2026"}).data["total"], 1)
 
     def test_metric_sorting_is_global_and_scoped(self):
         from apps.portal.models import SeoMeasurement

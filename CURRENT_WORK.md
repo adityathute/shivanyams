@@ -105,3 +105,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Owner-approved Command Center typography (28 Dec 2026)
 
 - Standardized internal supporting text to 12px across Command Center cards, live header labels, Traffic Intelligence, Action Center and Revenue Overview. Main counters, clock and major section headings retain their sizes. Scoped CSS only; no data or functionality changes. Local browser/build verification pending; remote parent 0a92ac9745fab029be6d91908af041bb454a30cb.
+
+## Owner-approved individual audit visual refinement (28 Dec 2026)
+
+- Both individual dialogs: white light-theme cards, dark-theme surfaces preserved, 12px content layout spacing, icon-labelled footer actions in one row on mobile. Removed PDF/Print from footer; Recheck retains existing catalogue confirmation where authorized, Edit Post retains existing permission/URL availability, Download JSON retained. SEO pending changes still expose the existing save action instead of Edit Post. No backend changes. Browser and build checks pending.

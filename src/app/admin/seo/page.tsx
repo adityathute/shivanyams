@@ -8,6 +8,7 @@ import { StatisticsAccess } from "../statistics/StatisticsAccess";
 import { groups, runWebsiteAudit, applyExternalEvidence, type AuditReport, type AuditMode, type AuditProgress } from "./website-audit";
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
 import { ExternalSeoMetrics, type WebsiteExternalEvidence } from "./ExternalSeoMetrics";
+import { AuditOverviewSkeleton, AuditChecksSkeleton, WebsiteSeoSkeleton } from "./WebsiteSeoSkeleton";
 
 function SeoDashboard({accountId}:{accountId:string}) {
   const storageKey="shivanyams:website-audit:v4:"+accountId;
@@ -64,10 +65,10 @@ function SeoDashboard({accountId}:{accountId:string}) {
           <div><small>Sitemap URLs</small><strong>{report.sitemapCount??"Unknown"}</strong></div>
           <div><small>Audit origin</small><strong>{report.origin}</strong></div>
           <div><small>Last checked</small><strong>{new Date(report.checkedAt).toLocaleString()}</strong><small>{saved?"Saved on this browser":"Current session only"}</small></div>
-        </div></div>:<div className="seo-audit-note" role="status">{!restored?"Loading last saved audit…":busy?"Audit results will appear here.":"Refresh the website audit to evaluate "+totalChecks+" checks. No score is available yet."}</div>}
+        </div></div>:!restored||busy?<AuditOverviewSkeleton/>:<div className="seo-audit-note" role="status">{"Refresh the website audit to evaluate "+totalChecks+" checks. No score is available yet."}</div>}
     <div className="seo-combined-checks">
       <div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div>
-      {report?<SeoAuditChecks rows={verifiedReport!.rows}/>:<div className="seo-audit-category-preview">{groups.map(group=><div key={group.label}><span>{group.label}</span><strong>{group.rules.length}</strong></div>)}</div>}
+      {report?<SeoAuditChecks rows={verifiedReport!.rows}/>:!restored||busy?<AuditChecksSkeleton/>:<div className="seo-audit-category-preview">{groups.map(group=><div key={group.label}><span>{group.label}</span><strong>{group.rules.length}</strong></div>)}</div>}
     </div>
       <p className="seo-audit-note">{mode==="quick"?"Quick audit samples up to 21 public pages.":"Full audit attempts every eligible same-origin URL listed in the sitemap (up to 2,000), two requests at a time. Keep this page open."} Neither mode proves sitemap completeness, live rendering, real-user performance or editorial accuracy.</p>
     </section>
@@ -77,5 +78,5 @@ function SeoDashboard({accountId}:{accountId:string}) {
 }
 
 export default function SeoPage() {
-  return <StatisticsAccess>{accountId => <SeoDashboard key={accountId} accountId={accountId} />}</StatisticsAccess>;
+  return <StatisticsAccess loadingFallback={<WebsiteSeoSkeleton/>}>{accountId => <SeoDashboard key={accountId} accountId={accountId} />}</StatisticsAccess>;
 }

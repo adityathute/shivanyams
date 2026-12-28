@@ -1,6 +1,7 @@
 "use client";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { ModalCloseButton } from "@/components/admin/ModalCloseButton";
+import { ExternalMetricsSkeleton } from "./WebsiteSeoSkeleton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -218,6 +219,7 @@ export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteEx
   const [busy,setBusy]=useState<Partial<Record<Service,boolean>>>({});
   const [errors,setErrors]=useState<Partial<Record<Service,string>>>({});
   const [summaryError,setSummaryError]=useState("");
+  const [summaryLoading,setSummaryLoading]=useState(true);
   const [device,setDevice]=useState<"pagespeed"|"pagespeed-desktop">("pagespeed");
   const pending=useRef(new Map<Service,AbortController>());
   const load=useCallback(async(service:Service,manual:boolean)=>{
@@ -238,10 +240,10 @@ export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteEx
         if(!response.ok)throw new Error("Saved reports could not be loaded.");
         const result:Record<Service,Measurement>&{"index-coverage"?:CoverageState}=await response.json();
         if(controller.signal.aborted)return;
-        setData(result);setCoverage(result["index-coverage"]);setSummaryError("");
+        setData(result);setCoverage(result["index-coverage"]);setSummaryError("");setSummaryLoading(false);
         // Sequential requests avoid running two Lighthouse tests concurrently on a small server.
         for(const service of services){if(controller.signal.aborted)break;if(result[service.id]?.due)await load(service.id,false);}
-      }catch(err){if(!controller.signal.aborted)setSummaryError(err instanceof Error?err.message:"Reports unavailable.");}
+      }catch(err){if(!controller.signal.aborted){setSummaryError(err instanceof Error?err.message:"Reports unavailable.");setSummaryLoading(false);}}
     }
     void initialize();
     return()=>{controller.abort();requests.forEach(request=>request.abort());requests.clear();};
@@ -256,13 +258,14 @@ export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteEx
   }
   const anyBusy=refreshingAll||Object.values(busy).some(Boolean);
   useEffect(()=>{onEvidence?.({crux:data.crux?.report,coverage:coverage?.report});},[onEvidence,data.crux?.report,coverage?.report]);
+  if(summaryLoading)return <ExternalMetricsSkeleton/>;
   function renderCard(service:typeof services[number]){
       const state=data[service.id],value=state?.report;
       return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className={"seo-external-card seo-measurement-card"+(service.id.startsWith("pagespeed")?" seo-device-card":"")} data-device={service.id.startsWith("pagespeed")?service.id:undefined} key={service.id}>
         <div className="seo-metric-card-heading seo-flow-heading seo-measurement-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action" aria-label={"Refresh "+service.title} title={"Refresh "+service.title} aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>Refresh</span></button><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><p>{service.description}</p></div>
         {value&&<Report service={service.id} value={value} previous={state.previous}/>}
         {errors[service.id]&&<p role="alert" className="seo-metric-unavailable">{errors[service.id]} {value?"Previous report retained.":""}</p>}
-        {!state&&!errors[service.id]&&<p role="status">Loading saved report…</p>}
+        {!state&&!errors[service.id]&&<p role="status">Saved report unavailable.</p>}
         {state?.last_attempt?.no_field_data&&!value?<div className="seo-metric-unavailable"><strong>API connected · No eligible field data</strong><p>Google has no eligible mobile field measurements for this origin yet.</p></div>:state?.reason&&<div className="seo-metric-unavailable" role="status"><div className="seo-metric-state"><AlertCircleIcon size={15} decorative/><strong>{value?"Saved report retained":"Measurement unavailable"}</strong></div><p>{state.reason}</p></div>}
         {state?.configured&&!value&&!state.reason&&<div className="seo-report-empty" role="status"><AlertCircleIcon size={16} decorative/><div><strong>{busy[service.id]?"Collecting measurement…":"No saved report yet"}</strong><small>Load a measurement to see the report.</small></div></div>}
         {state&&<footer className="seo-metric-footer"><div><small>{value?"Last retrieved":"Last attempt"}</small><strong>{dateTime(value?.retrieved_at??state.attempted_at)}</strong></div>{state.next_refresh&&<div><small>Next eligible refresh</small><strong>{dateTime(state.next_refresh)}</strong></div>}<span className="seo-report-policy">{value?"Saved report · ":""}{busy[service.id]?"Refreshing":state.due?"Refresh due":"Daily refresh"}</span></footer>}

@@ -1,0 +1,11 @@
+/* Website SEO loading uses the existing Admin placeholder animation and report geometry. */
+.website-seo-workspace .seo-skeleton-bone{display:block;max-width:100%;flex-shrink:0;border-radius:5px}
+.website-seo-workspace .seo-skeleton-ring{box-sizing:border-box;width:100%;aspect-ratio:1;border:8px solid var(--shivanya-color-border,#e2e8f0);border-radius:50%}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-summary-copy{min-width:0;flex:1;display:grid;gap:6px}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-count{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-check-head>div{display:grid;gap:6px;min-width:0;flex:1}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-tabs{flex-wrap:wrap}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-tabs .admin-secondary-button{font-size:12px;padding:6px 8px;cursor:default}
+.website-seo-workspace .seo-matched-skeleton .seo-lighthouse-score .seo-skeleton-ring{max-width:64px;border-width:5px}
+@media(max-width:700px){.website-seo-workspace .seo-matched-skeleton .seo-audit-search{grid-template-columns:minmax(0,1fr)}}

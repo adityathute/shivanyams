@@ -64,13 +64,13 @@ self.onmessage=async ({data})=>{
       self.postMessage({type:"progress",count:1});
       await bundle.addArchive("schemas-and-ai-instructions.zip",data.kit);
       self.postMessage({type:"progress",count:2});
-      for(const [index,name] of ["content-audit","adsense-readiness","statistics"].entries()){
+      for(const [index,name] of ["content-audit","adsense-readiness"].entries()){
         await bundle.add("reports/"+name+".json",data.reports[name]);
         self.postMessage({type:"progress",count:3+index});
       }
       await bundle.add("manifest.json",data.manifest);
-      self.postMessage({type:"progress",count:6});
-      self.postMessage({type:"ready",blob:bundle.finish(6)});
+      self.postMessage({type:"progress",count:5});
+      self.postMessage({type:"ready",blob:bundle.finish(5)});
     }else throw new Error("Invalid export command.");
   }catch(error){
     zip=new JsonZip();count=0;reports=[];adsensePolicy=null;

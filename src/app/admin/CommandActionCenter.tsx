@@ -116,7 +116,7 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
     controller.current=current;setBusy(kind);setFailed(false);setMessage("");setProgress(null);setBundleProgress(null);setBundleUrl(null);if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
     try{
       if(kind==="all"){
-        const blob=await prepareFullExport({signal:current.signal,summary,onAudit:onAuditComplete,onScan:setProgress,onProgress:setBundleProgress});
+        const blob=await prepareFullExport({signal:current.signal,onAudit:onAuditComplete,onScan:setProgress,onProgress:setBundleProgress});
         current.signal.throwIfAborted();
         if(controller.current!==current)return;
         rememberReadyExport(account,blob);

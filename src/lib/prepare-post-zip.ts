@@ -37,6 +37,13 @@ export function workerRequest(worker:Worker, message:object, expected:"batch-don
 
 
 export type PostZipProgress = {processed:number;total:number;phase:"planning"|"json"|"zip";zipDone?:number;zipTotal?:number};
+/** Shared weighted work measurement; completion is confirmed only by the returned ZIP. */
+export function postZipWorkPercent(p:PostZipProgress):number|null {
+  if(p.phase==="planning")return null;
+  if(p.phase==="json")return p.total>0?80*Math.max(0,Math.min(1,p.processed/p.total)):null;
+  return 80+19*(p.zipTotal?Math.max(0,Math.min(1,(p.zipDone??0)/p.zipTotal)):0);
+}
+
 export async function preparePostZip({endpoint=API_URL+"/admin/post-export-manager/",scope="all",category="all",status="published",signal,onProgress}:{endpoint?:string;scope?:string;category?:string;status?:string;signal:AbortSignal;onProgress:(p:PostZipProgress)=>void}){
   let worker:Worker|null=null;
   async function request(body:object){

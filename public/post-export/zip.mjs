@@ -32,7 +32,7 @@ export class JsonZip {
   }
   async add(name,document){
     if(this.bundle){
-      if(!["reports/content-audit.json","reports/adsense-readiness.json","reports/statistics.json","manifest.json"].includes(name)||!document||typeof document!=="object"||Array.isArray(document))throw new Error("Invalid bundle report.");
+      if(!["reports/content-audit.json","reports/adsense-readiness.json","manifest.json"].includes(name)||!document||typeof document!=="object"||Array.isArray(document))throw new Error("Invalid bundle report.");
       return this.write(name,encoder.encode(JSON.stringify(document,null,2)));
     }
     if(this.finished||this.names.size>=MAX_FILES)throw new Error("Archive file limit reached.");

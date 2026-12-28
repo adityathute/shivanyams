@@ -137,7 +137,17 @@
   .command-live-minute-track { height:18px; }
 }
 @media(max-width:767px) {
-  .command-center-metrics { grid-template-columns:minmax(0,1fr); overflow:visible; padding:0; }
+  .command-center-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; padding:0; }
+  .command-center .command-center-metric { padding:10px; min-width:0; }
+  .command-kpi-top > span:first-child { min-width:0; overflow-wrap:anywhere; }
+  .command-center-metric-icon { width:26px; height:26px; flex-basis:26px; }
+  .command-center-metric-icon svg { width:16px; height:16px; }
+  .command-center-metric .command-center-number { font-size:clamp(1.15rem,4.5vw,1.6rem); }
+  .command-kpi-value > small { flex-shrink:1; min-width:0; }
+}
+@media(max-width:359px) {
+  .command-center .command-center-metric { padding:8px; }
+  .command-kpi-details { gap:3px; }
 }
 .command-live-activity .command-live-top strong { display:flex; min-width:0; align-items:center; }
 .command-live-minutes > div { grid-template-columns:minmax(0,1fr); }

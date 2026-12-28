@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  PlusIcon, FileTextIcon, FolderOpenIcon, GridIcon, TagIcon,
+  PlusIcon, FileTextIcon, GridIcon, TagIcon,
   GlobeIcon, ClipboardIcon, SearchIcon, WalletIcon, MailIcon,
   MessagesIcon, QuestionMarkCircleIcon, ReportIcon, UsersIcon,
   StocksIcon, AnalyticsIcon, BadgeIcon, ServerIcon, ChevronRightIcon,
@@ -26,7 +26,6 @@ const actionGroups: { label: string; items: ActionLink[] }[] = [
   { label: "Content management", items: [
     { label: "Add new post", href: "/admin/add-post", icon: PlusIcon },
     { label: "Manage posts", href: "/admin/posts", icon: FileTextIcon },
-    { label: "Add content", href: "/admin/add-content", icon: FolderOpenIcon },
     { label: "Content Hub", href: "/admin/notifications", icon: GridIcon, count: "content" },
     { label: "Manage tags", href: "/admin/tags", icon: TagIcon },
   ] },
@@ -70,7 +69,6 @@ export function CommandActionCenter({ counts }: { counts: AdminNotificationCount
       <div><h2 id="command-action-title">Action center</h2><p>Administration &amp; management</p></div>
       <div className="command-action-total" title="Pending queue items, not unique posts. Excludes unread achievements.">
         <strong className="command-center-number">{total === null ? "—" : <CommandNumber value={total}/>}</strong>
-        <small>Pending items</small>
       </div>
     </div>
     <div className="command-action-primary">

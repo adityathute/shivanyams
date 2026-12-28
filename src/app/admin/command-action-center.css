@@ -11,7 +11,6 @@
 .command-action-heading > div:first-child { min-width:0; }
 .command-action-total { flex:0 1 40%; min-width:0; display:grid; justify-items:end; gap:2px; text-align:right; }
 .command-action-total strong { color:var(--cc-accent); min-width:0; max-width:100%; }
-.command-action-total small { white-space:nowrap; font-size:11px; }
 .command-action-primary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:stretch; }
 .command-action-center .command-action-primary > :is(button.admin-export-manager-trigger,button.admin-post-import-trigger) {
   display:flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;

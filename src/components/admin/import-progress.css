@@ -39,7 +39,7 @@
 .admin-post-import-dialog .post-import-page{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .post-import-page small{font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
 .admin-post-import-dialog .post-import-page button{min-height:32px;font-size:11px;padding:5px 10px;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:6px}
-.admin-post-import-dialog .post-import-review-panel{gap:10px;padding:12px}
+.admin-post-import-dialog .post-import-review-panel{gap:10px;padding:12px;overflow:visible}
 .post-import-selected-title{margin:0;font-size:13px;overflow-wrap:anywhere}
 .admin-post-import-dialog .post-import-review-post{padding:0;border:0}
 .admin-post-import-dialog .post-import-review-counts{font-size:11px;gap:6px}
@@ -59,7 +59,8 @@
 .post-import-confirm-card>svg{flex:none;color:var(--shivanya-color-text-secondary,#64748b)}
 .post-import-confirm-card[data-checked="true"]>svg{color:#15803d}
 .post-import-confirm-card[data-disabled="true"]{cursor:default;opacity:.7}
-.admin-post-import-dialog :is(.post-import-result-card,.post-import-list-toggle,.post-import-confirm-card):focus-visible,.post-import-confirm-card:focus-within{outline:2px solid #2563eb;outline-offset:2px}
+.admin-post-import-dialog :is(.post-import-result-card,.post-import-list-toggle):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.admin-post-import-dialog .post-import-confirm-card input[type="checkbox"]:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 [data-theme="dark"] .post-import-summary-counts>div[data-kind="new"]{--metric-color:#86efac}
 [data-theme="dark"] .post-import-summary-counts>div[data-kind="update"]{--metric-color:#93c5fd}
 [data-theme="dark"] .post-import-summary-counts>div[data-kind="error"]{--metric-color:#fca5a5}
@@ -68,3 +69,10 @@
 [data-theme="dark"] .post-import-review-values>div:first-child>small{color:#fca5a5}
 @media(max-width:480px){.admin-post-import-dialog .post-import-summary-head{padding:10px}.post-import-summary-counts>div{padding:7px;gap:5px}.post-import-summary-counts small{font-size:10px}.post-import-summary-counts strong{font-size:18px}.post-import-list-body{padding:0 10px 10px}.post-import-result-card{gap:6px}.post-import-row-number{flex-basis:24px;min-height:26px}.post-import-result-card>svg{display:none}.admin-post-import-dialog .post-import-confirm-card{padding:10px;gap:8px}}
 @media(prefers-reduced-motion:reduce){.admin-post-import-dialog .post-import-confirm-card{transition:none}}
+
+/* Keep every review section at its natural height; only the modal body scrolls. */
+dialog.admin-post-import-dialog > .post-import-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;align-items:stretch;overflow-y:auto;overscroll-behavior:contain}
+dialog.admin-post-import-dialog > .post-import-body > *{flex:0 0 auto;min-height:min-content}
+dialog.admin-post-import-dialog > .post-import-footer.post-import-progress-footer{flex:0 0 auto;flex-wrap:nowrap}
+.admin-post-import-dialog .post-import-confirm-card[data-checked="true"] .post-import-confirm-copy strong{color:#166534}
+[data-theme="dark"] .admin-post-import-dialog .post-import-confirm-card[data-checked="true"] .post-import-confirm-copy strong{color:#86efac}

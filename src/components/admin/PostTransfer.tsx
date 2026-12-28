@@ -228,6 +228,8 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [progress,setProgress]=useState<ImportProgress|null>(null);
   const [progressAction,setProgressAction]=useState<"validate"|"import">("validate");
   const [elapsed,setElapsed]=useState(0);
+  const reviewBlocked=(matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)));
+  const readyToImport=Boolean(validated&&reviewOpen&&!reviewBlocked&&!completed&&!busy);
   const running=useRef(false);
   const polling=useRef<AbortController|null>(null);
   useEffect(()=>()=>polling.current?.abort(),[]);
@@ -397,8 +399,8 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
       <footer className="post-import-footer post-import-progress-footer">
-        <small className="admin-export-footer-status">{busy&&pendingAction!=="kit"?"Elapsed: "+String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):completed?"Import completed":validated?"Review required":""}</small>
-        <button type="button" className="admin-secondary-button admin-export-main-action" aria-busy={busy&&pendingAction!=="kit"} disabled={busy||!files.length||completed||(reviewOpen&&((matches.length>0&&!confirmed)||(updates.length>0&&(!reviewConfirmed||!reviewToken||updates.some(row=>row.changes===undefined)))))} onClick={()=>{if(!validated)void run("validate");else if(!reviewOpen)setReviewOpen(true);else void run("import");}}>
+        <small className="admin-export-footer-status" data-ready={completed||readyToImport}>{busy&&pendingAction!=="kit"?"Elapsed: "+String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):completed?"Import completed":readyToImport?updates.length?"Ready to update":"Ready to import":validated?reviewOpen?"Confirmation required":"Review required":""}</small>
+        <button type="button" className="admin-secondary-button admin-export-main-action" aria-busy={busy&&pendingAction!=="kit"} disabled={busy||!files.length||completed||(reviewOpen&&reviewBlocked)} onClick={()=>{if(!validated)void run("validate");else if(!reviewOpen)setReviewOpen(true);else void run("import");}}>
           {busy&&pendingAction!=="kit"?<RefreshGlyph size={16} spinning/>:validated?<ArrowRightIcon size={16}/>:<ShieldCheckIcon size={16}/>}
           <span>{pendingAction==="validate"?"Validating…":pendingAction==="import"?"Importing…":completed?"Imported":validated?reviewOpen?updates.length?"Update Drafts":"Import Drafts":"Review Import":"Validate Files"}</span>
         </button>

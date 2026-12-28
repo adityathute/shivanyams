@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { postExportFilename } from "../../lib/post-export-filename";
 
 import { ModalCloseButton } from "./ModalCloseButton";
@@ -123,11 +124,11 @@ function ImportReview({rows,completed,staff,reviewOpen,busy,error}:{rows:ImportR
           const content=<><span className="post-import-row-number">{String(n+1).padStart(2,"0")}</span><span className="post-import-row-copy"><strong>{row.title}</strong><small>{categories.find(([value])=>value===row.category)?.[1]||row.category}</small></span><span className="post-import-row-action" data-kind={row.action}>{action}</span><ArrowRightIcon size={14} aria-hidden="true"/></>;
           return <li key={row.category+"/"+row.slug}>{completed&&!staff?<a className="post-import-result-card" href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{content}</a>:<button type="button" className="post-import-result-card" disabled={busy} aria-pressed={index===n} onClick={()=>select(n)}>{content}</button>}</li>;
         })}</ol>
-        {changed.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={busy||current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{current*5+1}–{Math.min(current*5+5,changed.length)} of {changed.length}</small><button type="button" className="admin-secondary-button" disabled={busy||(current+1)*5>=changed.length} onClick={()=>setPage(current+1)}>Next</button></div>}
+        {changed.length>5&&<div className="post-import-page"><small>{current*5+1}–{Math.min(current*5+5,changed.length)} of {changed.length}</small><ManagementPaginationNav page={current+1} pages={Math.max(1,Math.ceil(changed.length/5))} disabled={busy} onPage={page=>setPage(page-1)}/></div>}
       </div>}
       {unchanged.length>0&&<><button type="button" className="post-import-list-toggle post-import-skipped-toggle" aria-expanded={showSkipped} onClick={()=>setShowSkipped(value=>!value)}><span>{unchanged.length.toLocaleString("en-IN")} unchanged posts · automatically skipped</span><span className="post-import-chevron" aria-hidden="true"/></button>
       {showSkipped&&<div className="post-import-list-body"><ol className="post-import-result-list" start={skipPage*5+1}>{unchanged.slice(skipPage*5,(skipPage+1)*5).map((row,i)=><li key={row.category+"/"+row.slug}><div className="post-import-skipped-row"><span className="post-import-row-number">{String(skipPage*5+i+1).padStart(2,"0")}</span><span className="post-import-row-copy"><strong>{row.title}</strong><small>{categories.find(([value])=>value===row.category)?.[1]||row.category}</small></span><span className="post-import-row-action" data-kind="unchanged">Unchanged</span></div></li>)}</ol>
-      {unchanged.length>5&&<div className="post-import-page"><button type="button" className="admin-secondary-button" disabled={skipPage===0} onClick={()=>setSkippedPage(skipPage-1)}>Previous</button><small>{skipPage*5+1}–{Math.min(skipPage*5+5,unchanged.length)} of {unchanged.length}</small><button type="button" className="admin-secondary-button" disabled={(skipPage+1)*5>=unchanged.length} onClick={()=>setSkippedPage(skipPage+1)}>Next</button></div>}</div>}</>}
+      {unchanged.length>5&&<div className="post-import-page"><small>{skipPage*5+1}–{Math.min(skipPage*5+5,unchanged.length)} of {unchanged.length}</small><ManagementPaginationNav page={skipPage+1} pages={Math.max(1,Math.ceil(unchanged.length/5))} onPage={page=>setSkippedPage(page-1)}/></div>}</div>}</>}
     </section>
     {reviewOpen&&!completed&&active&&<ReviewChanges key={active.category+"/"+active.slug} row={active} index={index} total={changed.length} onSelect={select} busy={busy}/>}
   </>;

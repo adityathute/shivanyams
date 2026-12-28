@@ -34,3 +34,7 @@ div.management-pagination-nav > .management-page-position {min-width:5ch;text-al
 .management-page-size {display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;}
 .management-page-size .shivanya-select-field {min-width:70px;}
 @media(max-width:700px){.management-local-pagination .admin-pagination {flex:1 0 100%;}.management-local-pagination .management-page-size {margin-inline-start:auto;}}
+
+/* Override legacy icon-only ranking and dialog rules for the shared controls. */
+.seo-ranking-pagination-controls .management-pagination-nav > button.management-page-button:not(.management-page-boundary) {width:auto;min-width:0;padding-inline:9px;}
+@media(max-width:700px){.seo-ranking-pagination-controls .management-pagination-nav > button.management-page-button:not(.management-page-boundary){padding-inline:6px;}}

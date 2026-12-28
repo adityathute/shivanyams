@@ -1,3 +1,4 @@
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ArrowLeftIcon } from "shivanya-ui";
 import { RefreshGlyph } from "../admin/RefreshGlyph";
@@ -46,6 +47,7 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: 
               <Line size="medal" /><div className="achievement-loading-lines"><Line size="long" /><Line size="medium" /></div><Line size="short" />
             </div>)}
           </div>
+          <div className="achievement-history-pagination"><Line size="short"/><ManagementPaginationNav disabled/></div>
         </section>
         <section className="admin-post-panel"><div className="admin-panel-heading"><div className="achievement-loading-lines"><Line size="title" /><Line size="medium" /></div><div className="achievement-loading-month"><Line size="control" /></div></div></section>
       </div>

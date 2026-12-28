@@ -41,7 +41,7 @@ export function ReadinessMetricsSkeleton(){
 export function ManagementRowsSkeleton({kind}:{kind:Kind}){
   const page=pages[kind];
   if(page.columns.length)return <div className="management-table-skeleton"><StaffListSkeleton headings={page.columns} count={6}/></div>;
-  return <div className="management-card-skeleton" role="status" aria-label="Loading records">{kind==="adsense"&&<><div className="management-skeleton-tabs"><span>Post findings</span><span>Website checks</span><span>Policy references</span></div><ManagementFilterSkeleton count={3} search/></>}{Array.from({length:4},(_,i)=><div className="management-skeleton-record" key={i}><div><ManagementBone width="70%" height="13px"/><ManagementBone width="32%"/></div><ManagementBone width="52px" height="20px"/></div>)}</div>;
+  return <div className="management-card-skeleton" role="status" aria-label="Loading records">{kind==="adsense"&&<><div className="management-skeleton-tabs"><span>Post findings</span><span>Website checks</span><span>Policy references</span></div><ManagementFilterSkeleton count={3} search/></>}{Array.from({length:4},(_,i)=><div className="management-skeleton-record" key={i}><div><ManagementBone width="70%" height="13px"/><ManagementBone width="32%"/></div><ManagementBone width="52px" height="20px"/></div>)}{kind==="adsense"&&<StaffLoadingFooter/>}</div>;
 }
 const mainStatistics = [
  ["Total Website Views","website"],["Unique Visitors","website"],["Total Registered Users","users"],["Registered Visitors","users"],["Anonymous Visitors","users"],["New Registrations","users"],["Newsletter Subscribers","content"],["Active Visitors — Last 5 Min","website"],

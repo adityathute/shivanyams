@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { Select } from "shivanya-ui";
 
@@ -30,5 +31,5 @@ export function TagsRowsSkeleton({readOnly=false,count=TAGS_PAGE_SIZE}:{readOnly
 }
 
 export function TagsPaginationSkeleton(){
-  return <div className="admin-table-footer admin-post-skeleton" aria-hidden="true"><span><Bone width="150px"/></span><div className="admin-pagination"><button type="button" disabled>Previous</button><span>Page — of —</span><button type="button" disabled>Next</button></div></div>;
+  return <div className="admin-table-footer admin-post-skeleton" aria-hidden="true"><span><Bone width="150px"/></span><div className="admin-pagination"><ManagementPaginationNav disabled/></div></div>;
 }

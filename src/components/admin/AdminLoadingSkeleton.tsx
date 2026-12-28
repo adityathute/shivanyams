@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import "../../styles/legacy/app/admin/admin.css";
 import { PostTableSkeleton } from "./PostManagementTable";
 
@@ -18,7 +19,7 @@ function Placeholder({className=""}:{className?:string}) {
   return <span aria-hidden="true" className={"admin-post-placeholder staff-loading-placeholder "+className}/>;
 }
 export function StaffLoadingFooter({pageSize=15}:{pageSize?:number}) {
-  return <div className="admin-table-footer" aria-hidden="true"><Placeholder className="staff-loading-caption"/><div className="admin-pagination"><span>{pageSize} rows</span><Placeholder className="staff-loading-control"/><span>Page —</span><Placeholder className="staff-loading-control"/></div></div>;
+  return <div className="admin-table-footer" aria-hidden="true"><Placeholder className="staff-loading-caption"/><div className="admin-pagination"><span>{pageSize} rows</span><ManagementPaginationNav disabled/></div></div>;
 }
 export function StaffDashboardSkeleton({fullPage=false,pageSize=15,header=false}:{fullPage?:boolean;pageSize?:number;header?:boolean}) {
   const panel=<section className="admin-post-panel staff-workspace-posts" aria-busy="true">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { useEffect, useState, type ReactNode } from "react";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
@@ -63,7 +64,7 @@ function CardDetailDialog({card,scope,label,onDismiss}:{card:string;scope:CardSc
     {!current?<StatisticsSkeleton kind="rows" count={5}/>:current.error?<div role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={()=>setRevision(n=>n+1)}>Retry</button></div>:report&&<>
       <p className="admin-statistics-note">{report.definition}</p>
       {report.results.length?<div className="statistics-table-scroll" role="region" aria-label={label+" records"} tabIndex={0}><table className="statistics-table"><thead><tr>{columns.map(field=><th key={field} scope="col">{names[field]??field.replaceAll("_"," ")}</th>)}{["new","returning"].includes(card)&&<th scope="col">History</th>}</tr></thead><tbody>{report.results.map((row,index)=><tr key={String(row.id??row.visitor_id??offset+index)}>{columns.map(field=><td key={field}>{display(row[field],field)}</td>)}{["new","returning"].includes(card)&&<td><Link href={recordHref("website_views",scope.period,scope.cutoff,undefined,{visitor_id:String(row.visitor_id)})+"&from=traffic"}>View visits</Link></td>}</tr>)}</tbody></table></div>:<p className="statistics-empty">No matching records in this window.</p>}
-      {(offset>0||report.next_offset!==null)&&<div className="statistics-breakdown-pagination"><span>{offset+1}–{offset+report.results.length} of {report.total.toLocaleString("en-IN")}</span><button type="button" disabled={!offset} onClick={()=>setOffset(n=>Math.max(0,n-15))}>Previous</button><button type="button" disabled={report.next_offset===null} onClick={()=>setOffset(report.next_offset??offset)}>Next</button></div>}
+      {(offset>0||report.next_offset!==null)&&<div className="statistics-breakdown-pagination"><span>{offset+1}–{offset+report.results.length} of {report.total.toLocaleString("en-IN")}</span><ManagementPaginationNav page={Math.floor(offset/15)+1} pages={report.total==null?undefined:Math.max(1,Math.ceil(report.total/15))} canNext={report.next_offset!=null} onPage={page=>setOffset((page-1)*15)} onNext={()=>setOffset(report.next_offset??offset)}/></div>}
     </>}
   </>}]} />;
 }

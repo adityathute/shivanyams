@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
@@ -196,9 +197,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
           <select aria-label="Rows per page" value={request.limit} disabled={loading} onChange={event=>changeRequest({offset:0,page:1,limit:Number(event.target.value)})}>
             {(auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]).map(value=><option key={value} value={value}>{value} rows</option>)}
           </select>
-          <button type="button" disabled={loading || !previous} onClick={() => move(-1)}>Previous</button>
-          <span>{"Page " + (auth?request.page:Math.floor(request.offset/request.limit)+1) + " of " + (total == null ? "—" : Math.max(1,Math.ceil(total/request.limit)))}</span>
-          <button type="button" disabled={loading || !next} onClick={() => move(1)}>Next</button>
+          <ManagementPaginationNav page={auth?request.page:Math.floor(request.offset/request.limit)+1} pages={total==null?undefined:Math.max(1,Math.ceil(total/request.limit))} disabled={loading} canPrevious={previous} canNext={next} onPage={page=>changeRequest({page:auth?page:request.page,offset:auth?request.offset:(page-1)*request.limit})} onPrevious={()=>move(-1)} onNext={()=>move(1)}/>
         </div>
       </div>
     </section>

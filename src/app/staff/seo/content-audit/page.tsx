@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -63,7 +64,7 @@ function StaffAudit({accountId}:{accountId:string}){
           {expanded===row.post_id&&<ContentAuditEvidence row={row} editHref={row.can_edit?"/staff/editor?target="+row.post_id+"&back="+encodeURIComponent("/staff/seo/content-audit"):undefined}/>}
         </article>)}
         {!rows.length&&<p className="audit-status">No posts match these filters.</p>}
-        <div className="audit-pagination"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{rows.length} posts · {current+1}/{pages}</small><button type="button" className="admin-secondary-button" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div>
+        <div className="audit-pagination"><small>{rows.length} posts</small><ManagementPaginationNav page={current+1} pages={pages} onPage={page=>setPage(page-1)}/></div>
       </section>
     </>}
   </div></div></main>;

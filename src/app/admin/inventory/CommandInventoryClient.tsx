@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
@@ -62,7 +63,7 @@ function Inventory({ metric }: { metric: CommandInventoryMetric }) {
         {shown?.results.map(row=><tr key={row.row_source+":"+row.row_id}><td>{row.row_title}<small> #{row.row_id}</small></td><td>{row.row_source==="staff"?"Staff submission":"Portal post"}</td><td>{row.row_category}</td><td>{row.row_status.replaceAll("_"," ")}</td><td>{date(row.row_updated)}</td><td><Link href={row.row_source==="staff"?"/admin/preview/submission/"+row.row_id:"/admin/preview/"+encodeURIComponent(row.row_category)+"/"+encodeURIComponent(row.row_slug)} prefetch={false}>Preview →</Link></td></tr>)}
         {!shown?.results.length&&<tr><td colSpan={6}>{loading?"Loading…":error?"Records unavailable.":"No records in this page."}</td></tr>}
       </tbody></table></div>
-      <div className="admin-table-footer statistics-pagination"><span>{shown?shown.total.toLocaleString("en-IN")+" total records":"—"}</span><div className="admin-pagination"><button type="button" disabled={loading||offset===0} onClick={()=>setOffset(value=>Math.max(0,value-PAGE_SIZE))}>Previous</button><span>Page {Math.floor(offset/PAGE_SIZE)+1}{shown?" of "+Math.max(1,Math.ceil(shown.total/PAGE_SIZE)):""}</span><button type="button" disabled={loading||shown?.next_offset==null} onClick={()=>{if(shown?.next_offset!=null)setOffset(shown.next_offset);}}>Next</button></div></div>
+      <div className="admin-table-footer statistics-pagination"><span>{shown?shown.total.toLocaleString("en-IN")+" total records":"—"}</span><div className="admin-pagination"><ManagementPaginationNav page={Math.floor(offset/PAGE_SIZE)+1} pages={shown?Math.max(1,Math.ceil(shown.total/PAGE_SIZE)):undefined} disabled={loading} canNext={shown?.next_offset!=null} onPage={page=>setOffset((page-1)*PAGE_SIZE)} onNext={()=>{if(shown?.next_offset!=null)setOffset(shown.next_offset);}}/></div></div>
     </section>
   </div>;
 }

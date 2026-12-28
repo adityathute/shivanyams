@@ -49,3 +49,21 @@
 .seo-compact-overview .seo-metric-load{min-height:34px;padding:6px 12px;flex-shrink:0}
 @media(max-width:900px){.seo-compact-overview-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.seo-compact-overview-grid .seo-audit-ring{width:68px;flex-basis:68px}.seo-compact-overview-grid .seo-audit-summary-copy h3{font-size:15px}.seo-compact-overview-grid .seo-website-facts>div{padding:8px}}
+
+/* Compact Website SEO navigation and mobile report headers. */
+.seo-dashboard-layout .seo-dashboard-back{display:inline-flex;align-items:center;gap:8px;justify-self:start;width:fit-content;color:var(--admin-accent,#075be8);font-size:13px;font-weight:600;text-decoration:none;padding:4px 0}
+.seo-dashboard-layout .seo-dashboard-back:hover{text-decoration:underline}
+.seo-dashboard-layout :is(.seo-compact-overview,.seo-external-panel) :is(.admin-panel-heading,.seo-metric-card-heading){display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.seo-dashboard-layout :is(.seo-compact-overview,.seo-external-panel) :is(.admin-panel-heading>div,.seo-metric-card-heading h3){flex:1 1 0;min-width:0}
+.seo-dashboard-layout :is(.seo-metric-load,.seo-ranking-refresh){display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-height:34px;white-space:nowrap;gap:6px}
+.seo-external-panel>.seo-metric-links{display:flex;flex-wrap:wrap;gap:12px}
+.seo-external-panel>.seo-metric-links>a{min-height:34px;gap:6px;padding:6px 10px}
+.seo-external-panel>.seo-metric-limitations{margin:0;padding-top:0;border:0;font-size:11px}
+@media(max-width:700px){
+.seo-dashboard-layout :is(.seo-metric-load,.seo-ranking-refresh){width:34px;min-width:34px;padding:0;align-self:flex-start}
+.seo-dashboard-layout :is(.seo-metric-load,.seo-ranking-refresh)>span:not(.management-refresh-glyph){display:none}
+.seo-external-panel .seo-device-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seo-external-panel .seo-device-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:34px}
+.seo-external-panel>.seo-metric-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seo-external-panel>.seo-metric-links>a{font-size:11px;min-width:0;white-space:normal}
+}

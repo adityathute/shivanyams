@@ -209,3 +209,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Google page ranking summary and configuration diagnostics (28 Dec 2026)
 
 - Implemented approved rankings summary across all returned current-period measurements, weighted CTR/position, period cards, sortable columns, page size and fixed Refresh label. Added safe backend diagnostics distinguishing missing origin, property, credential setting and inaccessible file, without exposing values. Local environment and Google permissions require owner verification; no credential material committed. Tests/build/browser pending.
+
+## Website SEO responsive polish (28 Dec 2026)
+
+- Approved six ranking cards on wide desktop, two on mobile, category filter, synchronized ascending/descending labels, clickable shortened HTTPS URLs, explicit missing-period labels, compact pagination and external links. Mobile report refresh icons stay right with accessible labels and shared spin animation. PageSpeed device tabs share a row with device icons. Back link above heading matches requested navigation style. No backend or metric changes. Browser/build verification pending.

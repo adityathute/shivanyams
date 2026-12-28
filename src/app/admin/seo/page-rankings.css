@@ -121,3 +121,18 @@
 .seo-ranking-column{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
 .seo-ranking-page-size{justify-self:end;min-width:110px}
 @media(max-width:700px){.seo-external-panel .seo-ranking-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-external-panel .seo-ranking-dates{grid-template-columns:minmax(0,1fr)}}
+
+/* Approved compact ranking controls. */
+.seo-external-panel .seo-ranking-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
+.seo-external-panel .seo-ranking-summary .seo-metric-tile{padding:10px;align-content:start}
+.seo-external-panel .seo-ranking-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px}
+.seo-external-panel .seo-ranking-search,.seo-external-panel .seo-ranking-sort{width:100%;max-width:none;min-width:0}
+.seo-external-panel .seo-ranking-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:0;border:0}
+.seo-external-panel .seo-ranking-page-count{text-align:left}
+.seo-ranking-pagination-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.seo-ranking-pagination-controls .admin-secondary-button{display:inline-flex;align-items:center;justify-content:center;width:34px;padding:0}
+.seo-ranking-url{color:var(--admin-accent,#075be8);text-decoration:none}
+.seo-ranking-url:hover{text-decoration:underline}
+.seo-external-panel .seo-page-rankings .seo-metric-limitations{margin:0;padding:8px 10px;background:var(--seo-report-soft);border-radius:8px;font-size:11px;line-height:1.5}
+@media(max-width:1050px){.seo-external-panel .seo-ranking-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.seo-external-panel .seo-ranking-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-external-panel .seo-ranking-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-external-panel .seo-ranking-search{grid-column:1/-1}.seo-external-panel .seo-ranking-pagination{flex-direction:column;align-items:stretch;gap:8px}.seo-ranking-pagination-controls{justify-content:space-between;flex-wrap:wrap}.seo-ranking-page-size{min-width:90px}}

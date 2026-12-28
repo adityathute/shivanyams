@@ -57,37 +57,43 @@ function Report({service,value,previous}:{service:Service;value:Payload;previous
 }
 function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:boolean;error?:string;refresh:()=>void}){
   const [query,setQuery]=useState("");
-  const [sort,setSort]=useState<"clicks"|"impressions"|"position">("clicks");
+  const [sort,setSort]=useState<keyof PageMetrics>("clicks");
+  const [ascending,setAscending]=useState(false);
+  const [pageSize,setPageSize]=useState(15);
   const [page,setPage]=useState(0);
   const report=state?.report;
-  const rows=(report?.rows??[]).filter(row=>row.url.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>{
+  const allRows=report?.rows??[];
+  const totals=allRows.reduce((acc,row)=>{if(row.current){acc.count++;acc.clicks+=row.current.clicks;acc.impressions+=row.current.impressions;acc.weighted+=row.current.position*row.current.impressions;if(row.current.clicks>0)acc.clicked++;}return acc;},{count:0,clicks:0,impressions:0,weighted:0,clicked:0});
+  const columns: {key:keyof PageMetrics;label:string}[]=[{key:"clicks",label:"Clicks"},{key:"impressions",label:"Impressions"},{key:"ctr",label:"CTR"},{key:"position",label:"Avg. position"}];
+  const rows=allRows.filter(row=>row.url.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>{
     const x=a.current?.[sort],y=b.current?.[sort];
     if(x==null)return y==null?a.url.localeCompare(b.url):1;
     if(y==null)return -1;
-    return (sort==="position"?x-y:y-x)||a.url.localeCompare(b.url);
+    return (ascending?x-y:y-x)||a.url.localeCompare(b.url);
   });
-  const totalPages=Math.max(1,Math.ceil(rows.length/15));
+  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   const currentPage=Math.min(page,totalPages-1);
   return <article className="admin-post-panel seo-website-panel seo-page-rankings">
-    <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button seo-ranking-refresh" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh rankings</span></button></div>
+    <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button seo-ranking-refresh" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button></div>
     {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
     {!report&&<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>{busy?"Collecting page rankings…":"No saved page ranking report yet"}</strong><small>{!state?"Waiting for saved reports.":state.configured?"Refresh rankings to retrieve a report.":"Configure Search Console to retrieve rankings."}</small></div></div>}
     {report&&<>
-      <p className="seo-ranking-period">{report.start} – {report.end} vs {report.previous_start} – {report.previous_end} · Pacific time · Retrieved {dateTime(report.retrieved_at)}</p>
+      <div className="seo-ranking-summary"><Metric label="Returned URLs (both periods)" value={allRows.length}/><Metric label="Current clicks" value={totals.count?totals.clicks:null}/><Metric label="Current impressions" value={totals.count?totals.impressions:null}/><Metric label="Current CTR" value={totals.impressions?100*totals.clicks/totals.impressions:null} suffix="%"/><Metric label="Current avg. position" value={totals.impressions?totals.weighted/totals.impressions:null}/><Metric label="URLs with current clicks" value={totals.clicked}/></div>
+      <div className="seo-ranking-dates"><div><small>Current period · Pacific time</small><strong>{report.start} – {report.end}</strong></div><div><small>Previous period · Pacific time</small><strong>{report.previous_start} – {report.previous_end}</strong></div><div><small>Last retrieved</small><strong>{dateTime(report.retrieved_at)}</strong></div></div>
       <div className="seo-ranking-filters">
         <div className="seo-ranking-search"><SearchIcon size={16} decorative/><input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></div>
-        <div className="seo-ranking-sort"><Select size="sm" fullWidth aria-label="Sort page rankings" value={sort} options={[{value:"clicks",label:"Most clicks"},{value:"impressions",label:"Most impressions"},{value:"position",label:"Best average position"}]} onChange={event=>{setSort(event.target.value as typeof sort);setPage(0);}}/></div>
+        <div className="seo-ranking-sort"><Select size="sm" fullWidth aria-label="Sort page rankings" value={sort} options={[{value:"clicks",label:"Most clicks"},{value:"impressions",label:"Most impressions"},{value:"ctr",label:"Highest CTR"},{value:"position",label:"Best average position"}]} onChange={event=>{setSort(event.target.value as typeof sort);setAscending(event.target.value==="position");setPage(0);}}/></div>
       </div>
-      <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table seo-ranking-table"><thead><tr><th scope="col">Page URL</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg. position</th><th scope="col">Position change</th></tr></thead><tbody>
-      {rows.slice(currentPage*15,currentPage*15+15).map(row=>{
+      <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table seo-ranking-table"><thead><tr><th scope="col">Page URL</th>{columns.map(col=><th key={col.key} scope="col" aria-sort={sort===col.key?(ascending?"ascending":"descending"):"none"}><button type="button" className="seo-ranking-column" onClick={()=>{setAscending(sort===col.key?!ascending:col.key==="position");setSort(col.key);setPage(0);}}>{col.label}<span aria-hidden="true">{sort===col.key?(ascending?"↑":"↓"):"↕"}</span></button></th>)}<th scope="col">Position change</th></tr></thead><tbody>
+      {rows.slice(currentPage*pageSize,(currentPage+1)*pageSize).map(row=>{
         const delta=row.current&&row.previous?row.previous.position-row.current.position:null;
         return <tr key={row.url}><td style={{overflowWrap:"anywhere"}}>{row.url}</td><td>{display(row.current?.clicks)}</td><td>{display(row.current?.impressions)}</td><td>{display(row.current?row.current.ctr*100:null,"%")}</td><td>{display(row.current?.position)}</td><td data-trend={delta==null||delta===0?"neutral":delta>0?"good":"poor"}>{delta==null?"—":delta>0?display(delta)+" better":delta<0?display(-delta)+" worse":"Unchanged"}</td></tr>;
       })}
       {!rows.length&&<tr><td colSpan={6}>No returned page rows match this filter.</td></tr>}
       </tbody></table></div>
-      <nav className="seo-ranking-pagination" aria-label="Google page ranking pagination"><button type="button" className="admin-secondary-button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}><ArrowLeftIcon size={14} decorative/><span>Previous</span></button><small className="seo-ranking-page-count" aria-live="polite">{rows.length} URLs · {currentPage+1}/{totalPages}</small><button type="button" className="admin-secondary-button" disabled={currentPage+1>=totalPages} onClick={()=>setPage(currentPage+1)}><span>Next</span><ArrowRightIcon size={14} decorative/></button></nav>
-      <p className="seo-metric-limitations">A dash means no returned measurement, not rank zero. Average position is not a live rank. Google may omit rows; at most {report.row_limit??1000} per period are requested.{report.limit_reached?" Row limit reached; report is incomplete.":""} Lower position is better. Page totals may differ from property totals.</p>
+      <div className="seo-ranking-page-size"><Select size="sm" aria-label="Rows per page" value={String(pageSize)} options={[15,30,50].map(n=>({value:String(n),label:n+" rows"}))} onChange={event=>{setPageSize(Number(event.target.value));setPage(0);}}/></div><nav className="seo-ranking-pagination" aria-label="Google page ranking pagination"><button type="button" className="admin-secondary-button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}><ArrowLeftIcon size={14} decorative/><span>Previous</span></button><small className="seo-ranking-page-count" aria-live="polite">Showing {rows.length?currentPage*pageSize+1:0}–{Math.min((currentPage+1)*pageSize,rows.length)} of {rows.length} URLs · Page {currentPage+1}/{totalPages}</small><button type="button" className="admin-secondary-button" disabled={currentPage+1>=totalPages} onClick={()=>setPage(currentPage+1)}><span>Next</span><ArrowRightIcon size={14} decorative/></button></nav>
+      <p className="seo-metric-limitations">A dash means no returned measurement, not rank zero. Average position is not a live rank. Google may omit rows; at most {report.row_limit??1000} per period are requested.{report.limit_reached?" Row limit reached; report is incomplete.":""} Lower position is better. Summary metrics use all returned current-period rows, not the filtered page; CTR and position are impression-weighted. Page totals may differ from property totals.</p>
     </>}
   </article>;
 }

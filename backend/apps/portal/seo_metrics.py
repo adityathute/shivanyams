@@ -140,8 +140,18 @@ def search_console(service, origin):
         return unavailable("Search Console integration is disabled.")
     property_id = setting("GOOGLE_SEARCH_CONSOLE_PROPERTY")
     path = setting("GOOGLE_SEARCH_CONSOLE_CREDENTIALS")
-    if not origin or not property_id or not path:
-        return unavailable("Configure the site origin, Search Console property and read-only credentials.")
+    if not origin:
+        return unavailable("SEO_METRICS_SITE_URL is missing or invalid in the running backend.")
+    if not property_id:
+        return unavailable("GOOGLE_SEARCH_CONSOLE_PROPERTY is missing in the running backend.")
+    if not path:
+        return unavailable("GOOGLE_SEARCH_CONSOLE_CREDENTIALS is missing in the running backend.")
+    from pathlib import Path
+    try:
+        if not Path(path).is_file():
+            return unavailable("Search Console credential file is not accessible to the running backend.")
+    except (OSError, ValueError):
+        return unavailable("Search Console credential file is not accessible to the running backend.")
     if property_id.startswith("sc-domain:"):
         domain = property_id[len("sc-domain:"):].lower()
         host = urlsplit(origin).hostname or ""

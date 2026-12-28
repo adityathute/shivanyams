@@ -205,3 +205,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Compact Website SEO overview and fixed refresh labels (28 Dec 2026)
 
 - Owner-approved compact desktop score/facts split, mobile stacked score and two-column facts, rounded coverage progress and 12px spacing. Removed Content Audit/SEO Review Queue shortcuts from page header; kept Back to dashboard and moved audit action to overview as Refresh. Removed standalone Cancel action as requested by simplified toolbar; unmount still aborts active audit. External report refresh labels remain fixed and shared RefreshGlyph rotates during requests, with a guard for the full sequential Refresh All run. Existing measurement and audit logic unchanged. Local build/browser verification pending.
+
+## Google page ranking summary and configuration diagnostics (28 Dec 2026)
+
+- Implemented approved rankings summary across all returned current-period measurements, weighted CTR/position, period cards, sortable columns, page size and fixed Refresh label. Added safe backend diagnostics distinguishing missing origin, property, credential setting and inaccessible file, without exposing values. Local environment and Google permissions require owner verification; no credential material committed. Tests/build/browser pending.

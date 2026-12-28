@@ -639,7 +639,7 @@ class PostTransferExport(APIView):
         contract(kind)
         post = get_object_or_404(Post.objects.select_related("category"), category__slug=kind, slug=slug)
         from .export_reports import ExportReports
-        response = Response(export_post_payload(post, reports=ExportReports()))
+        response = Response(export_post_payload(post, reports=ExportReports(fresh_document=True)))
         response["Cache-Control"] = "private, no-store"
         return response
 
@@ -660,7 +660,7 @@ class PostTransferBulkExport(APIView):
         from .export_reports import REPORT_INSTRUCTIONS, ExportReports, report_entries
         if len(posts) == 1:
             post = posts[0]
-            response = Response(export_post_payload(post, reports=ExportReports()))
+            response = Response(export_post_payload(post, reports=ExportReports(fresh_document=True)))
             response["Cache-Control"] = "private, no-store"
             return response
         reports = ExportReports()

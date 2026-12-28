@@ -627,7 +627,16 @@ class StaffSubmissionExport(PrivateStaffView):
     def get(self, request, pk):
         staff, _, categories = access(request, "posts.export")
         item = get_object_or_404(StaffSubmission, pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
-        return Response(item.document)
+        from .export_reports import fresh_document_reports
+        document = dict(item.document)
+        document["_reports"] = {
+            "submission_id": item.pk,
+            "category": item.category_slug,
+            **fresh_document_reports(item.category_slug, document["post"]),
+        }
+        response = Response(document)
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class StaffRevisionSource(PrivateStaffView):

@@ -15,9 +15,34 @@ from .post_table_metadata import audit_document
 REPORT_INSTRUCTIONS = """Read reports/combined-adsense-readiness.json and reports/combined-issues.json first; prioritize genuine original value and verify Google Publisher Policies. Never treat a score or absence of flags as approval. Then read combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. For AI-assisted content, remove actual draft artifacts and generic filler; add useful, verified page-specific guidance, never invented experience or facts. Optional SEO advice and title-only similarities are not proof of low value. Keep legitimate separate services and recruitment stages. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import.""" + "\n\n" + QUALITY_INSTRUCTIONS
 
 
+def fresh_document_reports(category, document, post_id=0):
+    """Audit exactly the exported document, without a catalogue scan or writes."""
+    from .management.commands.audit_published_content import audit_rows
+
+    data = dict(document)
+    data["_saved_canonical"] = True
+    checked = timezone.now().isoformat()
+    row = audit_rows([(post_id, category, data)])[0]
+    languages = ("en", "mr", "hi") if category == "guides" else ("en",)
+    seo = {language: audit_document(category, data, language) for language in languages}
+    return {
+        "seo": {**seo["en"], "status": "current", "checked_at": checked,
+                "source": "exported-document checks; no live URL inspection",
+                "languages": seo},
+        "current_document_audit": {
+            "status": "current", "checked_at": checked, "audit_version": AUDIT_VERSION,
+            "scope": "exported document only; no cross-post comparison",
+            "score": content_audit_score(row), "row": row,
+            "manual_checks": [{"label": label, "status": "not_verified"} for label in MANUAL_EDITORIAL_CHECKS],
+            "limitations": "No live source, factual or rendered-page verification.",
+        },
+    }
+
+
 class ExportReports:
-    def __init__(self, staff=False):
+    def __init__(self, staff=False, fresh_document=False):
         self.staff = staff
+        self.fresh_document = fresh_document
         snapshot = saved_report() or {}
         self.checked_at = snapshot.get("checked_at")
         self.audit_version = snapshot.get("audit_version")
@@ -53,6 +78,8 @@ class ExportReports:
                 "cross_post_details_restricted": self.staff,
             },
         }
+        if self.fresh_document:
+            payload["_reports"].update(fresh_document_reports(payload["category"], payload["post"], post.pk))
         payload["_reports"]["adsense_readiness"] = post_readiness(row, payload["_reports"]["content_audit"]["status"])
         payload["_reports"]["adsense_readiness"]["checked_at"] = self.checked_at if row else None
         payload["_reports"]["adsense_readiness"]["policies"] = POLICIES

@@ -231,6 +231,12 @@ class PostTransferTests(APITestCase):
         self.assertEqual(single.data["post"], direct["post"])
         for document in (single.data, direct):
             self.assertTrue(document["_reports"]["seo"].pop("checked_at"))
+            current = document["_reports"]["current_document_audit"]
+            self.assertTrue(current.pop("checked_at"))
+            self.assertEqual(current["status"], "current")
+            self.assertIn("no cross-post comparison", current["scope"])
+            self.assertIsInstance(current["score"], int)
+            self.assertIn("en", document["_reports"]["seo"]["languages"])
         self.assertEqual(single.data, direct)
         response = self.client.post(url, {"ids": [post.pk for post in posts]}, format="json")
         self.assertEqual(response.status_code, 200)

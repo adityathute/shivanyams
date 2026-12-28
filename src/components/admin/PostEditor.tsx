@@ -2679,7 +2679,6 @@ export default function PostEditor({
           setNotice("");
         }}>Remove deleted references</button></div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
-        <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
         <form className="post-editor-form" onSubmit={event => { if (imageUploading) event.preventDefault(); else void submit(event); }}>
           <fieldset disabled={imageUploading || (staffMode && (saving || autosaveBusy))} className="post-editor-shared-fields">
           <section>
@@ -4331,6 +4330,7 @@ export default function PostEditor({
               ))}
             </div>
           </section>
+          <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
           <section id="audit-field-seo" tabIndex={-1} className="post-editor-seo">
             <div className="post-editor-section-heading">
               <div>

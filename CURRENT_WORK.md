@@ -137,3 +137,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Owner-approved editor content quality summary (28 Dec 2026)
 
 - Added actual backend audit score ring, distinct editorial finding count, priority colors, checked timestamp, document-only scope, stale status, and responsive summary cards to post editor. Reuses RefreshGlyph, preserves lazy saved report and correction links; does not assume saved report availability for a post ID. Scoped light/dark CSS and 12px layout rhythm. No backend or SDK changes. Browser/build verification pending.
+
+## Editor audit placement (28 Dec 2026)
+
+- Owner requested Content Quality Audit between Post Settings and Search Engine Optimization. Moved the existing component into that position in the shared editor form; removed its former standalone bottom margin to use form spacing. No audit logic, permissions or save changes. Local browser/build verification pending.

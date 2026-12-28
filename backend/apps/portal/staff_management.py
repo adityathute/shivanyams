@@ -93,8 +93,9 @@ class PrivateAdminView(APIView):
 class AdminStaffRegistry(PrivateAdminView):
     def get(self, request):
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         staff = PortalStaff.objects.order_by("auth_user_id")
-        rows = list(staff[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        rows = list(staff[(page - 1) * size:page * size])
         counts = dict(Post.objects.filter(owner_auth_id__in=[row.auth_user_id for row in rows])
                       .order_by().values("owner_auth_id").annotate(total=Count("pk"))
                       .values_list("owner_auth_id", "total"))
@@ -113,7 +114,7 @@ class AdminStaffRegistry(PrivateAdminView):
             ),
             "submission_counts": dict(StaffSubmission.objects.exclude(events__action="discard").order_by().values("status")
                                       .annotate(total=Count("pk")).values_list("status", "total")),
-            "page": page, "page_size": PAGE_SIZE,
+            "page": page, "page_size": size,
             "rows": [{**staff_row(row), "created_posts": counts.get(row.auth_user_id, 0)} for row in rows],
         })
 
@@ -171,8 +172,9 @@ class AdminPostCreators(PrivateAdminView):
 
     def get(self, request):
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         groups = Post.objects.order_by().values("owner_auth_id").annotate(total=Count("pk")).order_by("owner_auth_id")
-        rows = list(groups[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        rows = list(groups[(page - 1) * size:page * size])
         ids = [row["owner_auth_id"] for row in rows if row["owner_auth_id"]]
         staff = PortalStaff.objects.in_bulk(ids)
         profiles = AdminIdentity.objects.in_bulk(ids)
@@ -182,7 +184,7 @@ class AdminPostCreators(PrivateAdminView):
             profile = profiles.get(identity)
             row["display_name"] = (member.display_name if member else "") or (profile.full_name if profile else "")
             row["staff_registered"] = member is not None
-        return Response({"page": page, "page_size": PAGE_SIZE, "total": groups.count(), "rows": rows})
+        return Response({"page": page, "page_size": size, "total": groups.count(), "rows": rows})
 
 
 class AdminCreatorPosts(PrivateAdminView):
@@ -191,10 +193,11 @@ class AdminCreatorPosts(PrivateAdminView):
         if identity != "" and not valid_identity(identity):
             raise ValidationError({"auth_user_id": "Provide a valid creator ID."})
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         posts = Post.objects.filter(owner_auth_id=identity).order_by("-created_at", "-pk")
         rows = list(posts.values("id", "title_en", "slug", "category__slug", "status",
-                                 "is_active", "created_at", "published_at")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"owner_auth_id": identity, "page": page, "page_size": PAGE_SIZE,
+                                 "is_active", "created_at", "published_at")[(page - 1) * size:page * size])
+        return Response({"owner_auth_id": identity, "page": page, "page_size": size,
                          "total": posts.count(), "rows": rows})
 
 
@@ -230,6 +233,7 @@ class AdminStaffAccounts(PrivateAdminView):
 class AdminStaffActivity(PrivateAdminView):
     def get(self, request):
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         events = PortalStaffAudit.objects.order_by("-created_at", "-pk")
         identity = request.query_params.get("auth_user_id")
         if identity is not None:
@@ -237,7 +241,7 @@ class AdminStaffActivity(PrivateAdminView):
                 raise ValidationError({"auth_user_id": "Invalid staff identity."})
             events = events.filter(staff_auth_id=identity)
         rows = list(events.values("id", "staff_auth_id", "actor_auth_id", "action", "before", "after", "created_at")
-                    [(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+                    [(page - 1) * size:page * size])
         ids = {row[key] for row in rows for key in ("staff_auth_id", "actor_auth_id")}
         staff = PortalStaff.objects.in_bulk(ids)
         profiles = AdminIdentity.objects.in_bulk(ids)
@@ -246,4 +250,4 @@ class AdminStaffActivity(PrivateAdminView):
                 member = staff.get(row[key])
                 profile = profiles.get(row[key])
                 row[label] = (member.display_name if member else "") or (profile.full_name if profile else "")
-        return Response({"page": page, "page_size": PAGE_SIZE, "total": events.count(), "rows": rows})
+        return Response({"page": page, "page_size": size, "total": events.count(), "rows": rows})

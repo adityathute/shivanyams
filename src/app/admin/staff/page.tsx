@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -82,12 +82,12 @@ function usePage<T>(path: string | null, revision: number) {
   return { data: current?.data ?? null, error: current?.error ?? "", loading: key !== null && !current };
 }
 
-function Pagination({ page, total, size = 15, onPage }: { page: number; total: number; size?: number; onPage: (page: number) => void }) {
+function Pagination({ page, total, size = 15, onPage, onSize }: { page: number; total: number; size?: number; onPage: (page: number) => void; onSize:(size:number)=>void }) {
   const last = Math.max(1, Math.ceil(total / size));
   return <div className="admin-table-footer staff-pagination">
-    <span>{total === 0 ? "0" : Math.min(total, (page - 1) * size + 1) + "–" + Math.min(total, page * size)} of {total}</span>
+    <span>{total === 0 ? "0–0" : Math.min(total, (page - 1) * size + 1) + "–" + Math.min(total, page * size)} of {total} results</span>
     <div className="admin-pagination">
-      <ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
+      <ManagementPageSize value={size} options={[10,15,25,30,50,100]} onChange={onSize}/><ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
     </div>
   </div>;
 }
@@ -132,9 +132,13 @@ export default function StaffPage() {
   const [tab, setTab] = useState<Tab>("Staff");
   const [revision, setRevision] = useState(0);
   const [staffPage, setStaffPage] = useState(1);
+  const [staffSize,setStaffSize]=useState(15);
   const [creatorPage, setCreatorPage] = useState(1);
+  const [creatorSize,setCreatorSize]=useState(15);
   const [activityPage, setActivityPage] = useState(1);
+  const [activitySize,setActivitySize]=useState(15);
   const [postPage, setPostPage] = useState(1);
+  const [postSize,setPostSize]=useState(15);
   const [creator, setCreator] = useState<{ id: string; name: string } | null>(null);
   const [activityFilter, setActivityFilter] = useState<string | null>(null);
   const [mode, setMode] = useState<"add" | "edit" | null>(null);
@@ -147,10 +151,10 @@ export default function StaffPage() {
   const [notice, setNotice] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const saving = useRef(false);
-  const registry = usePage<Registry>(isAdmin ? "staff/?page=" + staffPage : null, revision);
-  const creators = usePage<Page<Creator>>(isAdmin && tab === "Post creators" && !creator ? "post-creators/?page=" + creatorPage : null, revision);
-  const posts = usePage<Page<CreatorPost>>(isAdmin && tab === "Post creators" && creator ? "post-creators/posts/?auth_user_id=" + encodeURIComponent(creator.id) + "&page=" + postPage : null, revision);
-  const activity = usePage<Page<Activity>>(isAdmin && tab === "Activity" ? "staff/activity/?page=" + activityPage + (activityFilter === null ? "" : "&auth_user_id=" + encodeURIComponent(activityFilter)) : null, revision);
+  const registry = usePage<Registry>(isAdmin ? "staff/?page=" + staffPage + "&page_size=" + staffSize : null, revision);
+  const creators = usePage<Page<Creator>>(isAdmin && tab === "Post creators" && !creator ? "post-creators/?page=" + creatorPage + "&page_size=" + creatorSize : null, revision);
+  const posts = usePage<Page<CreatorPost>>(isAdmin && tab === "Post creators" && creator ? "post-creators/posts/?auth_user_id=" + encodeURIComponent(creator.id) + "&page=" + postPage + "&page_size=" + postSize : null, revision);
+  const activity = usePage<Page<Activity>>(isAdmin && tab === "Activity" ? "staff/activity/?page=" + activityPage + "&page_size=" + activitySize + (activityFilter === null ? "" : "&auth_user_id=" + encodeURIComponent(activityFilter)) : null, revision);
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
 
@@ -228,7 +232,7 @@ export default function StaffPage() {
                   <thead><tr>{["Staff member", "Role", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
                   <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-role-badge">{data.roles?.find(role => role.value === row.role)?.label || "Custom"}</span></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><Link className="admin-secondary-button" href={"/admin/staff/"+encodeURIComponent(row.auth_user_id)+"/manage"}><EditIcon size={14}/><span>Manage</span></Link><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}><StocksIcon size={14}/><span>Statistics</span></Link></div></td></tr>)}</tbody>
                 </table></div>}
-              <Pagination page={data.page} total={data.total} onPage={setStaffPage} />
+              <Pagination page={data.page} total={data.total} size={data.page_size} onPage={setStaffPage} onSize={size=>{setStaffSize(size);setStaffPage(1);}} />
             </>}
           </>}
           {tab === "Post creators" && <>
@@ -240,7 +244,7 @@ export default function StaffPage() {
                   <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Creator posts" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Post", "Category", "Status", "Created", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
                     {posts.data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td>{label(row.status)}{!row.is_active && " · Inactive"}</td><td>{dateLabel(row.created_at)}</td><td><Link className="admin-secondary-button" href={"/admin/edit-post/" + encodeURIComponent(row.category__slug) + "/" + encodeURIComponent(row.slug)}><EditIcon size={14}/><span>View / edit</span></Link></td></tr>)}
                   </tbody></table></div>}
-                <Pagination page={posts.data.page} total={posts.data.total} onPage={setPostPage} />
+                <Pagination page={posts.data.page} total={posts.data.total} size={posts.data.page_size} onPage={setPostPage} onSize={size=>{setPostSize(size);setPostPage(1);}} />
               </>}
             </> : <>
               <LoadingState loading={creators.loading} error={creators.error} />
@@ -249,7 +253,7 @@ export default function StaffPage() {
                   <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Post creators" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Creator", "Registry", "Created posts", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
                     {creators.data.rows.map(row => <tr key={row.owner_auth_id}><td><strong>{identityLabel(row.display_name, row.owner_auth_id)}</strong><small>{row.owner_auth_id || "No recorded ID"}</small></td><td>{row.staff_registered ? "Registered staff" : "Historical / other account"}</td><td>{row.total}</td><td><button className="admin-secondary-button" type="button" onClick={() => viewPosts(row.owner_auth_id, row.display_name)}><FolderOpenIcon size={14}/><span>View posts</span></button></td></tr>)}
                   </tbody></table></div>}
-                <Pagination page={creators.data.page} total={creators.data.total} onPage={setCreatorPage} />
+                <Pagination page={creators.data.page} total={creators.data.total} size={creators.data.page_size} onPage={setCreatorPage} onSize={size=>{setCreatorSize(size);setCreatorPage(1);}} />
               </>}
             </>}
           </>}
@@ -259,7 +263,7 @@ export default function StaffPage() {
             {activity.data && <>
               {activity.data.rows.length === 0 ? <div className="admin-empty">No configuration activity on this page.</div> :
                 <div className="staff-activity-list">{activity.data.rows.map(row => <details key={row.id}><summary className="staff-audit-summary"><span className="staff-audit-icon" aria-hidden="true"><HistoryIcon size={16}/></span><span className="staff-audit-person"><strong>{identityLabel(row.staff_name, row.staff_auth_id)}</strong><small>By {identityLabel(row.actor_name, row.actor_auth_id)}</small></span><span className="staff-audit-action">{label(row.action)}</span><time className="staff-audit-date" dateTime={row.created_at}>{dateLabel(row.created_at)}</time><span className="staff-audit-chevron" aria-hidden="true"><ChevronDownIcon size={16}/></span></summary><div className="staff-audit-values">{[["Before", row.before], ["After", row.after]].map(([name, values]) => { const grants = values as Partial<Grants>; return <div key={String(name)} className="staff-audit-card"><h3>{String(name)}</h3><dl><div><dt>Configuration</dt><dd>{grants.is_active===undefined?"No prior configuration":<span className="staff-status" data-active={grants.is_active}>{grants.is_active?"Configured active":"Inactive"}</span>}</dd></div><div><dt>Role</dt><dd>{grants.role?label(grants.role):"Custom (legacy)"}</dd></div><div><dt>Permissions ({grants.permissions?.length??0})</dt><dd className="staff-audit-chips">{grants.permissions?.length?grants.permissions.map(value=><span key={value}>{PERMISSION_LABELS[value]||value}</span>):"None"}</dd></div><div><dt>Categories ({grants.categories?.length??0})</dt><dd className="staff-audit-chips">{grants.categories?.length?grants.categories.map(value=><span key={value}>{label(value)}</span>):"None"}</dd></div></dl></div>; })}</div></details>)}</div>}
-              <Pagination page={activity.data.page} total={activity.data.total} onPage={setActivityPage} />
+              <Pagination page={activity.data.page} total={activity.data.total} size={activity.data.page_size} onPage={setActivityPage} onSize={size=>{setActivitySize(size);setActivityPage(1);}} />
             </>}
           </>}
         </section>

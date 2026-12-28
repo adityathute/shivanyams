@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../components/admin/ResponsiveNumber";
@@ -249,7 +249,7 @@ function Workspace({ accountId }: { accountId: string }) {
                   };
                 })}/>
               </div>}
-            <div className="admin-table-footer" aria-busy={tableLoading}><span>{tableLoading ? "Loading posts…" : tableData ? "Showing " + (tableData.rows.length ? (page - 1) * tableData.page_size + 1 : 0) + "–" + (tableData.rows.length ? (page - 1) * tableData.page_size + tableData.rows.length : 0) + " of " + formatCompactNumber(tableData.total) + " filtered posts · " + formatCompactNumber(tableData.table_total) + " total" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} disabled={busy} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><ManagementPaginationNav page={page} pages={last} disabled={busy} onPage={setPage}/></div></div>
+            <div className="admin-table-footer" aria-busy={tableLoading}><span>{tableLoading ? "— results" : tableData ? (tableData.rows.length ? (page-1)*tableData.page_size+1 : 0)+"–"+(tableData.rows.length ? (page-1)*tableData.page_size+tableData.rows.length : 0)+" of "+tableData.total+" results" : "0–0 of 0 results"}</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,50]} disabled={busy} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={last} disabled={busy} onPage={setPage}/></div></div>
           </section>
         </>}
     </div><ConfirmDialog open={discardTarget!==null} title="Delete private submission?" message="The published original and audit history will be preserved." confirmText="Delete" cancelText="Cancel" variant="danger" loading={busy} onCancel={()=>setDiscardTarget(null)} onConfirm={()=>{const row=discardTarget;setDiscardTarget(null);if(row)void discardSubmission(row);}}/>

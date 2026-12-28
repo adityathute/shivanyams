@@ -6,8 +6,8 @@ async function decode(response:Response):Promise<Report> {
   if (!response.ok) throw new Error(response.status === 403 ? "Achievement access is not available." : "Unable to load achievements (" + response.status + ").");
   return response.json() as Promise<Report>;
 }
-export async function getAchievements(scope:Scope,owner:string,signal:AbortSignal,page=1,filters={category:"all",q:"",month:""}) {
-  const query = new URLSearchParams({scope,page:String(page),...filters});
+export async function getAchievements(scope:Scope,owner:string,signal:AbortSignal,page=1,filters={category:"all",q:"",month:""},pageSize=100) {
+  const query = new URLSearchParams({scope,page:String(page),page_size:String(pageSize),...filters});
   if (scope === "personal" && owner) query.set("owner",owner);
   return decode(await authenticatedFetch(endpoint + "?" + query,{cache:"no-store",signal}));
 }

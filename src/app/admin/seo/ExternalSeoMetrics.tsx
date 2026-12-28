@@ -2,6 +2,7 @@
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { ModalCloseButton } from "@/components/admin/ModalCloseButton";
 import { ExternalMetricsSkeleton } from "./WebsiteSeoSkeleton";
+import { readSeoMetricsCache, saveSeoMetricsCache, clearSeoMetricsCache } from "./seo-session-cache";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -57,7 +58,7 @@ function Report({service,value,previous}:{service:Service;value:Payload;previous
   if(service==="crux")return <><div className="seo-metric-tiles"><Metric label="LCP" value={m?.lcp_ms} previous={p?.lcp_ms} suffix=" ms"/><Metric label="INP" value={m?.inp_ms} previous={p?.inp_ms} suffix=" ms"/><Metric label="CLS" value={m?.cls} previous={p?.cls}/><Metric label="TTFB" value={m?.ttfb_ms} previous={p?.ttfb_ms} suffix=" ms"/></div></>;
   return <><div className="seo-lighthouse-scores">{(["performance","accessibility","seo"] as const).map(key=><Score key={key} label={key==="seo"?"SEO":key[0].toUpperCase()+key.slice(1)} value={value.scores?.[key]} previous={previous?.scores?.[key]}/>)}</div><div className="seo-metric-tiles"><Metric label="Lab LCP" value={m?.lcp_ms==null?null:m.lcp_ms/1000} previous={p?.lcp_ms==null?null:p.lcp_ms/1000} suffix=" s"/><Metric label="Lab CLS" value={m?.cls} previous={p?.cls}/><Metric label="Total blocking time" value={m?.tbt_ms} previous={p?.tbt_ms} suffix=" ms"/><Metric label="Speed index" value={m?.speed_index_ms==null?null:m.speed_index_ms/1000} previous={p?.speed_index_ms==null?null:p.speed_index_ms/1000} suffix=" s"/></div></>;
 }
-function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:boolean;error?:string;refresh:()=>void}){
+function SearchPageReport({state,busy,error,refresh,disabled=false}:{state?:Measurement;busy:boolean;error?:string;refresh:()=>void;disabled?:boolean}){
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("all");
   const [sort,setSort]=useState<keyof PageMetrics>("clicks");
@@ -79,7 +80,7 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
   const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   const currentPage=Math.min(page,totalPages-1);
   return <article className="admin-post-panel seo-website-panel seo-page-rankings">
-    <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-ranking-refresh" aria-label="Refresh rankings" title="Refresh rankings" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div>
+    <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-ranking-refresh" aria-label="Refresh rankings" title="Refresh rankings" aria-busy={busy} disabled={disabled||busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div>
     {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
     {!report&&<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>{busy?"Collecting page rankings…":"No saved page ranking report yet"}</strong><small>{!state?"Waiting for saved reports.":state.configured?"Refresh rankings to retrieve a report.":"Configure Search Console to retrieve rankings."}</small></div></div>}
@@ -110,7 +111,7 @@ function CoverageDistribution({indexed,notIndexed}:{indexed:number|null;notIndex
   const total=(indexed??0)+(notIndexed??0), percent=total&&indexed!==null?100*indexed/total:null;
   return <div className="seo-coverage-distribution"><div><span>Indexed {display(percent,"%")}</span><span>Not indexed {display(percent===null?null:100-percent,"%")}</span></div><div className="seo-coverage-bar" role="img" aria-label={"Indexed "+display(percent,"%")}>{percent!==null&&<><span style={{width:percent+"%"}}/><span style={{width:(100-percent)+"%"}}/></>}</div></div>;
 }
-function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:CoverageState)=>void}){
+function IndexCoverage({state,onSaved,disabled=false}:{state?:CoverageState;onSaved:(state:CoverageState)=>void;disabled?:boolean}){
   const [reportDate,setReportDate]=useState("");
   const [indexed,setIndexed]=useState("");
   const [notIndexed,setNotIndexed]=useState("");
@@ -171,7 +172,7 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
     finally{setSaving(false);}
   }
   return <article id="google-page-indexing" className="seo-external-card" style={{scrollMarginTop:"6rem"}}>
-    <div className="seo-metric-card-heading seo-flow-heading seo-coverage-heading"><div className="seo-coverage-header-actions"><button type="button" className="admin-secondary-button" title="Import report" aria-label="Import report" disabled={!state?.property||saving||previewing} onClick={()=>openEditor("import")}><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><span>Import report</span></button><button type="button" className="admin-secondary-button" title="Manual entry" aria-label="Manual entry" disabled={!state?.property||saving||previewing} onClick={()=>openEditor("manual")}><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/></svg><span>Manual entry</span></button><a className="admin-secondary-button seo-open-report" href={state?.property?"https://search.google.com/search-console/index?resource_id="+encodeURIComponent(state.property):"https://search.google.com/search-console"} target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a></div><h3>Google page indexing</h3><p>All known pages · {state?.property??"Property not configured"}</p></div>
+    <div className="seo-metric-card-heading seo-flow-heading seo-coverage-heading"><div className="seo-coverage-header-actions"><button type="button" className="admin-secondary-button" title="Import report" aria-label="Import report" disabled={disabled||!state?.property||saving||previewing} onClick={()=>openEditor("import")}><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><span>Import report</span></button><button type="button" className="admin-secondary-button" title="Manual entry" aria-label="Manual entry" disabled={disabled||!state?.property||saving||previewing} onClick={()=>openEditor("manual")}><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/></svg><span>Manual entry</span></button><a className="admin-secondary-button seo-open-report" href={state?.property?"https://search.google.com/search-console/index?resource_id="+encodeURIComponent(state.property):"https://search.google.com/search-console"} target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a></div><h3>Google page indexing</h3><p>All known pages · {state?.property??"Property not configured"}</p></div>
     {report?<><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total known pages" value={total} previous={previous?previous.indexed+previous.not_indexed:null}/><Metric label="Indexed" value={report.indexed} previous={previous?.indexed}/><Metric label="Not indexed" value={report.not_indexed} previous={previous?.not_indexed}/></div><div className="seo-coverage-distribution"><div><span>Indexed {display(percent,"%")}</span><span>Not indexed {display(percent===null?null:100-percent,"%")}</span></div><div className="seo-coverage-bar" role="img" aria-label={"Indexed "+display(percent,"%")} >{percent!==null&&<><span style={{width:percent+"%"}}/><span style={{width:(100-percent)+"%"}}/></>}</div></div><div className="seo-ranking-dates"><div><small>Report date</small><strong>{report.report_date}</strong></div><div><small>Source · saved {dateTime(report.retrieved_at)}</small><strong>{report.source==="import-gsc"?"Google report import":"Manual entry"}</strong></div><div><small>Previous comparison</small><strong>{previous?.report_date??"No previous report"}</strong></div></div></>:<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>No saved indexing report</strong><small>Import a Google report or enter exact counts manually.</small></div></div>}
     <p>Use the exact totals from the same Search Console property and report date. Do not use sitemap-only or issue-detail totals. Not indexed includes legitimate exclusions.</p>
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
@@ -213,13 +214,17 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
 }
 
 export type WebsiteExternalEvidence = {crux?:Payload|null;coverage?:Coverage|null};
-export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteExternalEvidence)=>void}){
-  const [data,setData]=useState<Partial<Record<Service,Measurement>>>({});
-  const [coverage,setCoverage]=useState<CoverageState>();
+type SavedMetrics = {data:Partial<Record<Service,Measurement>>;coverage?:CoverageState};
+export function ExternalSeoMetrics({accountId,onEvidence}:{accountId:string;onEvidence?:(evidence:WebsiteExternalEvidence)=>void}){
+  const scope=accountId+":"+API_URL;
+  const [cached]=useState(()=>readSeoMetricsCache<SavedMetrics>(scope));
+  const [data,setData]=useState<Partial<Record<Service,Measurement>>>(()=>cached?.data??{});
+  const [coverage,setCoverage]=useState<CoverageState|undefined>(()=>cached?.coverage);
   const [busy,setBusy]=useState<Partial<Record<Service,boolean>>>({});
   const [errors,setErrors]=useState<Partial<Record<Service,string>>>({});
   const [summaryError,setSummaryError]=useState("");
   const [summaryLoading,setSummaryLoading]=useState(true);
+  const [summaryReady,setSummaryReady]=useState(false);
   const [device,setDevice]=useState<"pagespeed"|"pagespeed-desktop">("pagespeed");
   const pending=useRef(new Map<Service,AbortController>());
   const load=useCallback(async(service:Service,manual:boolean)=>{
@@ -237,10 +242,14 @@ export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteEx
     const controller=new AbortController(),requests=pending.current;
     async function initialize(){
       try{const response=await adminFetch(endpoint("summary"),{signal:controller.signal,cache:"no-store"});
+        if(controller.signal.aborted)return;
+        if(response.status===401||response.status===403){
+          clearSeoMetricsCache();setData({});setCoverage(undefined);
+        }
         if(!response.ok)throw new Error("Saved reports could not be loaded.");
         const result:Record<Service,Measurement>&{"index-coverage"?:CoverageState}=await response.json();
         if(controller.signal.aborted)return;
-        setData(result);setCoverage(result["index-coverage"]);setSummaryError("");setSummaryLoading(false);
+        setData(result);setCoverage(result["index-coverage"]);setSummaryError("");setSummaryReady(true);setSummaryLoading(false);
         // Sequential requests avoid running two Lighthouse tests concurrently on a small server.
         for(const service of services){if(controller.signal.aborted)break;if(result[service.id]?.due)await load(service.id,false);}
       }catch(err){if(!controller.signal.aborted){setSummaryError(err instanceof Error?err.message:"Reports unavailable.");setSummaryLoading(false);}}
@@ -256,13 +265,14 @@ export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteEx
     try{for(const service of services){if(data[service.id]?.configured)await load(service.id,true);}}
     finally{refreshAllGuard.current=false;setRefreshingAll(false);}
   }
-  const anyBusy=refreshingAll||Object.values(busy).some(Boolean);
+  const anyBusy=summaryLoading||refreshingAll||Object.values(busy).some(Boolean);
+  useEffect(()=>{if(summaryReady)saveSeoMetricsCache(scope,{data,coverage});},[scope,summaryReady,data,coverage]);
   useEffect(()=>{onEvidence?.({crux:data.crux?.report,coverage:coverage?.report});},[onEvidence,data.crux?.report,coverage?.report]);
-  if(summaryLoading)return <ExternalMetricsSkeleton/>;
+  if(summaryLoading&&!cached)return <ExternalMetricsSkeleton/>;
   function renderCard(service:typeof services[number]){
       const state=data[service.id],value=state?.report;
       return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className={"seo-external-card seo-measurement-card"+(service.id.startsWith("pagespeed")?" seo-device-card":"")} data-device={service.id.startsWith("pagespeed")?service.id:undefined} key={service.id}>
-        <div className="seo-metric-card-heading seo-flow-heading seo-measurement-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action" aria-label={"Refresh "+service.title} title={"Refresh "+service.title} aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>Refresh</span></button><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><p>{service.description}</p></div>
+        <div className="seo-metric-card-heading seo-flow-heading seo-measurement-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action" aria-label={"Refresh "+service.title} title={"Refresh "+service.title} aria-busy={!!busy[service.id]} disabled={anyBusy||!summaryReady||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>Refresh</span></button><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><p>{service.description}</p></div>
         {value&&<Report service={service.id} value={value} previous={state.previous}/>}
         {errors[service.id]&&<p role="alert" className="seo-metric-unavailable">{errors[service.id]} {value?"Previous report retained.":""}</p>}
         {!state&&!errors[service.id]&&<p role="status">Saved report unavailable.</p>}
@@ -272,16 +282,16 @@ export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteEx
       </article>;
   }
   return <section className="admin-post-panel seo-website-panel seo-external-panel">
-    <div className="admin-panel-heading seo-metrics-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh all" title="Refresh all" aria-busy={anyBusy} disabled={anyBusy||!services.some(service=>data[service.id]?.configured)} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div>
-    {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
+    <div className="admin-panel-heading seo-metrics-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh all" title="Refresh all" aria-busy={anyBusy} disabled={anyBusy||!summaryReady||!services.some(service=>data[service.id]?.configured)} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div>
+    {summaryError&&<p role="alert" className="admin-error">{summaryError} {cached&&Object.keys(data).length>0?"Showing previously saved reports.":""}</p>}
     <div className="seo-external-grid seo-persistent-grid seo-overview-grid">{services.slice(0,3).map(renderCard)}</div>
     <section className="seo-external-card seo-pagespeed-panel" data-device={device}>
-      <div className="seo-metric-card-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action seo-mobile-device-refresh" aria-label="Refresh selected PageSpeed report" title="Refresh selected PageSpeed report" aria-busy={!!busy[device]} disabled={anyBusy||!data[device]?.configured} onClick={()=>void load(device,true)}><RefreshGlyph size={15} spinning={!!busy[device]}/><span>Refresh</span></button><h3>PageSpeed Insights</h3></div>
+      <div className="seo-metric-card-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-metric-load seo-heading-action seo-mobile-device-refresh" aria-label="Refresh selected PageSpeed report" title="Refresh selected PageSpeed report" aria-busy={!!busy[device]} disabled={anyBusy||!summaryReady||!data[device]?.configured} onClick={()=>void load(device,true)}><RefreshGlyph size={15} spinning={!!busy[device]}/><span>Refresh</span></button><h3>PageSpeed Insights</h3></div>
       <div className="seo-audit-tabs seo-device-tabs" aria-label="PageSpeed device">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{id==="pagespeed"?<><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></>:<><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></>}</svg>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>
       <div className="seo-pagespeed-grid">{services.slice(3).map(renderCard)}</div>
     </section>
-    <SearchPageReport state={data["search-pages"]} busy={!!busy["search-pages"]} error={errors["search-pages"]} refresh={()=>void load("search-pages",true)}/>
-    <IndexCoverage state={coverage} onSaved={setCoverage}/>
+    <SearchPageReport state={data["search-pages"]} busy={summaryLoading||!!busy["search-pages"]} error={errors["search-pages"]} disabled={!summaryReady} refresh={()=>void load("search-pages",true)}/>
+    <IndexCoverage state={coverage} onSaved={setCoverage} disabled={!summaryReady}/>
     <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer"><SearchIcon size={15} decorative/><span>Search Console</span><span aria-hidden="true">↗</span></a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 13l4-4M7 18h10"/></svg><span>PageSpeed Insights</span><span aria-hidden="true">↗</span></a></div>
     <p className="seo-metric-limitations">External measurements are read-only; sitewide indexing totals are imported or entered manually. Lab scores are not real-user measurements or Google ranking scores. Backlinks and GA4 organic visitors require separate verified sources.</p>
   </section>;

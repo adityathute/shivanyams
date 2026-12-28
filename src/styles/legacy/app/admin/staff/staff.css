@@ -163,3 +163,31 @@
 .staff-admin .staff-manage-page .staff-manage-feature .staff-grant-grid{grid-template-columns:minmax(0,1fr)}
 @media(max-width:700px){.staff-admin .staff-manage-profile-controls{grid-template-columns:minmax(0,1fr);padding:12px}.staff-admin .staff-manage-profile-controls .staff-active-option{grid-column:1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){.staff-admin .staff-manage-page input.staff-modern-switch,.staff-admin .staff-manage-page input.staff-modern-switch::before{transition:none}}
+
+/* Compact staff profile: identity, role and account access share one row. */
+.staff-admin .staff-profile-compact{padding:14px 16px;box-sizing:border-box}
+.staff-admin .staff-profile-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,240px) minmax(145px,200px);align-items:center;gap:16px}
+.staff-admin .staff-profile-name{min-width:0}
+.staff-admin .staff-profile-name-line{display:flex;align-items:center;gap:8px;min-width:0}
+.staff-admin .staff-profile-name-line h2{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.staff-admin .staff-profile-name p{font-size:12px;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-admin .staff-profile-compact .staff-status{flex:none;white-space:nowrap}
+.staff-admin .staff-profile-compact .staff-status[data-active="false"]{background:#fef2f2;color:#b91c1c}
+.staff-admin .staff-profile-role .staff-role-field,.staff-admin .staff-profile-access{display:grid;gap:5px;margin:0;font-size:12px;font-weight:600;min-width:0}
+.staff-admin .staff-profile-role .shivanya-select-field{min-width:0;width:100%}
+.staff-admin .staff-profile-role select,.staff-admin .staff-profile-access .staff-active-option{height:36px;min-height:36px;box-sizing:border-box;padding:0 10px}
+.staff-admin .staff-profile-role select.shivanya-select{padding-inline-end:30px}
+.staff-admin .staff-profile-access .staff-active-option{font-weight:400;justify-content:space-between}
+.staff-admin .staff-profile-note{display:flex;align-items:flex-start;gap:6px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);padding-top:10px;margin:12px 0 0;font-size:12px;line-height:1.5}
+.staff-admin .staff-profile-note svg{color:#2563eb;flex:none;margin-top:1px}
+[data-theme="dark"] .staff-admin .staff-profile-compact .staff-status[data-active="false"]{background:#451a24;color:#fca5a5}
+[data-theme="dark"] .staff-admin .staff-profile-note svg{color:#93c5fd}
+@media(max-width:760px){
+ .staff-admin .staff-profile-compact{padding:12px}
+ .staff-admin .staff-profile-row{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .staff-admin .staff-profile-row>.staff-manage-identity{grid-column:1/-1;padding-inline-end:68px;padding-bottom:10px;border-bottom:1px solid var(--shivanya-color-border,#e1e8f2)}
+ .staff-admin .staff-profile-name-line>.staff-status{position:absolute;top:0;inset-inline-end:0}
+ .staff-admin .staff-profile-name-line h2{font-size:14px}
+ .staff-admin .staff-profile-role select,.staff-admin .staff-profile-access .staff-active-option{height:36px;min-height:36px;font-size:12px}
+ .staff-admin .staff-profile-note{border-top:0;padding-top:0;margin-top:10px;font-size:11px}
+}

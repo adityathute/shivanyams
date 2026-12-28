@@ -76,7 +76,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.post-editor-form input:not(.shivanya-input),
+.post-editor-form input:not(.shivanya-input):not(:where(.shivanya-password > input, .shivanya-number-main > input)),
 .post-editor-form textarea:not(.shivanya-textarea),
 .post-editor-form select:not(.shivanya-select) {
   box-sizing: border-box;
@@ -93,7 +93,7 @@
     sans-serif;
   outline: none;
 }
-.post-editor-form input:not(.shivanya-input):focus,
+.post-editor-form input:not(.shivanya-input):not(:where(.shivanya-password > input, .shivanya-number-main > input)):focus,
 .post-editor-form textarea:not(.shivanya-textarea):focus,
 .post-editor-form select:not(.shivanya-select):focus {
   border-color: #6da0ff;
@@ -277,7 +277,7 @@
   gap: 5px;
   font-size: 11px;
 }
-.post-editor-form input:not(.shivanya-input),
+.post-editor-form input:not(.shivanya-input):not(:where(.shivanya-password > input, .shivanya-number-main > input)),
 .post-editor-form textarea:not(.shivanya-textarea),
 .post-editor-form select:not(.shivanya-select) {
   padding: 8px 10px;

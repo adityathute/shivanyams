@@ -38,7 +38,7 @@ export const groups: Group[] = [
 ];
 export type AuditRow = Rule & Evidence & { group: string; weight: number };
 export type AuditReport = { rows: AuditRow[]; score: number | null; coverage: number; sampled: number; sitemapCount: number | null; checkedAt: string; origin: string };
-type Page = { url: URL; response: Response; doc: Document | null };
+type Page = { url: URL; response: Response; doc: Document | null; htmlBytes:number; headerMs:number };
 const isPrivate = (path: string) => /^\/(admin|staff|saved|ledger|search|tags|unsubscribe)(\/|$)/i.test(path) || /^\/jobs\/related(\/|$)/i.test(path);
 const category = /^\/(jobs|schemes|exams|admit-cards|results|guides|videos|tools)(\/|$)/;
 const meta = (doc: Document, name: string) => doc.querySelector<HTMLMetaElement>('meta[name="' + name + '"]')?.content.trim() || "";
@@ -141,9 +141,12 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
     await Promise.all(sample.slice(i, i + 3).map(async path => {
       const url = new URL(path, origin);
       try {
+        const started=performance.now();
         const response = await request(url, signal);
-        const doc = response.headers.get("content-type")?.includes("text/html") ? parser.parseFromString(await response.text(), "text/html") : null;
-        pages.push({ url, response, doc });
+        const headerMs=performance.now()-started;
+        const markup=response.headers.get("content-type")?.includes("text/html")?await response.text():"";
+        const doc=markup?parser.parseFromString(markup,"text/html"):null;
+        pages.push({url,response,doc,htmlBytes:new TextEncoder().encode(markup).length,headerMs});
       } catch { /* Missing samples are not successful results. */ }
     }));
   }
@@ -207,6 +210,79 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
     if (complete && html.length === sample.length && values.length === sample.length) mark(id, new Set(values).size === values.length, "Compared " + values.length + " sampled values", "warning");
     else uncertain(id, "Incomplete HTML or metadata sample.");
   }
+
+  // Bounded public URL probes; never fetch external or private URLs from supplied markup.
+  const publicLinks=(page:Page)=>Array.from(page.doc?.querySelectorAll("a[href]")??[]).flatMap(node=>{
+    try{const url=new URL(node.getAttribute("href")||"",page.url);return url.origin===origin&&!url.username&&!url.password&&!isPrivate(url.pathname)&&!url.search&&category.test(url.pathname)?[url.pathname]:[];}catch{return [];}
+  });
+  const sampleDetail=details[0];
+  if(sampleDetail){
+    try{
+      const url=new URL(sampleDetail.url);url.searchParams.set("utm_source","website-audit");
+      const response=await request(url,signal);
+      const doc=parser.parseFromString(await response.text(),"text/html");
+      const tags=canonical(doc);
+      mark("parameters",response.ok&&tags.length===1&&new URL(tags[0],url).href===sampleDetail.url.href,"One sampled tracking-parameter URL; canonical should omit tracking query.","warning");
+    }catch{uncertain("parameters","Tracking-query probe could not be completed.");}
+    try{
+      const url=new URL(sampleDetail.url);url.pathname=url.pathname.replace(/\/$/,"")+"/";
+      const response=await fetch(url,{credentials:"omit",cache:"no-store",redirect:"manual",signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
+      if(response.type==="opaqueredirect")uncertain("trailing","Slash variant redirects; browser hides destination and status. Server redirect verification required.");
+      else if(response.ok){const doc=parser.parseFromString(await response.text(),"text/html");const tags=canonical(doc);mark("trailing",tags.length===1&&new URL(tags[0],url).href===sampleDetail.url.href,"One slash variant returned HTML; compared canonical with sampled detail.","warning");}
+      else uncertain("trailing","Slash variant returned HTTP "+response.status+"; redirect policy needs verification.");
+    }catch{uncertain("trailing","Slash variant probe unavailable.");}
+  }
+  const listings=html.filter(page=>category.test(page.url.pathname)&&page.url.pathname.split("/").filter(Boolean).length===1);
+  const candidates=[...new Set(listings.flatMap(publicLinks))].filter(path=>!pages.some(page=>page.url.pathname===path)).slice(0,6);
+  const linkResults: string[]=[];
+  let linkUnknown=0;
+  for(const path of candidates){
+    if(signal.aborted)break;
+    try{const response=await request(new URL(path,origin),signal);if(!response.ok)linkResults.push(path+" (HTTP "+response.status+")");}
+    catch{linkUnknown++;}
+  }
+  if(linkResults.length)mark("broken",false,"Sampled same-origin broken links: "+linkResults.join(", ")+"; external links not tested.","warning");
+  else uncertain("broken",candidates.length+" additional same-origin links sampled; "+linkUnknown+" unavailable. No complete internal/external link crawl.");
+  if(listings.length){
+    const linked=new Set(listings.flatMap(publicLinks));
+    const found=details.filter(page=>linked.has(page.url.pathname)).length;
+    uncertain("orphan",found+" of "+details.length+" sampled details linked from sampled category pages; complete graph required.");
+    uncertain("depth","Sampled category links checked; sitewide shortest-path graph still required.");
+    const pagination=listings.filter(page=>Array.from(page.doc!.querySelectorAll("a[href]")).some(node=>{try{const u=new URL(node.getAttribute("href")||"",page.url);return u.origin===origin&&u.pathname===page.url.pathname&&u.searchParams.has("page");}catch{return false;}})).length;
+    uncertain("pagination",pagination+" of "+listings.length+" sampled category pages expose query-based pagination links; full traversal and eligibility still required.");
+  }
+  function schemaNodes(doc:Document):Record<string,unknown>[]{
+    const nodes:Record<string,unknown>[]=[];
+    function walk(value:unknown){if(Array.isArray(value)){value.forEach(walk);return;}if(!value||typeof value!=="object")return;const node=value as Record<string,unknown>;if(node["@type"])nodes.push(node);Object.values(node).forEach(walk);}
+    for(const script of Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))){try{walk(JSON.parse(script.textContent||""));}catch{/* syntax separately checked */}}
+    return nodes;
+  }
+  const types=(node:Record<string,unknown>)=>Array.isArray(node["@type"])?node["@type"]:[node["@type"]];
+  const schemaEvidence=(id:string,samples:Page[],wanted:string[],required:string[])=>{
+    if(!samples.length){uncertain(id,"No eligible detail sample; eligibility and schema parity not verified.");return;}
+    let present=0,completeFields=0;
+    for(const page of samples){const nodes=schemaNodes(page.doc!).filter(node=>types(node).some(type=>wanted.includes(String(type))));if(nodes.length)present++;if(nodes.some(node=>required.every(key=>node[key]!==undefined&&node[key]!==null&&node[key]!=="")))completeFields++;}
+    uncertain(id,present+" of "+samples.length+" sampled pages contain "+wanted.join("/")+"; "+completeFields+" include selected fields. Eligibility, factual accuracy and rich-result parity require further validation.");
+  };
+  schemaEvidence("article",details.filter(page=>/^\/(guides|schemes|exams|results|admit-cards)\//.test(page.url.pathname)),["Article","NewsArticle","BlogPosting"],["headline","author","datePublished"]);
+  schemaEvidence("job",details.filter(page=>page.url.pathname.startsWith("/jobs/")),["JobPosting"],["title","description","datePosted","hiringOrganization","jobLocation"]);
+  schemaEvidence("video",details.filter(page=>page.url.pathname.startsWith("/videos/")),["VideoObject"],["name","description","thumbnailUrl","uploadDate"]);
+  if(details.length){
+    const authors=details.filter(page=>schemaNodes(page.doc!).some(node=>!!node.author)||!!page.doc!.querySelector('[rel="author"],[itemprop="author"]')).length;
+    uncertain("author",authors+" of "+details.length+" sampled details expose author metadata or attribution markup; visible identity and editorial verification still needed.");
+  }
+  if(root?.doc){
+    const bytes=root.htmlBytes;
+    uncertain("payload","Homepage decoded HTML: "+Math.round(bytes/1024)+" KiB (520 KiB release budget). RSC transfer and production-build measurements still required.");
+    const assets=root.doc.querySelectorAll('script[src],link[rel="stylesheet"][href]').length;
+    uncertain("assets",assets+" homepage script/stylesheet references; actual transfer, execution and CSS costs not measured.");
+    const images=html.flatMap(page=>Array.from(page.doc!.querySelectorAll("img")));
+    const sized=images.filter(img=>img.hasAttribute("width")&&img.hasAttribute("height")).length;
+    uncertain("images",sized+" of "+images.length+" sampled image elements declare dimensions; encoding, rendered sizing and transfer optimization remain unverified.");
+    const timing=pages.map(page=>page.headerMs).sort((x,y)=>x-y);
+    if(timing.length)uncertain("ttfb","Sampled browser request-to-response-header median "+Math.round(timing[Math.floor(timing.length/2)])+" ms; includes network overhead, not repeated server or field timing.");
+  }
+  if(signal.aborted)throw new DOMException("Audit cancelled","AbortError");
   const rows = groups.flatMap(group => group.rules.map(rule => ({ ...rule, group: group.label, weight: group.weight / group.rules.length, ...(evidence.get(rule.id) || { status: "not verified" as const, detail: pendingEvidence[rule.id] || "No dedicated verification evidence collected." }) })));
   const applicable = rows.filter(row => row.status !== "not applicable");
   const verified = applicable.filter(row => row.status !== "not verified");
@@ -220,9 +296,13 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
 export function applyExternalEvidence(report:AuditReport,external:import("./ExternalSeoMetrics").WebsiteExternalEvidence):AuditReport{
   const rows=report.rows.map(row=>({...row}));
   const crux=external.crux;
+  if(crux?.available&&crux.origin!==report.origin){
+    for(const row of rows.filter(item=>["lcp","inp","cls","ttfb"].includes(item.id)))row.detail+=" Saved CrUX origin "+crux.origin+" differs from audited "+report.origin+"; not used for this score.";
+  }
   if(crux?.available&&crux.origin===report.origin&&crux.retrieved_at){
     for(const [id,key,limit,unit] of [["lcp","lcp_ms",2500," ms"],["inp","inp_ms",200," ms"],["cls","cls",0.1,""],["ttfb","ttfb_ms",800," ms"]] as const){
       const value=crux.metrics?.[key],row=rows.find(item=>item.id===id);
+      if(row&&(value===null||value===undefined))row.detail="Matching CrUX report does not contain "+key+"; no eligible measurement returned.";
       if(row&&typeof value==="number"&&Number.isFinite(value)&&value>=0){row.status=value<=limit?"passed":"warning";row.detail="Mobile CrUX p75: "+value+unit+"; threshold "+limit+unit+". Retrieved "+crux.retrieved_at+". Field origin measurement, not local lab timing.";}
     }
   }

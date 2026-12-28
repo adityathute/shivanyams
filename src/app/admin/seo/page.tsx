@@ -10,7 +10,7 @@ import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAu
 import { ExternalSeoMetrics, type WebsiteExternalEvidence } from "./ExternalSeoMetrics";
 
 function SeoDashboard({accountId}:{accountId:string}) {
-  const storageKey="shivanyams:website-audit:v2:"+accountId;
+  const storageKey="shivanyams:website-audit:v3:"+accountId;
   const [restored,setRestored]=useState(false);
   const [saved,setSaved]=useState(false);
   const [report, setReport] = useState<AuditReport | null>(null);

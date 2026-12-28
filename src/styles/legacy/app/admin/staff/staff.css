@@ -354,3 +354,11 @@
 .staff-admin .staff-manage-page input.staff-modern-switch:not(:focus-visible){outline:none;box-shadow:none}
 .staff-admin .staff-permission-save-panel[data-account-active=false]>.staff-permission-save-footer{border-top:0;padding-top:0}
 .staff-admin .staff-permission-save-panel[data-account-active=false]{gap:0}
+
+/* Save actions: hover only when available, preserve disabled and keyboard states. */
+.staff-admin .staff-permission-save-footer>.admin-top-actions>:is(a,button){transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.staff-admin .staff-permission-save-footer>.admin-top-actions>.admin-secondary-button:hover:not(:disabled):not([aria-disabled=true]){background:#eef5ff;border-color:#9bbcf0;color:#075be8;box-shadow:0 1px 3px #2563eb14}
+.staff-admin .staff-permission-save-footer>.admin-top-actions>.admin-primary-button:hover:not(:disabled):not([aria-disabled=true]){background:#064bc4;border-color:#064bc4;color:#fff;box-shadow:0 2px 6px #075be82e}
+.staff-admin .staff-permission-save-footer>.admin-top-actions>:is(a,button):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+[data-theme=dark] .staff-admin .staff-permission-save-footer>.admin-top-actions>.admin-secondary-button:hover:not(:disabled):not([aria-disabled=true]){background:#263b57;border-color:#526e99;color:#bfdbfe}
+@media(prefers-reduced-motion:reduce){.staff-admin .staff-permission-save-footer>.admin-top-actions>:is(a,button){transition:none}}

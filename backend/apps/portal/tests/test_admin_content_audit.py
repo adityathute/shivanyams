@@ -43,6 +43,32 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(response.data["tags"][0]["preferred_existing_label"], "Aadhaar")
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
 
+    def test_comparison_progress_preserves_duplicate_findings(self):
+        from apps.portal.duplicate_content import duplicate_evidence
+
+        signatures = [
+            (1, "guides", "en", "same", frozenset(range(30)), frozenset(("one", "two", "three", "four"))),
+            (2, "guides", "en", "same", frozenset(range(30)), frozenset(("one", "two", "three", "four"))),
+            (3, "jobs", "mr", "different", frozenset(range(40, 70)), frozenset(("a", "b", "c", "d"))),
+        ]
+        updates = []
+        result = duplicate_evidence(signatures, progress=lambda done, total: updates.append((done, total)))
+        self.assertEqual(result, duplicate_evidence(signatures))
+        self.assertTrue(updates)
+        total = updates[-1][1]
+        self.assertGreater(total, 0)
+        self.assertEqual(updates, [(done, total) for done in range(total + 1)])
+
+    def test_audit_progress_reports_all_work_phases(self):
+        from apps.portal.management.commands.audit_published_content import build_published_audit
+
+        updates = []
+        rows, _ = build_published_audit(max_posts=10, progress=lambda *args: updates.append(args))
+        self.assertEqual(len(rows), 1)
+        phases = {update[2] for update in updates}
+        self.assertTrue({"scanning", "comparing", "finalizing", "saving"}.issubset(phases))
+        self.assertEqual(updates[-1], (1, 1, "saving"))
+
     def test_progress_uses_real_counts_and_requires_admin(self):
         from uuid import uuid4
         from tempfile import TemporaryDirectory

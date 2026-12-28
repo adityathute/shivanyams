@@ -22,7 +22,13 @@ export async function prepareFullExport({signal,summary,onAudit,onScan,onProgres
   });
   const latest=auditSummary(audit);onAudit(latest);
   update(1,null,"Checking export scope…");
-  const posts=await preparePostZip({signal,onProgress:p=>update(1,p.phase==="json"&&p.total?Math.min(.99,p.processed/p.total):null,p.phase==="zip"?"Finalizing post ZIP…":p.total?p.processed+" / "+p.total+" JSON files":"Checking export scope…")});
+  const posts=await preparePostZip({signal,onProgress:p=>{
+    const fraction=p.phase==="json"&&p.total>0?0.8*p.processed/p.total:
+      p.phase==="zip"?0.8+0.19*(p.zipTotal?Math.min(1,(p.zipDone??0)/p.zipTotal):0):null;
+    const detail=p.phase==="zip"?(p.zipTotal?"Packing reports: "+(p.zipDone??0)+" / "+p.zipTotal:"Finalizing post ZIP…"):
+      p.total?p.processed+" / "+p.total+" JSON files":"Checking export scope…";
+    update(1,fraction,detail);
+  }});
   update(2,null,"Downloading universal import kit…");
   const response=await adminFetch(API_URL+"/admin/post-transfer/contract/all/?download=zip",{signal,cache:"no-store"});
   if(!response.ok)throw new Error("Import kit unavailable ("+response.status+").");

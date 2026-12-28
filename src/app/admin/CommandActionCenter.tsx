@@ -80,7 +80,9 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     const cancel=()=>controller.current?.abort();
+    const restore=()=>{if(controller.current?.signal.aborted){controller.current=null;setBusy(null);setProgress(null);setBundleProgress(null);setMessage("");}};
     window.addEventListener("pagehide",cancel);
+    window.addEventListener("pageshow",restore);
     const blob=readReadyExport(account);
     if(blob){
       const url=URL.createObjectURL(blob);urlRef.current=url;setBundleUrl(url);
@@ -89,6 +91,7 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
     }
     return ()=>{
       window.removeEventListener("pagehide",cancel);
+      window.removeEventListener("pageshow",restore);
       cancel();controller.current=null;
       if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}
     };
@@ -140,8 +143,19 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
     }catch(error){
       if(!current.signal.aborted){setProgress(null);setFailed(true);setMessage(error instanceof Error?error.message:"Request failed. Please retry.");}
     }finally{
-      if(controller.current===current){controller.current=null;if(!current.signal.aborted)setBusy(null);}
+      if(controller.current===current){controller.current=null;setBusy(null);if(current.signal.aborted){setProgress(null);setBundleProgress(null);setMessage("");}}
     }
+  }
+  function downloadAll(){
+    if(controller.current)return;
+    if(urlRef.current){requestZipDownload(urlRef.current);return;}
+    const blob=readReadyExport(account);
+    if(!blob){void run("all");return;}
+    const url=URL.createObjectURL(blob);urlRef.current=url;setBundleUrl(url);
+    setFailed(false);setProgress(null);
+    setBundleProgress({stage:FULL_EXPORT_STEPS.length,fraction:1,overall:100,detail:"ZIP ready"});
+    setMessage("Previous export ready for manual download.");
+    requestZipDownload(url);
   }
   const total = pendingKeys.every(key => validCount(counts[key]))
     ? pendingKeys.reduce((sum, key) => sum + counts[key]!, 0)
@@ -157,7 +171,7 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
     <div className="command-action-primary">
       <ExportManagerButton disabled={busy!==null}/>
       <ImportPostButton disabled={busy!==null}/>
-      <button type="button" className="command-bundle-trigger" disabled={busy!==null} aria-busy={busy==="all"} title={bundleUrl?"Download prepared ZIP manually":"Download all published posts, schemas and reports in one ZIP"} onClick={()=>bundleUrl?requestZipDownload(bundleUrl):void run("all")}><DownloadIcon size={14}/><span>Download All</span></button>
+      <button type="button" className="command-bundle-trigger" disabled={busy!==null} aria-busy={busy==="all"} title={bundleUrl?"Download prepared ZIP manually":"Download all published posts, schemas and reports in one ZIP"} onClick={downloadAll}><DownloadIcon size={14}/><span>Download All</span></button>
       <button type="button" className="command-audit-trigger" disabled={busy!==null} aria-busy={busy==="audit"} aria-label="Refresh Content Audit" title="Refresh Content Audit" onClick={()=>void run("audit")}><RefreshGlyph size={14} spinning={busy==="audit"}/><span>Refresh Audit</span></button>
       <button type="button" className="command-report-trigger" disabled={busy!==null} aria-busy={busy==="report"} title="Download full AdSense Readiness JSON" onClick={()=>void run("report")}><DownloadIcon size={14}/><span>AdSense JSON</span></button>
       <button type="button" className="command-stats-trigger" disabled={busy!==null} aria-busy={busy==="stats"} title="Download full statistics report JSON" onClick={()=>void run("stats")}><DownloadIcon size={14}/><span>Stats Report</span></button>
@@ -239,7 +253,7 @@ function AuditElapsed(){
 }
 
 function FullExportPanel({progress,scan,failed,message,url,onDismiss,onNewExport}:{progress:FullExportProgress;scan:AuditProgress|null;failed:boolean;message:string;url:string|null;onDismiss?:()=>void;onNewExport:()=>void}){
-  const done=progress.stage===FULL_EXPORT_STEPS.length&&!!url;
+  const done=!failed&&progress.stage===FULL_EXPORT_STEPS.length&&!!url;
   const percent=done?100:Math.min(99.9,progress.overall);
   const shown=useProgressMotion(percent,done||failed);
   const tone=failed?"error":done?"success":"processing";

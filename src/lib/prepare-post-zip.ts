@@ -4,9 +4,9 @@ import { API_URL } from "@/components/portal/category/CategoryGrid";
 const BATCH_SIZE=20;
 type Plan = {token:string;total:number;parts:number;part_size:number};
 type DocumentBatch = {part:number;documents:{name:string;document:object}[];adsense_policy?:object;report_instructions?:string};
-type WorkerReply = {type:"progress"|"batch-done";count:number}|{type:"ready";blob:Blob}|{type:"error";message:string};
+type WorkerReply = {type:"progress";count:number;total?:number}|{type:"batch-done";count:number}|{type:"ready";blob:Blob}|{type:"error";message:string};
 
-export function workerRequest(worker:Worker, message:object, expected:"batch-done"|"ready", signal:AbortSignal, progress:(count:number)=>void):Promise<WorkerReply>{
+export function workerRequest(worker:Worker, message:object, expected:"batch-done"|"ready", signal:AbortSignal, progress:(count:number,total?:number)=>void):Promise<WorkerReply>{
   return new Promise((resolve,reject)=>{
     const timeout=window.setTimeout(()=>{cleanup();reject(new Error("Browser ZIP processing timed out. Narrow the export or try again."));},120000);
     function cleanup(){
@@ -20,7 +20,7 @@ export function workerRequest(worker:Worker, message:object, expected:"batch-don
     function failed(){cleanup();reject(new Error("Browser ZIP worker failed."));}
     function receive(event:MessageEvent<WorkerReply>){
       const reply=event.data;
-      if(reply.type==="progress"){progress(reply.count);return;}
+      if(reply.type==="progress"){progress(reply.count,reply.total);return;}
       cleanup();
       if(reply.type==="error")reject(new Error(reply.message));
       else if(reply.type===expected)resolve(reply);
@@ -36,7 +36,7 @@ export function workerRequest(worker:Worker, message:object, expected:"batch-don
 }
 
 
-export type PostZipProgress = {processed:number;total:number;phase:"planning"|"json"|"zip"};
+export type PostZipProgress = {processed:number;total:number;phase:"planning"|"json"|"zip";zipDone?:number;zipTotal?:number};
 export async function preparePostZip({endpoint=API_URL+"/admin/post-export-manager/",scope="all",category="all",status="published",signal,onProgress}:{endpoint?:string;scope?:string;category?:string;status?:string;signal:AbortSignal;onProgress:(p:PostZipProgress)=>void}){
   let worker:Worker|null=null;
   async function request(body:object){
@@ -67,7 +67,7 @@ export async function preparePostZip({endpoint=API_URL+"/admin/post-export-manag
       if(reply.type!=="batch-done"||reply.count!==Math.min(part*BATCH_SIZE,plan.total))throw new Error("Unexpected prepared file count.");
     }
     onProgress({processed:plan.total,total:plan.total,phase:"zip"});
-    const result=await workerRequest(worker,{type:"finish",total:plan.total},"ready",signal,()=>{});
+    const result=await workerRequest(worker,{type:"finish",total:plan.total},"ready",signal,(zipDone,zipTotal)=>onProgress({processed:plan.total,total:plan.total,phase:"zip",zipDone,zipTotal}));
     if(result.type!=="ready"||!(result.blob instanceof Blob)||!result.blob.size)throw new Error("Invalid prepared ZIP.");
     signal.throwIfAborted();
     return {blob:result.blob,total:plan.total,categories:[...categories],slug};

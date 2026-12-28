@@ -25,6 +25,10 @@ self.onmessage=async ({data})=>{
     }else if(data?.type==="finish"){
       if(count!==data.total)throw new Error("Incomplete export.");
       const issues=new Map();
+      let finalized=0;
+      const finalTotal=reports.length+6;
+      const reportProgress=()=>self.postMessage({type:"progress",count:finalized,total:finalTotal});
+      reportProgress();
       function addIssue(issue,r){
         if(!issues.has(issue))issues.set(issue,new Map());
         issues.get(issue).set(r.post_id,identity(r));
@@ -38,13 +42,20 @@ self.onmessage=async ({data})=>{
         for(const note of (typeof advice==="string"?advice.split(" | "):Array.isArray(advice)?advice:[]))if(note)addIssue("Advisory: "+note,r);
         if(r.content_audit?.status!=="current")addIssue("Coverage: "+(r.content_audit?.status||"not_checked"),r);
         for(const row of r.seo?.rows||[])if(["warning","failed"].includes(row.status))addIssue("SEO: "+(row.id||""),r);
+        finalized++;reportProgress();
       }
       await zip.add("reports/combined-seo-report.json",{posts:reports.map(r=>({...identity(r),...r.seo}))});
+      finalized++;reportProgress();
       await zip.add("reports/combined-audit-report.json",{expected_audit_version:reports[0]?.content_audit?.expected_audit_version??null,posts:reports.map(r=>({...identity(r),...r.content_audit}))});
+      finalized++;reportProgress();
       await zip.add("reports/combined-adsense-readiness.json",{posts:reports.map(r=>({...identity(r),...r.adsense_readiness})),...adsensePolicy,limitations:"Manual verification required; no approval prediction."});
+      finalized++;reportProgress();
       await zip.add("reports/combined-issues.json",{issues:[...issues].map(([issue,posts])=>({issue,kind:issue.startsWith("Advisory: ")?"advisory":issue.startsWith("Coverage: ")?"coverage":"finding",posts:[...posts.values()]}))});
+      finalized++;reportProgress();
       await zip.add("reports/export-summary.json",{expected_audit_version:reports[0]?.content_audit?.expected_audit_version??null,total_posts:count,report_count:reports.length,audit_status:Object.fromEntries(["current","stale","not_checked"].map(status=>[status,reports.filter(r=>r.content_audit?.status===status).length]))});
+      finalized++;reportProgress();
       await zip.add("AI-INSTRUCTIONS.md",instructions);
+      finalized++;reportProgress();
       const blob=zip.finish(count+reports.length+6);
       self.postMessage({type:"ready",blob});
     }else if(data?.type==="bundle"){

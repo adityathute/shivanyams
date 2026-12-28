@@ -4,7 +4,7 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, HubCollectionSkeleton } from "@/components/admin/ManagementPageSkeleton";
+import { ManagementPageSkeleton, ManagementRowsSkeleton, HubCollectionSkeletonBody } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
@@ -167,12 +167,12 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
           <div className="admin-top-actions">
             <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button management-icon-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/>{!staff && <span>Refresh</span>}</button>
+            {staff && <button type="button" className="admin-secondary-button management-icon-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}
           </div>
         </header>
-        {!staff && !control && inboxPending && !error && <HubCollectionSkeleton/>}
-        {control && <section className="admin-post-panel">
-          <div className="admin-panel-heading"><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div></div>
+        {(!staff || control) && <section className="admin-post-panel">
+          <div className={"admin-panel-heading"+(!staff?" notification-collection-heading":"")}><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div>{!staff && <button type="button" className="admin-secondary-button notification-collection-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}</div>
+          {control ? <>
           {!staff && <div className="notification-toolbar">
             <div className="notification-switch-group">
               <button type="button" role="switch" className="notification-switch" aria-label="Automatic notification collection" aria-checked={control.automatic_enabled} disabled={controlBusy || (!control.schedule_allowed && !control.automatic_enabled)} onClick={() => void collectionAction({ action: "set_automatic", enabled: !control.automatic_enabled })}><span aria-hidden="true" /></button>
@@ -199,7 +199,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
               ].map(([label, value]) => <div className="notification-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}
             </div>}
           </div>
-
+          </> : error ? <p className="admin-error" role="alert">{error}</p> : <HubCollectionSkeletonBody/>}
         </section>}
 
         <section className="admin-post-panel notification-tab-panel">

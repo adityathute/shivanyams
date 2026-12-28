@@ -98,3 +98,9 @@
  .management-route[data-workspace="admin"] .achievements-workspace .management-compact-header .admin-top-actions>.admin-primary-button{flex:0 1 auto;min-width:0}
  .management-route[data-workspace="admin"] .vps-health-page :is(.vps-health-overview,.vps-health-resource){padding:12px}
 }
+
+/* Content Hub refresh belongs to the collection card, not the page header. */
+.management-route[data-workspace="admin"] .admin-panel-heading.notification-collection-heading{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left;padding:12px}
+.management-route[data-workspace="admin"] .notification-collection-heading>div:first-child{flex:1 1 auto;min-width:0;text-align:left;margin:0}
+.management-route[data-workspace="admin"] .notification-collection-heading .notification-collection-refresh{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;margin:0;box-sizing:border-box}
+@media(max-width:700px){.management-route[data-workspace="admin"] .admin-panel-heading.notification-collection-heading{padding:10px;gap:8px}}

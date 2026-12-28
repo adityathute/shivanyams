@@ -77,3 +77,16 @@ test("Add New Post uses one skeleton at the parent, route, auth and editor bound
  assert.match(page,/loading: \(\) => <PostEditorSkeleton creating\s*\/>/);
  assert.match(page,/if \(!isAdmin\) return <main/);
 });
+
+test("Content Hub collection refresh stays available in the card and matches its skeleton",()=>{
+ const page=read("./notifications/ContentNotificationsWorkspace.tsx");
+ const header=page.slice(page.indexOf("<header"),page.indexOf("</header>"));
+ assert.match(header,/\{staff && <button/);
+ assert.doesNotMatch(header,/notification-collection-refresh/);
+ assert.match(page,/\{\(!staff \|\| control\) && <section/);
+ assert.match(page,/notification-collection-refresh.*aria-label="Refresh notifications"/);
+ assert.match(page,/<HubCollectionSkeletonBody\/>/);
+ const sk=read("../../components/admin/ManagementPageSkeleton.tsx");
+ assert.match(sk,/notification-collection-refresh/);
+ assert.match(sk,/kind!=="seoReview"&&kind!=="hub"/);
+});

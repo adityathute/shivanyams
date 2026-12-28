@@ -55,7 +55,7 @@
 .command-center-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:.5rem; flex-wrap:wrap; }
 .command-center-heading p { margin:.2rem 0; }
 .command-center-traffic-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; margin:.6rem 0; }
-.command-center-traffic-totals strong,.command-center-quality strong { display:block; font-size:1.35rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.command-center-traffic-totals strong { display:block; font-size:1.35rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .command-center-chart { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.45rem; padding:.5rem 0; min-height:112px; }
 .command-center-chart-column { display:grid; grid-template-rows:auto 74px auto; gap:.25rem; align-items:end; text-align:center; min-width:0; }
 .command-center-chart-column small { font-size:.68rem; overflow-wrap:anywhere; }
@@ -66,15 +66,6 @@
 .command-center-table th,.command-center-table td { padding:.45rem .15rem; border-top:1px solid var(--cc-border); text-align:right; }
 .command-center-table th:first-child { text-align:left; font-weight:500; }
 .command-center-table thead th { color:var(--cc-muted); font-weight:600; }
-.command-center-insights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; }
-.command-center-quality { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin:.6rem 0; }
-.command-center-quality > div { border:1px solid var(--cc-border); padding:.55rem; border-radius:.5rem; }
-.command-center-quality [data-priority="No flags"] strong { color:#16803c; }
-.command-center-quality [data-priority="Review"] strong { color:#b66b05; }
-.command-center-quality [data-priority="High"] strong { color:#dc2626; }
-[data-theme="dark"] .command-center-quality [data-priority="No flags"] strong { color:#86efac; }
-[data-theme="dark"] .command-center-quality [data-priority="Review"] strong { color:#fcd34d; }
-[data-theme="dark"] .command-center-quality [data-priority="High"] strong { color:#fca5a5; }
 .command-center-links { display:grid; }
 .command-center-links a { display:flex; align-items:center; gap:.45rem; min-height:2.4rem; border-top:1px solid var(--cc-border); font-size:.8rem; color:inherit; text-decoration:none; overflow-wrap:anywhere; }
 .command-center-links a > span:first-child { flex:1; }
@@ -82,7 +73,7 @@
 .command-center a:focus-visible,.command-center button:focus-visible { outline:2px solid var(--cc-accent); outline-offset:3px; }
 .command-center-error { border:1px solid var(--cc-border); border-radius:.6rem; padding:.65rem; color:var(--cc-text); margin:0; }
 @media(max-width:1023px) { .command-center-main { grid-template-columns:1fr; } }
-@media(max-width:639px) { .command-center-insights { grid-template-columns:1fr; } .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } .command-center-chart { gap:.25rem; } .command-center-quality > div { padding:.35rem; } }
+@media(max-width:639px) { .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } .command-center-chart { gap:.25rem; } }
 
 /* TASK-005.03: compact Midnight Cyan header, isolated from dashboard cards. */
 .command-center .command-live-header { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; min-width:0; gap:.45rem; padding:.75rem 1.1rem; color:#e6edf5; background:#1C2C42; background-image:none; }
@@ -180,3 +171,18 @@
 .command-action-count[data-pending="true"] { color:var(--cc-accent); }
 .command-action-footer { border-top:1px solid var(--cc-border); padding-top:.65rem; margin-top:auto; display:grid; gap:.25rem; }
 @media(max-width:639px) { .command-action-group .command-center-links a { min-height:44px; } }
+
+/* Command Center only: SDK animated numbers, changed clock digits and subtle hover. */
+.command-center .command-animated-number { min-width:0; max-width:100%; font-variant-numeric:tabular-nums; }
+.command-center .command-animated-number > .admin-responsive-number { max-width:100%; }
+.command-clock-roll { display:inline-flex; align-items:baseline; white-space:nowrap; }
+.command-clock-digit { display:inline-grid; width:.62em; overflow:hidden; vertical-align:baseline; text-align:center; }
+.command-clock-digit > span { display:block; animation:command-clock-digit-in .28s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes command-clock-digit-in { from { transform:translateY(72%) rotateX(-42deg); opacity:.2; } to { transform:translateY(0) rotateX(0); opacity:1; } }
+.command-center .command-center-metric { position:relative; transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.command-center .command-center-metrics { padding:7px 7px 10px; }
+@media(hover:hover) and (pointer:fine) {
+  .command-center .command-center-metric:hover { z-index:1; transform:scale(1.018); border-color:var(--kpi-accent); box-shadow:0 4px 12px #0e749020; }
+  [data-theme="dark"] .command-center .command-center-metric:hover { box-shadow:0 4px 12px #0005; }
+}
+@media(prefers-reduced-motion:reduce) { .command-clock-digit > span { animation:none; } .command-center .command-center-metric { transition:none; } .command-center .command-center-metric:hover { transform:none; } }

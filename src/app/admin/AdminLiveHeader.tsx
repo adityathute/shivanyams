@@ -6,15 +6,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RefreshIcon } from "shivanya-ui";
-import { AnimatedNumber } from "@/components/admin/AnimatedNumber";
-import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
+import { CommandNumber, RollingClock } from "./CommandNumber";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 
 import { advanceTrafficRange, initialTrafficRange, trafficBarGroups, formatTrafficAge, type TrafficRange } from "./traffic-range";
 
 type History = { checked_at: string; buckets: number[]; bucket_seconds: number };
-type Live = { checked_at: string; total: number; buckets: number[]; bucket_seconds: number; minute_buckets: number[]; five_minute_buckets: number[]; history: Record<"1h" | "24h", History> };
+type Live = { checked_at: string; total_checked_at?: string; total: number; buckets: number[]; bucket_seconds: number; minute_buckets: number[]; five_minute_buckets: number[]; history: Record<"1h" | "24h", History> };
 type RangeMode = "auto" | TrafficRange;
 const rangeLabels: Record<TrafficRange, string> = { "60s": "60s", "5m": "5m", "1h": "1h", "24h": "24h" };
 const zone = "Asia/Kolkata";
@@ -68,7 +67,7 @@ function TrafficWave({ samples, minutes, range, mode, onMode, cutoff }: { sample
   const barMax = Math.max(1, ...(bars.values ?? []));
   const recent = samples?.reduce((sum, v) => sum + v, 0);
   return <div className="command-live-activity">
-    <div className="command-live-top"><span title={cutoff ? `Completed data through ${clockFormat.format(new Date(cutoff))} IST` : "Traffic unavailable"}>LIVE TRAFFIC · {rangeLabels[range]}</span><select className="command-live-range" aria-label="Traffic time range" value={mode} onChange={event => onMode(event.target.value as RangeMode)}><option value="auto">AUTO</option>{(Object.keys(rangeLabels) as TrafficRange[]).map(key => <option key={key} value={key}>{rangeLabels[key]}</option>)}</select><strong>{recent === undefined ? "—" : <>+<ResponsiveNumber value={recent}/></>}</strong></div>
+    <div className="command-live-top"><span title={cutoff ? `Completed data through ${clockFormat.format(new Date(cutoff))} IST` : "Traffic unavailable"}>LIVE TRAFFIC · {rangeLabels[range]}</span><select className="command-live-range" aria-label="Traffic time range" value={mode} onChange={event => onMode(event.target.value as RangeMode)}><option value="auto">AUTO</option>{(Object.keys(rangeLabels) as TrafficRange[]).map(key => <option key={key} value={key}>{rangeLabels[key]}</option>)}</select><strong>{recent === undefined ? "—" : <>+<CommandNumber value={recent}/></>}</strong></div>
     <svg className="command-live-wave" viewBox="0 0 300 52" preserveAspectRatio="none" role="img" aria-label={samples ? `Website views over ${range}, twelve completed intervals, ending ${cutoff ?? "unknown"}: ${samples.join(", ")}` : "Traffic unavailable"}>
       <path d="M0 10H300 M0 29H300 M0 48H300" stroke="#9BAFC7" strokeOpacity=".18" strokeDasharray="3 5" fill="none"/>
       {samples && <><path d={`${path} L300,52 L0,52 Z`} fill="#69D6DD" fillOpacity=".12"/><path d={path} fill="none" stroke="#69D6DD" strokeWidth="5" strokeOpacity=".12" vectorEffect="non-scaling-stroke"/><path d={path} fill="none" stroke="#69D6DD" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/></>}
@@ -77,7 +76,7 @@ function TrafficWave({ samples, minutes, range, mode, onMode, cutoff }: { sample
       const v = bars.values?.[i];
       const older = formatTrafficAge((bars.count-i)*bars.seconds);
       const newer = formatTrafficAge((bars.count-i-1)*bars.seconds);
-      return <div key={`${range}-${i}`} title={`${v === undefined ? "Unavailable" : count(v)} views · ${older}–${newer} before cutoff`}><small>{v === undefined ? "—" : <ResponsiveNumber value={v}/>}</small><div className="command-live-minute-track"><span style={{height:`${v === undefined ? 0 : v / barMax * 100}%`}}/></div><small>−{older}</small></div>;
+      return <div key={`${range}-${i}`} title={`${v === undefined ? "Unavailable" : count(v)} views · ${older}–${newer} before cutoff`}><small>{v === undefined ? "—" : <CommandNumber value={v}/>}</small><div className="command-live-minute-track"><span style={{height:`${v === undefined ? 0 : v / barMax * 100}%`}}/></div><small>−{older}</small></div>;
     })}</div>
   </div>;
 }
@@ -100,7 +99,7 @@ function HeaderClock() {
     }).catch(() => { if (alive) setCalendar({ day, text: null }); });
     return () => { alive = false; };
   }, [day]);
-  return <div className="command-live-clock"><span>{now ? dayFormat.format(now) : "—"}</span><time className="command-live-digits">{now ? clockFormat.format(now) : "--:--:--"}</time><small>{now ? dateFormat.format(now) : "—"} · IST</small><small lang="mr" title="Approximate amanta date at Maharashtra reference sunrise; verify with a local Panchang">{calendar?.day === day && calendar.text ? calendar.text + " (अंदाजे)" : "पंचांग उपलब्ध नाही"}</small></div>;
+  return <div className="command-live-clock"><span>{now ? dayFormat.format(now) : "—"}</span><time className="command-live-digits" dateTime={now?.toISOString()}><RollingClock value={now ? clockFormat.format(now) : "--:--:--"}/></time><small>{now ? dateFormat.format(now) : "—"} · IST</small><small lang="mr" title="Approximate amanta date at Maharashtra reference sunrise; verify with a local Panchang">{calendar?.day === day && calendar.text ? calendar.text + " (अंदाजे)" : "पंचांग उपलब्ध नाही"}</small></div>;
 }
 
 export default function AdminLiveHeader({ account }: { account: string }) {
@@ -129,12 +128,12 @@ export default function AdminLiveHeader({ account }: { account: string }) {
         const response = await authenticatedFetch(getPortalApiUrl("admin/live-website-views/"), { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Unavailable");
         const data = await response.json() as Live;
-        if (!valid(data.total) || data.bucket_seconds !== 5 || !Array.isArray(data.buckets) || data.buckets.length !== 12 || !data.buckets.every(valid) || !Array.isArray(data.minute_buckets) || data.minute_buckets.length !== 5 || !data.minute_buckets.every(valid) || data.minute_buckets[4] !== data.buckets.reduce((sum, v) => sum + v, 0) || !Number.isFinite(Date.parse(data.checked_at))) throw new Error("Invalid snapshot");
+        if (!valid(data.total) || (data.total_checked_at !== undefined && !Number.isFinite(Date.parse(data.total_checked_at))) || data.bucket_seconds !== 5 || !Array.isArray(data.buckets) || data.buckets.length !== 12 || !data.buckets.every(valid) || !Array.isArray(data.minute_buckets) || data.minute_buckets.length !== 5 || !data.minute_buckets.every(valid) || data.minute_buckets[4] !== data.buckets.reduce((sum, v) => sum + v, 0) || !Number.isFinite(Date.parse(data.checked_at))) throw new Error("Invalid snapshot");
         if (!validSeries(data.five_minute_buckets, 12) || data.five_minute_buckets.reduce((sum, v) => sum + v, 0) !== data.minute_buckets.reduce((sum, v) => sum + v, 0) || !validHistory(data.history?.["1h"], 300) || !validHistory(data.history?.["24h"], 7200)) throw new Error("Invalid traffic history");
         if (!controller.signal.aborted) {
           rangeState.current = advanceTrafficRange(rangeState.current, data.checked_at, data.buckets.reduce((sum, v) => sum + v, 0), data.minute_buckets.reduce((sum, v) => sum + v, 0));
           setAutoRange(rangeState.current.range);
-          setSnapshot(data); setStale(Date.now() - Date.parse(data.checked_at) > 20000);
+          setSnapshot(data); setStale(Date.now() - Date.parse(data.total_checked_at ?? data.checked_at) > 20000);
         }
       } catch { if (!controller.signal.aborted) setStale(true); }
       finally { running = false; if (!controller.signal.aborted) setRefreshing(false); }
@@ -151,7 +150,7 @@ export default function AdminLiveHeader({ account }: { account: string }) {
   return <header className="command-center-hero command-live-header">
     <div className="command-live-top"><h1>SHIVANYAMS · COMMAND CENTER</h1><button type="button" aria-label="Refresh live views" title="Refresh live views" onClick={() => { setManualSpin(true); setRevision(value => value + 1); }} disabled={refreshing || manualSpin} data-animating={manualSpin} className="command-live-refresh"><RefreshIcon size={17} style={{ color: "inherit" }}/></button></div>
     <div className="command-live-main">
-      <div className="command-live-counter"><div className="command-live-label"><i data-stale={stale || !snapshot}/>{stale ? "LAST KNOWN WEBSITE VIEWS" : "LIVE WEBSITE VIEWS"}</div><strong className="command-live-digits" title="All recorded public and classified website views; excludes post events and dashboard routes">{snapshot ? <AnimatedNumber value={snapshot.total} fromCurrent/> : "—"}</strong><small className="command-live-rate">{totalRecent === undefined ? "—" : `+${(totalRecent / 60).toLocaleString("en-IN", {maximumFractionDigits: 1})}/sec avg · 60s`}</small><small>All time{snapshot && ` · ${clockFormat.format(new Date(snapshot.checked_at))}`}</small></div>
+      <div className="command-live-counter"><div className="command-live-label"><i data-stale={stale || !snapshot}/>{stale ? "LAST KNOWN WEBSITE VIEWS" : "LIVE WEBSITE VIEWS"}</div><strong className="command-live-digits" title="All recorded public and classified website views; excludes post events and dashboard routes">{snapshot ? <CommandNumber value={snapshot.total}/> : "—"}</strong><small className="command-live-rate">{totalRecent === undefined ? "—" : <><CommandNumber value={totalRecent / 60} decimals={1} prefix="+"/>/sec avg · 60s</>}</small><small>All time{snapshot && ` · ${clockFormat.format(new Date(snapshot.total_checked_at ?? snapshot.checked_at))}`}</small></div>
       <TrafficWave samples={samples} minutes={snapshot?.minute_buckets} range={range} mode={mode} onMode={setMode} cutoff={cutoff}/>
       <HeaderClock/>
     </div>

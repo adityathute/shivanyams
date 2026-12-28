@@ -8,9 +8,8 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { BadgeIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "@/components/admin/AdminLoadingSkeleton";
-import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
+import { CommandNumber, CommandNumberMotion } from "./CommandNumber";
 import { useAdminNotificationCounts, type AdminNotificationCounts } from "@/components/admin/AdminNotificationCount";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
@@ -21,7 +20,7 @@ import "./command-center.css";
 
 type Summary = CommandSummary;
 const number = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-IN") : "—";
-const responsive = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? <ResponsiveNumber value={value}/> : "—";
+const responsive = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? <CommandNumber value={value}/> : "—";
 const timestamp = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value)) + " IST" : "—";
 const periodLabels = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
 
@@ -99,7 +98,7 @@ export default function AdminCommandCenter() {
   if (loading) return <AdminLoadingSkeleton fullPage />;
   if (!isAdmin || !account) return null;
   const maxViews = Math.max(1, ...(summary?.daily.map(row => row.views) ?? []));
-  return <main className="admin-page"><div className="admin-shell command-center">
+  return <CommandNumberMotion><main className="admin-page"><div className="admin-shell command-center">
     <AdminLiveHeader key={account} account={account}/>
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
     <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
@@ -116,9 +115,5 @@ export default function AdminCommandCenter() {
       </section>
       <ActionCenter counts={counts}/>
     </div>
-    <div className="command-center-insights">
-      <section className="command-center-card"><div className="command-center-heading"><h2>Content health</h2><Link href="/admin/seo/content-audit" prefetch={false}>Audit →</Link></div><p>Saved audit · {timestamp(summary?.audit?.checked_at)}</p><div className="command-center-quality">{(["No flags", "Review", "High"] as const).map(priority => <div key={priority} data-priority={priority}><small>{priority}</small><strong>{summary?.audit ? responsive(summary.audit.priorities[priority] ?? 0) : "—"}</strong></div>)}</div><p>{responsive(summary?.audit?.compared)} posts compared. Saved findings are advisory, not proof of content accuracy.</p><div className="command-center-quick"><Link href="/admin/seo" prefetch={false}>SEO overview</Link><Link href="/admin/seo/adsense-readiness" prefetch={false}>AdSense readiness</Link></div></section>
-      <section className="command-center-card"><div className="command-center-heading"><h2>Revenue intelligence</h2><BadgeIcon size={18}/></div><p>Future AdSense integration</p><div className="command-center-quality">{["Today", "This month", "Lifetime"].map(label => <div key={label}><small>{label}</small><strong>—</strong></div>)}</div><p>No earnings data connected. No requests are made for revenue.</p><Link href="/admin/seo/adsense-readiness" prefetch={false}>View AdSense readiness →</Link></section>
-    </div>
-  </div></main>;
+  </div></main></CommandNumberMotion>;
 }

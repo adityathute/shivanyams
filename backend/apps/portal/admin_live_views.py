@@ -12,7 +12,7 @@ from .models import ExcludedTrafficEvent, WebsiteView
 from .permissions import IsPortalAdmin
 from .staff_dashboard import PrivateStaffView
 
-CACHE_KEY = "portal:admin-live-website-views:v3"
+CACHE_KEY = "portal:admin-live-website-views:v4"
 HISTORY_CACHE_KEYS = {"1h": "portal:admin-live-history:1h:v1", "24h": "portal:admin-live-history:24h:v1"}
 HISTORY_TTL = {"1h": 60, "24h": 300}
 CACHE_SECONDS = 5
@@ -28,10 +28,11 @@ def live_snapshot(now):
     minute_buckets = [0] * 5
     buckets = [0] * 12
     five_minute_buckets = [0] * 12
-    public = WebsiteView.objects.filter(viewed_at__lt=end)
-    excluded = ExcludedTrafficEvent.objects.filter(source="website", viewed_at__lt=end)
+    # The lifetime counter includes the current incomplete interval, unlike the graph.
+    public = WebsiteView.objects.filter(viewed_at__lt=now)
+    excluded = ExcludedTrafficEvent.objects.filter(source="website", viewed_at__lt=now)
     for events in (public, excluded):
-        seconds = events.filter(viewed_at__gte=start).order_by().annotate(
+        seconds = events.filter(viewed_at__gte=start, viewed_at__lt=end).order_by().annotate(
             second=TruncSecond("viewed_at", tzinfo=utc_timezone.utc),
         ).values("second").annotate(total=Count("pk"))
         for row in seconds:
@@ -43,7 +44,8 @@ def live_snapshot(now):
             index = int((row["second"] - recent_start).total_seconds()) // 5
             if 0 <= index < 12:
                 buckets[index] += row["total"]
-    return {"checked_at": end.isoformat(), "total": public.count() + excluded.count(),
+    return {"checked_at": end.isoformat(), "total_checked_at": now.isoformat(),
+            "total": public.count() + excluded.count(),
             "buckets": buckets, "bucket_seconds": 5, "minute_buckets": minute_buckets,
             "five_minute_buckets": five_minute_buckets}
 

@@ -5,7 +5,7 @@ from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from apps.portal.admin_live_views import CACHE_KEY, HISTORY_CACHE_KEYS, history_snapshot
+from apps.portal.admin_live_views import CACHE_KEY, HISTORY_CACHE_KEYS, history_snapshot, live_snapshot
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import ExcludedTrafficEvent, WebsiteView, WebsiteVisitor
 
@@ -60,3 +60,19 @@ class AdminLiveViewsTests(APITestCase):
         self.assertEqual(sum(day["buckets"]), 6)
         self.assertEqual(day["buckets"][0], 1)
         self.assertEqual(day["buckets"][-1], 5)
+
+    def test_total_includes_current_interval_without_changing_completed_graph(self):
+        visitor = WebsiteVisitor.objects.create(visitor_id="live-total-browser")
+        for stamp in (self.now - timedelta(seconds=1), self.now + timedelta(seconds=1)):
+            row = WebsiteView.objects.create(visitor=visitor, path="/jobs")
+            WebsiteView.objects.filter(pk=row.pk).update(viewed_at=stamp)
+        row = ExcludedTrafficEvent.objects.create(source="website", kind="admin")
+        ExcludedTrafficEvent.objects.filter(pk=row.pk).update(viewed_at=self.now + timedelta(seconds=1))
+        before = live_snapshot(self.now)
+        after = live_snapshot(self.now + timedelta(seconds=2))
+        self.assertEqual(before["total"], 1)
+        self.assertEqual(after["total"], 3)
+        self.assertEqual(after["checked_at"], before["checked_at"])
+        self.assertEqual(after["buckets"], before["buckets"])
+        self.assertEqual(after["minute_buckets"], before["minute_buckets"])
+        self.assertEqual(after["total_checked_at"], (self.now + timedelta(seconds=2)).isoformat())

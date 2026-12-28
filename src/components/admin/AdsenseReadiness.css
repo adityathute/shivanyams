@@ -21,7 +21,7 @@
 .adsense-readiness .readiness-policy-link{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--audit-border);border-radius:8px;color:var(--audit-accent);text-transform:capitalize;text-decoration:none;font-size:13px}
 .adsense-readiness .readiness-policy-link:hover{background:var(--audit-soft)}
 @media(max-width:1100px){.adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .audit-tabs{flex-wrap:wrap}.adsense-readiness .admin-topbar>.admin-top-actions>:last-child{grid-column:1/-1}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}
+@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .audit-tabs{flex-wrap:wrap}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}
 
 /* Evidence panels shared by both workspaces. */
 .adsense-readiness .readiness-row[open]{border-color:color-mix(in srgb,var(--audit-accent) 28%,var(--audit-border))}
@@ -42,3 +42,17 @@
 .adsense-readiness .readiness-row-meta small{line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:850px){.adsense-readiness .readiness-manual-checks{grid-template-columns:1fr}}
 @media(max-width:650px){.adsense-readiness .readiness-evidence-grid{grid-template-columns:1fr}.adsense-readiness .readiness-evidence{padding:9px;gap:9px}.adsense-readiness .readiness-evidence-card{padding:10px}.adsense-readiness .readiness-manual-checks>li{flex-wrap:wrap;gap:6px}.adsense-readiness .readiness-row-meta{max-width:42%}}
+
+/* Match compact management headers and keep report actions in the overview. */
+.adsense-readiness .readiness-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:nowrap;min-width:0}
+.adsense-readiness .readiness-overview-heading>div:first-child{flex:1;min-width:0;text-align:start}
+.adsense-readiness .readiness-overview-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.adsense-readiness .readiness-overview-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-height:34px;box-sizing:border-box;padding:0 10px;white-space:nowrap}
+.adsense-readiness .readiness-overview-actions>button svg{flex:none}
+@media(max-width:700px){
+ .adsense-readiness .readiness-overview-actions{gap:6px}
+ .adsense-readiness .readiness-overview-actions>button{width:34px;min-width:34px;padding:0}
+ .adsense-readiness .readiness-overview-actions>button>span:not(.management-refresh-glyph){display:none}
+ .management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header>div:first-child,.management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header-copy{padding-inline-end:40px}
+ .management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header .management-icon-back{inset-inline-end:0}
+}

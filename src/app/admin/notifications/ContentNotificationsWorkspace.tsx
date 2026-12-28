@@ -6,6 +6,7 @@
 "use client";
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ContentHubSkeleton, HubTabLabel, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, HubFilterIcon, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
+import { StaffCategoryBadge } from "@/components/staff/StaffPostBadges";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
@@ -13,7 +14,7 @@ import Link from "next/link";
 import { AdminNotificationCount } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, EyeIcon, FileTextIcon, CheckIcon, HistoryIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -236,10 +237,10 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
             <table className="admin-post-table"><thead><tr>{INBOX_COLUMNS.map(label=><th key={label}>{label}</th>)}</tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
-                <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td>{row.possible_categories.join(", ")}</td>
+                <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td><div className="notification-category-list">{[...new Set(row.possible_categories)].map(category=><StaffCategoryBadge key={category} category={category.toLowerCase().replaceAll("_"," ").replace(/\s+/g,"-")}/>)}{row.possible_categories.length===0&&<span>—</span>}</div></td>
                 <td><a href={row.source_url} target="_blank" rel="noopener noreferrer">{row.source_key} ({row.document_type})</a></td>
                 <td><StatusLabel status={row.status} /></td><td>{new Date(row.last_seen_at).toLocaleString()}</td>
-                <td>{staff ? <a href={row.source_url} target="_blank" rel="noopener noreferrer">View notice</a> : <div className="notification-row-actions"><Link className="admin-secondary-button" href={"/admin/notifications/" + row.id}>Review JSON</Link> {row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}>Mark reviewed</button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}>Dismiss</button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}>Reopen</button>}</div>}</td>
+                <td>{staff ? <div className="notification-row-actions"><a className="admin-secondary-button" href={row.source_url} target="_blank" rel="noopener noreferrer"><EyeIcon size={14}/><span>View notice</span></a></div> : <div className="notification-row-actions"><Link className="admin-secondary-button" href={"/admin/notifications/" + row.id}><FileTextIcon size={14}/><span>Review JSON</span></Link> {row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}><CheckIcon size={14}/><span>Mark reviewed</span></button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Dismiss</span></button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}><HistoryIcon size={14}/><span>Reopen</span></button>}</div>}</td>
               </tr>)}</tbody>
             </table>
           </div>)}

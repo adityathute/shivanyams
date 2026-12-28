@@ -541,3 +541,14 @@
 .notification-admin .notification-filter-icon {position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--admin-muted,#64748b);z-index:1;}
 .notification-admin .notification-inbox-filters .notification-filter-with-icon select.shivanya-select {padding-inline-start:31px;}
 @media(max-width:480px){.notification-admin .notification-filter-icon{inset-inline-start:7px;width:13px;height:13px}.notification-admin .notification-inbox-filters .notification-filter-with-icon select.shivanya-select{padding-inline-start:24px;padding-inline-end:23px}.notification-admin .notification-inbox-filters .notification-filter-with-icon .shivanya-select-arrow{right:8px}}
+
+/* Reuse the post-management category badges and keep action icons aligned. */
+.notification-admin .notification-category-list{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;min-width:0}
+.notification-admin .notification-category-list .admin-category-badge{white-space:nowrap;max-width:100%}
+.notification-admin .notification-row-actions>.admin-secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background-color .15s,border-color .15s,color .15s}
+.notification-admin .notification-row-actions>.admin-secondary-button svg{flex:none}
+.notification-admin .notification-row-actions>.admin-secondary-button:hover:not(:disabled){background:#e4edfc;border-color:#a9c8f4;color:#075be8}
+.notification-admin .notification-row-actions>.admin-secondary-button:focus-visible{outline:2px solid #075be8;outline-offset:2px}
+[data-theme=dark] .notification-admin .notification-row-actions>.admin-secondary-button:hover:not(:disabled){background:#293d58;border-color:#526e99;color:#bfdbfe}
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th,td):last-child{width:350px}
+@media(prefers-reduced-motion:reduce){.notification-admin .notification-row-actions>.admin-secondary-button{transition:none}}

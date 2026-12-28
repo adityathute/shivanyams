@@ -1,7 +1,7 @@
 "use client";
 
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
-import { ArrowLeftIcon, MailIcon, StocksIcon, ClipboardIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, MailIcon, StocksIcon, ClipboardIcon, EyeIcon, FileTextIcon, CheckIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "./RefreshGlyph";
 import "../../styles/legacy/app/admin/notifications/notifications.css";
 import "./ManagementSegmentedTabs.css";
@@ -40,7 +40,7 @@ export function HubCollectionSkeletonBody({staff=false}:{staff?:boolean}={}){
   </div>;
 }
 export function HubRowsSkeleton({tab="inbox",staff=false,count=TABLE_PAGE_SIZE}:{tab?:NotificationTab;staff?:boolean;count?:number}={}){
-  return <div className={"admin-table-wrap "+(tab==="inbox"?"notification-inbox-scroll":"notification-source-scroll")} role="status" aria-label="Loading notification records" aria-busy="true"><table className={"admin-post-table admin-post-skeleton"+(tab==="inbox"?"":" notification-source-table")} aria-hidden="true"><thead><tr>{columns[tab].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{Array.from({length:count},(_,i)=><tr key={i}>{columns[tab].map((label,j)=><td key={label}>{tab==="inbox"&&j===5&&!staff?<div className="notification-row-actions">{["Review JSON","Mark reviewed","Dismiss"].map(action=><button key={action} type="button" disabled className="admin-secondary-button"><Bone width={action==="Mark reviewed"?"72px":action==="Review JSON"?"64px":"42px"} height="12px"/></button>)}</div>:<Bone width={j===0?"90%":j===3?"52px":"70%"} height="12px"/>}</td>)}</tr>)}</tbody></table></div>;
+  return <div className={"admin-table-wrap "+(tab==="inbox"?"notification-inbox-scroll":"notification-source-scroll")} role="status" aria-label="Loading notification records" aria-busy="true"><table className={"admin-post-table admin-post-skeleton"+(tab==="inbox"?"":" notification-source-table")} aria-hidden="true"><thead><tr>{columns[tab].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{Array.from({length:count},(_,i)=><tr key={i}>{columns[tab].map((label,j)=><td key={label}>{tab==="inbox"&&j===1?<div className="notification-category-list"><Bone width="66px" height="22px"/><Bone width="54px" height="22px"/></div>:tab==="inbox"&&j===5?<div className="notification-row-actions">{staff?<button type="button" disabled className="admin-secondary-button"><EyeIcon size={14}/><span>View notice</span></button>:<><button type="button" disabled className="admin-secondary-button"><FileTextIcon size={14}/><span>Review JSON</span></button><button type="button" disabled className="admin-secondary-button"><CheckIcon size={14}/><span>Mark reviewed</span></button><button type="button" disabled className="admin-secondary-button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Dismiss</span></button></>}</div>:<Bone width={j===0?"90%":j===3?"52px":"70%"} height="12px"/>}</td>)}</tr>)}</tbody></table></div>;
 }
 export function HubPaginationSkeleton(){return <div className="admin-table-footer notification-pagination admin-post-skeleton" aria-hidden="true"><Bone width="180px"/><div className="admin-pagination"><ManagementPageSize value={TABLE_PAGE_SIZE} options={[10,15,25,30,50,100]} disabled onChange={()=>{}}/><ManagementPaginationNav disabled/></div></div>;}
 export function ContentHubSkeleton({staff=false}:{staff?:boolean}={}){

@@ -5,7 +5,12 @@ from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from apps.portal.admin_live_views import CACHE_KEY, HISTORY_CACHE_KEYS, history_snapshot, live_snapshot
+from apps.portal.admin_live_views import (
+    CACHE_KEY,
+    HISTORY_CACHE_KEYS,
+    history_snapshot,
+    live_snapshot,
+)
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import ExcludedTrafficEvent, WebsiteView, WebsiteVisitor
 

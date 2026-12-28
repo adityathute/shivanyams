@@ -4,8 +4,6 @@ from collections import Counter
 from threading import Lock
 from uuid import UUID
 
-from .audit_run_progress import AuditRunProgress, read_audit_progress
-
 from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import Q
@@ -15,7 +13,12 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_audit_score import content_audit_score, content_audit_summary, saved_score_index
+from .audit_run_progress import AuditRunProgress, read_audit_progress
+from .content_audit_score import (
+    content_audit_score,
+    content_audit_summary,
+    saved_score_index,
+)
 from .duplicate_content import AUDIT_VERSION
 from .management.commands.audit_published_content import (
     AuditCapacityError,

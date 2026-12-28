@@ -1,4 +1,5 @@
 from unittest import TestCase
+
 from apps.portal.index_coverage_import import parse_count, parse_rows
 
 

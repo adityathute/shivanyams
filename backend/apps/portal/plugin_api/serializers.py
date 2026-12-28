@@ -1,5 +1,4 @@
 from urllib.parse import urlsplit
-from django.utils import timezone
 
 
 def localized(obj, field, lang):

@@ -1,18 +1,25 @@
-from django.db.models import Q, Prefetch
-from django.utils import timezone
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
-from rest_framework.throttling import AnonRateThrottle
-from rest_framework.exceptions import ValidationError, NotFound
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
+from rest_framework.views import APIView
 
-from ..models import Category, Post, PostDate, PostLink, ImportantLink, PostRequiredDocument, PostPhotoRequirement, PostSignatureRequirement
+from ..models import (
+    Category,
+    ImportantLink,
+    Post,
+    PostLink,
+    PostPhotoRequirement,
+    PostRequiredDocument,
+    PostSignatureRequirement,
+)
 from ..public_content import public_post_filter, public_video_filter
 from ..public_search import search_public_posts
-from .serializers import localized, serialize_post, safe_url
 from .deadlines import with_application_status
-from .response_cache import TTL, response_key, cache_backend
+from .response_cache import TTL, cache_backend, response_key
+from .serializers import localized, safe_url, serialize_post
 
 KINDS = ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools", "videos")
 
@@ -24,9 +31,9 @@ class PluginThrottle(AnonRateThrottle):
 
 class PluginView(APIView):
     action = None
-    authentication_classes = []
-    permission_classes = [AllowAny]
-    throttle_classes = [PluginThrottle]
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+    throttle_classes = (PluginThrottle,)
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)

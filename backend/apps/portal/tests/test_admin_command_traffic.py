@@ -8,7 +8,15 @@ from rest_framework.test import APITestCase
 
 from apps.portal.admin_command_traffic import CACHE_KEY, PERIODS, chart_windows
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, ExcludedTrafficEvent, Post, PostView, PostVisitor, WebsiteView, WebsiteVisitor
+from apps.portal.models import (
+    Category,
+    ExcludedTrafficEvent,
+    Post,
+    PostView,
+    PostVisitor,
+    WebsiteView,
+    WebsiteVisitor,
+)
 from apps.portal.visitor_analytics import account_key, browser_key
 
 

@@ -7,7 +7,11 @@ from django.core.cache import cache
 from django.test import TestCase
 
 from apps.portal.models import SeoMeasurement
-from apps.portal.seo_metrics import COMMAND_SEARCH_CACHE_KEY, measurement_state, refresh_measurement
+from apps.portal.seo_metrics import (
+    COMMAND_SEARCH_CACHE_KEY,
+    measurement_state,
+    refresh_measurement,
+)
 
 ORIGIN = "https://example.com"
 

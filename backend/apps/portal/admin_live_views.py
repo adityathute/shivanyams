@@ -1,5 +1,6 @@
 """Admin-only all-time website event count and completed short and cached historical traffic buckets."""
-from datetime import datetime, timedelta, timezone as utc_timezone
+from datetime import datetime, timedelta
+from datetime import timezone as utc_timezone
 from threading import Lock
 
 from django.core.cache import cache

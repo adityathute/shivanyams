@@ -9,8 +9,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_identity import author_names, enrich_post_authors
-from .content_versions import label, live_label, post_label
 from .content_audit_score import saved_score_index
+from .content_versions import label, live_label, post_label
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
 from .post_table_metadata import enrich_post_rows, score_document

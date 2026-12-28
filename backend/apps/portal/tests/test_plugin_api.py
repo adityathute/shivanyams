@@ -1,10 +1,13 @@
-from datetime import datetime, date, time, timezone as dt_timezone
+from datetime import date, datetime, time
+from datetime import timezone as dt_timezone
+
 from django.core.cache import cache
-from django.utils import timezone
-from apps.portal.models import Category, Post, JobDetails, PostDate, PostLink
-from apps.portal.plugin_api.deadlines import with_application_status
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
+
+from apps.portal.models import Category, JobDetails, Post, PostDate, PostLink
+from apps.portal.plugin_api.deadlines import with_application_status
 
 
 class PluginApiTests(TestCase):
@@ -32,9 +35,9 @@ class PluginApiTests(TestCase):
 
     def make_post(self, slug="plugin-test", category="guides", **kwargs):
         cat, _ = Category.objects.get_or_create(slug=category, defaults={"name_en": category})
-        defaults = dict(category=cat, slug=slug, title_en="Plugin test guide",
-                        title_mr="मराठी माहिती", owner_auth_id="private-owner",
-                        status=Post.Status.PUBLISHED, is_active=True, published_at=timezone.now())
+        defaults = {"category": cat, "slug": slug, "title_en": "Plugin test guide",
+                        "title_mr": "मराठी माहिती", "owner_auth_id": "private-owner",
+                        "status": Post.Status.PUBLISHED, "is_active": True, "published_at": timezone.now()}
         defaults.update(kwargs)
         return Post.objects.create(**defaults)
 

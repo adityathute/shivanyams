@@ -60,7 +60,9 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(updates, [(done, total) for done in range(total + 1)])
 
     def test_audit_progress_reports_all_work_phases(self):
-        from apps.portal.management.commands.audit_published_content import build_published_audit
+        from apps.portal.management.commands.audit_published_content import (
+            build_published_audit,
+        )
 
         updates = []
         rows, _ = build_published_audit(max_posts=10, progress=lambda *args: updates.append(args))
@@ -70,9 +72,9 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(updates[-1], (1, 1, "saving"))
 
     def test_progress_uses_real_counts_and_requires_admin(self):
-        from uuid import uuid4
-        from tempfile import TemporaryDirectory
         from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from uuid import uuid4
 
         run_id = str(uuid4())
         self.admin()

@@ -100,6 +100,7 @@ from .models import (
 from .permissions import IsPortalAdmin, IsPortalIdentity
 from .post_table_metadata import enrich_post_rows
 from .public_content import public_post_filter, public_video_filter
+from .public_search import search_public_posts
 from .serializers import (
     AdminPostListingSerializer,
     CategorySerializer,
@@ -230,13 +231,11 @@ def public_posts_for_kind(kind, *, compact=False, ssr_listing=False):
     )
 
 
-from .public_search import search_public_posts
-
 
 class PublicSearchResults(APIView):
     """Bounded public search results for browser clients."""
-    permission_classes = [permissions.AllowAny]
-    authentication_classes = []
+    permission_classes = (permissions.AllowAny,)
+    authentication_classes = ()
 
     def get(self, request):
         from rest_framework.exceptions import ValidationError

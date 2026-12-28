@@ -3,7 +3,16 @@ import hashlib
 import json
 from django.core.cache import caches
 from django.db.models import Q
-from ..models import Category, ImportantLink, Post, PostLink, PostDate, PostRequiredDocument, PostPhotoRequirement, PostSignatureRequirement
+from ..models import (
+    Category,
+    ImportantLink,
+    Post,
+    PostDate,
+    PostLink,
+    PostPhotoRequirement,
+    PostRequiredDocument,
+    PostSignatureRequirement,
+)
 from ..public_content import public_post_filter, public_video_filter
 
 TTL = {"categories": 300, "links": 60, "search": 60, "latest": 60, "detail": 120}

@@ -83,13 +83,16 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
     const restore=()=>{if(controller.current?.signal.aborted){controller.current=null;setBusy(null);setProgress(null);setBundleProgress(null);setMessage("");}};
     window.addEventListener("pagehide",cancel);
     window.addEventListener("pageshow",restore);
-    const blob=readReadyExport(account);
-    if(blob){
-      const url=URL.createObjectURL(blob);urlRef.current=url;setBundleUrl(url);
-      setBundleProgress({stage:FULL_EXPORT_STEPS.length,fraction:1,overall:100,detail:"ZIP ready"});
-      setMessage("Previous export ready for manual download.");
-    }
+    const restoreTimer=window.setTimeout(()=>{
+      const blob=readReadyExport(account);
+      if(blob){
+        const url=URL.createObjectURL(blob);urlRef.current=url;setBundleUrl(url);
+        setBundleProgress({stage:FULL_EXPORT_STEPS.length,fraction:1,overall:100,detail:"ZIP ready"});
+        setMessage("Previous export ready for manual download.");
+      }
+    },0);
     return ()=>{
+      window.clearTimeout(restoreTimer);
       window.removeEventListener("pagehide",cancel);
       window.removeEventListener("pageshow",restore);
       cancel();controller.current=null;

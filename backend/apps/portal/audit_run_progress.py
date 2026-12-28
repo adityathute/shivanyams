@@ -7,11 +7,12 @@ Unavailable progress must not prevent an audit from finishing.
 import json
 import os
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 from time import monotonic, time
 
 from django.conf import settings
-from hashlib import sha256
+
 
 # Separate installations using different database names/hosts; no credentials.
 def progress_path():

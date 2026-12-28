@@ -9,10 +9,26 @@ from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from apps.portal.admin_command_summary import AUDIENCE_CACHE_KEY, CACHE_KEY, SEARCH_CACHE_KEY
+from apps.portal.admin_command_summary import (
+    AUDIENCE_CACHE_KEY,
+    CACHE_KEY,
+    SEARCH_CACHE_KEY,
+)
 from apps.portal.admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import AchievementState, Category, ExcludedTrafficEvent, Post, PostView, PostVisitor, SeoMeasurement, StaffSubmission, StaffSubmissionEvent, WebsiteView, WebsiteVisitor
+from apps.portal.models import (
+    AchievementState,
+    Category,
+    ExcludedTrafficEvent,
+    Post,
+    PostView,
+    PostVisitor,
+    SeoMeasurement,
+    StaffSubmission,
+    StaffSubmissionEvent,
+    WebsiteView,
+    WebsiteVisitor,
+)
 from apps.portal.seo_metrics import COMMAND_COVERAGE_CACHE_KEY
 from apps.portal.visitor_analytics import account_key, browser_key
 

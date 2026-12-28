@@ -20,6 +20,9 @@ from .achievements import (
     AchievementSettings,
 )
 from .activity_tracking import TrackPortalActivity
+from .admin_command_inventory import AdminCommandInventory
+from .admin_command_summary import AdminCommandSummary
+from .admin_command_traffic import AdminCommandTraffic
 from .admin_content_audit import (
     AdminContentAudit,
     ContentAuditScores,
@@ -28,12 +31,9 @@ from .admin_content_audit import (
     PublishedContentAuditDetail,
     StaffContentAudit,
 )
-from .admin_command_summary import AdminCommandSummary
-from .admin_command_traffic import AdminCommandTraffic
-from .admin_command_inventory import AdminCommandInventory
-from .admin_vps_health import AdminVpsHealth
 from .admin_live_views import AdminLiveWebsiteViews
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
+from .admin_vps_health import AdminVpsHealth
 from .adsense_readiness import AdsenseReadiness
 from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
 from .article_images import ArticleImageFile, ArticleImageUpload
@@ -135,9 +135,9 @@ from .views import (
     PublicContactMessage,
     PublicContent,
     PublicContentRevision,
+    PublicSearchResults,
     SavedPosts,
     SearchHistoryView,
-    PublicSearchResults,
     SearchSuggestions,
     TrackOutboundLink,
     TrackPostView,

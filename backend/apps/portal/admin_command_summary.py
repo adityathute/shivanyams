@@ -13,10 +13,16 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework.response import Response
 
-from .admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
-from .models import AchievementState, NewsletterSubscription, PostView, SeoMeasurement, WebsiteView
-from .permissions import IsPortalAdmin
 from .admin_command_inventory import inventory_counts
+from .admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
+from .models import (
+    AchievementState,
+    NewsletterSubscription,
+    PostView,
+    SeoMeasurement,
+    WebsiteView,
+)
+from .permissions import IsPortalAdmin
 from .seo_metrics import COMMAND_SEARCH_CACHE_KEY, cached_coverage, number, safe_origin
 from .staff_dashboard import PrivateStaffView
 from .statistics_scope import period_bounds

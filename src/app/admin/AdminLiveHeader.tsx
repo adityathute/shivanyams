@@ -36,12 +36,16 @@ function TrafficWave({ samples, minutes, range, mode, onMode, cutoff }: { sample
     if (!samples) return;
     if (previousRange.current !== range) {
       previousRange.current = range;
-      current.current = samples; setDisplay(samples); return;
+      current.current = samples;
+      const frame = requestAnimationFrame(() => setDisplay(samples));
+      return () => cancelAnimationFrame(frame);
     }
     const from = current.current;
     if (samples.every((value, i) => value === from[i])) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      current.current = samples; setDisplay(samples); return;
+      current.current = samples;
+      const frame = requestAnimationFrame(() => setDisplay(samples));
+      return () => cancelAnimationFrame(frame);
     }
     let frame = 0;
     let start: number | undefined;

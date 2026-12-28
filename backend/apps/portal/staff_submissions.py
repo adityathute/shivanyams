@@ -11,7 +11,6 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .admin_identity import author_names, verified_author_name
-from .import_run_progress import import_progress_response, start_import_progress
 from .content_versions import (
     baseline,
     label,
@@ -23,6 +22,7 @@ from .content_versions import (
 )
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
+from .import_run_progress import import_progress_response, start_import_progress
 from .indexnow import public_post_path, queue_indexnow
 from .models import (
     Category,

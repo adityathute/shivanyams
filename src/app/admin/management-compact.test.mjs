@@ -335,8 +335,11 @@ test("Admin SEO review queue uses one back link and matching refresh beside stat
  const queue=read("../../components/admin/SeoCorrectionQueue.tsx");
  const skeleton=read("../../components/admin/ManagementPageSkeleton.tsx");
  const css=read("../../components/admin/seo-correction-queue.css");
- assert.match(page,/href="\/admin\/seo"/);
- assert.doesNotMatch(page,/href="\/admin"|Admin Dashboard<\/Link>/);
+ assert.match(page,/href="\/admin"/);
+ assert.match(page,/aria-label="Back to Dashboard"/);
+ assert.match(page,/>Back to Dashboard<\/span>/);
+ assert.doesNotMatch(page,/href="\/admin\/seo"|Admin Dashboard<\/Link>/);
+ assert.match(skeleton,/kind==="seoReview"&&!staff\?<><span className="management-back-full">Back to Dashboard<\/span>/);
  assert.match(page,/onRefreshCounts=/);
  assert.match(queue,/function refresh\(\)\{setError\(""\);setLoading\(true\);setRevision/);
  assert.match(queue,/onClick=\{refresh\}><RefreshGlyph size=\{16\} spinning=\{loading\}/);

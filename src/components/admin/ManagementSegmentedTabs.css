@@ -33,3 +33,23 @@
  .notification-admin .management-segmented-tabs.management-segmented-tabs>button>:is(svg,small,.admin-notification-count,.notification-count-skeleton){flex:none;margin:0}
  .notification-admin .management-segmented-tabs.management-segmented-tabs>button>small{font-size:9px;padding:1px 2px}
 }
+
+/* Content Hub: one responsive toolbar, shared by live and loading views. */
+.notification-admin .notification-tab-panel .notification-view-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:12px;box-sizing:border-box;border-bottom:1px solid var(--shivanya-color-border,#e1e8f2)}
+.notification-admin .notification-view-toolbar>.notification-view-copy{grid-column:1;min-width:0;text-align:left;justify-self:stretch}
+.notification-admin .notification-view-copy h2{margin:0;font-size:16px;line-height:1.35;text-align:left}
+.notification-admin .notification-view-copy p{margin:4px 0 0;font-size:12px;line-height:1.5;text-align:left;color:var(--admin-muted,#64748b);overflow-wrap:anywhere}
+.notification-admin .notification-view-toolbar>.management-segmented-tabs.management-segmented-tabs{grid-column:2;grid-row:1;justify-self:center;margin:0;max-width:100%}
+.notification-admin .notification-view-toolbar>.notification-inbox-filters{grid-column:3;grid-row:1;justify-self:end;width:100%;max-width:460px;min-width:0}
+@media(min-width:761px) and (max-width:1250px){
+ .notification-admin .notification-view-toolbar{gap:8px}
+ .notification-admin .notification-view-toolbar>.management-segmented-tabs.management-segmented-tabs>button{padding-inline:5px;font-size:11px;gap:3px}
+ .notification-admin .notification-view-toolbar .segment-label-full{display:none}
+ .notification-admin .notification-view-toolbar .segment-label-short{display:inline}
+}
+@media(max-width:760px){
+ .notification-admin .notification-tab-panel .notification-view-toolbar{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+ .notification-admin .notification-view-toolbar>.management-segmented-tabs.management-segmented-tabs{grid-column:1;grid-row:1;width:100%;justify-self:stretch}
+ .notification-admin .notification-view-toolbar>.notification-view-copy{grid-column:1;grid-row:2;text-align:left}
+ .notification-admin .notification-view-toolbar>.notification-inbox-filters{grid-column:1;grid-row:3;max-width:none;justify-self:stretch}
+}

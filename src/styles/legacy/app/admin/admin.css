@@ -4906,7 +4906,21 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-summary,.seo-audit-count-grid,.seo-audit-filters,.seo-grouped-field,.seo-compact-score,.seo-search-preview,.seo-audit-note){margin:0}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-post-meta>div,.seo-audit-summary,.seo-audit-summary-copy,.seo-audit-count-grid,.seo-audit-count,.seo-audit-filters,.seo-audit-tabs,.seo-audit-search,.seo-audit-results,.seo-audit-check-head,.seo-grouped-field,.seo-grouped-rule,.seo-inline-edit,.seo-inline-field,.seo-inline-field-meta,.seo-search-preview,.seo-compact-score,.seo-audit-disclosure>summary,.content-audit-evidence,.cae-metrics,.cae-metrics>div,.cae-findings,.cae-card,.cae-tag-group,.cae-tag-list,.cae-extra,.cae-correction-list,.cae-correction-list>li,.cae-issue-list){gap:12px}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-checks,.seo-audit-check){display:grid;gap:12px}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence{--cae-surface:var(--individual-audit-card);--cae-soft:var(--individual-audit-card)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence{--cae-surface:var(--individual-audit-card);--cae-soft:var(--individual-audit-soft)}
+/* Avoid nested white-on-white cards; the report itself is a neutral layout wrapper. */
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-current-value{background:var(--individual-audit-soft)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings{padding:0;border:0;background:transparent;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings>.seo-audit-check-head{background:var(--individual-audit-card);gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics{display:flex;flex-wrap:wrap;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics>div{flex:1 1 120px;min-width:0;gap:8px;padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics dd{font-size:15px;line-height:1.35}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>:first-child{grid-row:auto}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>.cae-tags{grid-column:1/-1}
+@media(max-width:700px){
+  .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics>div{flex-basis:calc(50% - 6px)}
+  .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:minmax(0,1fr)}
+}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:12px;padding:12px;background:var(--individual-audit-card)}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>:is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;flex:0 0 auto;white-space:nowrap}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>.individual-audit-recheck{margin-inline-end:auto}

@@ -109,3 +109,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Owner-approved individual audit visual refinement (28 Dec 2026)
 
 - Both individual dialogs: white light-theme cards, dark-theme surfaces preserved, 12px content layout spacing, icon-labelled footer actions in one row on mobile. Removed PDF/Print from footer; Recheck retains existing catalogue confirmation where authorized, Edit Post retains existing permission/URL availability, Download JSON retained. SEO pending changes still expose the existing save action instead of Edit Post. No backend changes. Browser and build checks pending.
+
+## Owner-approved individual audit layout refinement (28 Dec 2026)
+
+- Scoped CSS refinement: responsive metric cards fill remaining row width, Editorial and SEO findings share a row with Tags full-width below, and individual report uses neutral wrapper / white cards / tinted nested surfaces (theme-aware dark mode). Preserved 12px layout gaps, footer and report data. Local browser/build verification pending; no backend or deployment changes.

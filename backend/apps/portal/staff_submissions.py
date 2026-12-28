@@ -54,7 +54,7 @@ from .serializers import (
     RelatedPostSerializer,
 )
 from .staff_dashboard import PrivateStaffView, current_staff
-from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
+from .staff_management import PrivateAdminView, page_number, management_page_size
 from .workflow import (
     is_public_workflow_post,
     propagate_parent_publication,
@@ -224,6 +224,7 @@ def row(item, detail=False, names=None, targets=None, allow_comparison=False):
 def listing(request, queryset, *, admin=False):
     queryset = queryset.exclude(events__action="discard")
     page = page_number(request.query_params.get("page", "1"))
+    size = management_page_size(request)
     state = request.query_params.get("status", "all")
     if state not in ("all", "outdated", *STATUSES):
         raise ValidationError({"status": "Invalid submission status."})
@@ -249,10 +250,10 @@ def listing(request, queryset, *, admin=False):
         queryset = outdated
     elif state != "all":
         queryset = queryset.filter(status=state)
-    rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+    rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * size:page * size])
     names = author_names({item.author_auth_id: item.author_label for item in rows})
     targets = Post.objects.in_bulk([item.published_post_id or item.target_post_id for item in rows if item.published_post_id or item.target_post_id])
-    return Response({"page": page, "page_size": PAGE_SIZE, "total": queryset.count(), "counts": counts,
+    return Response({"page": page, "page_size": size, "total": queryset.count(), "counts": counts,
                      "rows": [row(item, names=names, targets=targets) for item in rows]})
 
 
@@ -456,12 +457,13 @@ class StaffRevisionTargets(PrivateStaffView):
         staff, grants, categories = access(request)
         if not any(value in grants for value in ("posts.edit_own", "posts.edit_others")):
             raise PermissionDenied("Edit permission is required.")
-        if set(request.query_params) - {"q", "page"}:
+        if set(request.query_params) - {"q", "page", "page_size"}:
             raise ValidationError({"filters": "Unsupported revision target filter."})
         term = request.query_params.get("q", "").strip()
         if len(term) > 200:
             raise ValidationError({"q": "Search is too long."})
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         scope = Q(pk__in=[])
         if "posts.edit_own" in grants:
             scope |= Q(owner_auth_id=staff.auth_user_id)
@@ -472,8 +474,8 @@ class StaffRevisionTargets(PrivateStaffView):
             posts = posts.filter(Q(title_en__icontains=term) | Q(slug__icontains=term))
         rows = list(posts.order_by("-updated_at", "-pk").values(
             "id", "title_en", "slug", "category__slug",
-        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"rows": rows, "page": page, "page_size": PAGE_SIZE, "total": posts.count()})
+        )[(page - 1) * size:page * size])
+        return Response({"rows": rows, "page": page, "page_size": size, "total": posts.count()})
 
 
 def visible_staff_post(staff, categories, pk):

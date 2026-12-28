@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -26,9 +26,10 @@ function Targets() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize,setPageSize]=useState(15);
   const [revision,setRevision]=useState(0);
   const [result, setResult] = useState<{key: string; data: Page | null; error: string} | null>(null);
-  const key = new URLSearchParams({q: query, page: String(page)}).toString();
+  const key = new URLSearchParams({q: query, page: String(page), page_size:String(pageSize)}).toString();
   useEffect(() => {
     const controller = new AbortController();
     void adminFetch(API_URL + "/staff/revision-targets/?" + key, {signal: controller.signal, cache: "no-store"}).then(async response => {
@@ -52,7 +53,7 @@ function Targets() {
       </div>
       {!current?<PostTableSkeleton staff variant="revisions" actions={1}/>:current.error?<div className="admin-error revision-error" role="alert">{current.error}</div>:current.data&&<>
         {current.data.rows.length===0?<div className="admin-empty submission-empty"><HistoryIcon size={30}/><strong>No matching posts</strong><p>Try another search or check your assigned categories and editing permissions.</p></div>:<div className="admin-table-wrap submission-table-wrap" role="region" aria-label="Revision targets" tabIndex={0}><table className="admin-post-table admin-post-table-stable admin-management-table staff-compact-management-table"><thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Action</th></tr></thead><tbody>{current.data.rows.map(row=><tr key={row.id}><td><div className="admin-post-select-row"><div><strong>{row.title_en}</strong><small>/{row.slug}</small></div></div></td><td><StaffCategoryBadge category={row.category__slug}/></td><td><div className="admin-row-actions"><Link href={"/staff/editor?target="+row.id+"&back="+encodeURIComponent("/staff")}><EditIcon size={14}/><span>Propose edit</span></Link></div></td></tr>)}</tbody></table></div>}
-        <div className="admin-table-footer"><span>{current.data.total} posts</span><div className="admin-pagination"><ManagementPaginationNav page={page} pages={Math.max(1,Math.ceil(current.data.total/current.data.page_size))} onPage={setPage}/></div></div>
+        <div className="admin-table-footer"><span>{current.data.total?(page-1)*current.data.page_size+1:0}–{Math.min(page*current.data.page_size,current.data.total)} of {current.data.total} results</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={Math.max(1,Math.ceil(current.data.total/current.data.page_size))} onPage={setPage}/></div></div>
       </>}
     </section></div></main>;
 }

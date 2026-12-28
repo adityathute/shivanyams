@@ -1,5 +1,5 @@
 "use client";
-import { ManagementLocalTable, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementLocalTable, ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementPageSkeleton } from "./ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
@@ -33,9 +33,9 @@ const name = (value: string) => value.replaceAll("_", " ").replaceAll("-", " ");
 const format = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 const total = (values: Counts) => Object.values(values).reduce((sum, value) => sum + value, 0);
 
-function Pagination<T>({ data, onPage }: { data: Page<T>; onPage: (page: number) => void }) {
+function Pagination<T>({ data, onPage, onSize }: { data: Page<T>; onPage: (page: number) => void; onSize: (size:number)=>void }) {
   const last = Math.max(1, Math.ceil(data.total / data.page_size));
-  return <div className="admin-table-footer"><span>{data.total?(data.page-1)*data.page_size+1:0}–{Math.min(data.page*data.page_size,data.total)} of {data.total} results</span><div className="admin-pagination"><span className="management-fixed-page-size">Rows per page: {data.page_size}</span>
+  return <div className="admin-table-footer"><span>{data.total?(data.page-1)*data.page_size+1:0}–{Math.min(data.page*data.page_size,data.total)} of {data.total} results</span><div className="admin-pagination"><ManagementPageSize value={data.page_size} options={[10,15,25,30,50,100]} onChange={onSize}/>
     <ManagementPaginationNav page={data.page} pages={last} onPage={onPage}/>
   </div></div>;
 }
@@ -63,12 +63,14 @@ export default function StaffStatisticsPanel({ admin = false, identity }: { admi
 function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
   const [period, setPeriod] = useState("month");
   const [page, setPage] = useState(1);
+  const [pageSize,setPageSize]=useState(15);
+  const [contributorsSize,setContributorsSize]=useState(15);
   const [contributorsPage, setContributorsPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; data: Report | null; error: string } | null>(null);
-  const params = new URLSearchParams({ period, page: String(page) });
+  const params = new URLSearchParams({ period, page: String(page), page_size:String(pageSize) });
   if (admin && identity !== undefined) params.set("auth_user_id", identity);
-  if (admin && identity === undefined) params.set("contributors_page", String(contributorsPage));
+  if (admin && identity === undefined) {params.set("contributors_page", String(contributorsPage));params.set("contributors_page_size",String(contributorsSize));}
   const url = API_URL + (admin ? "/admin/staff-statistics/?" : "/staff/statistics/?") + params.toString();
   const key = url + "#" + revision;
 
@@ -126,11 +128,11 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
       </section>
       {data.contributors && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><UsersIcon size={18}/><span>Individual staff reports</span></h2><p>Contributors with recorded submissions, including inactive or removed accounts. Staff with no submissions can be opened from Staff Management.</p></div></div>
         {data.contributors.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Staff member</th><th>Configuration</th><th>All-time proposals</th><th>Created in period</th><th>Now published from period</th><th>Report</th></tr></thead><tbody>{data.contributors.rows.map(row => <tr key={row.author_auth_id}><td><strong>{row.display_name || "Account " + row.author_auth_id}</strong></td><td>{name(row.configuration)}</td><td>{row.total}</td><td>{row.created}</td><td>{row.published}</td><td><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.author_auth_id)}><StocksIcon size={14}/><span>View report</span></Link></td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded staff contributions.</div>}
-        <Pagination data={data.contributors} onPage={setContributorsPage}/>
+        <Pagination data={data.contributors} onPage={setContributorsPage} onSize={size=>{setContributorsSize(size);setContributorsPage(1);}}/>
       </section>}
       <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><HistoryIcon size={18}/><span>Contribution activity</span></h2><p>Recorded workflow transitions in the selected period.</p></div></div>
         {data.activity.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Post</th><th>Action</th><th>Revision</th>{admin && <th>Actor ID</th>}<th>Date (IST)</th></tr></thead><tbody>{data.activity.rows.map(row => <tr key={row.id}><td><strong>{row.submission__title}</strong><small>{name(row.submission__category_slug)} · #{row.submission_id}</small>{admin && <small>Creator: {row.submission__author_auth_id}</small>}</td><td>{name(row.action)}</td><td>{row.revision}</td>{admin && <td>{row.actor_auth_id}</td>}<td>{format(row.created_at)}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded activity in this period.</div>}
-        <Pagination data={data.activity} onPage={setPage}/>
+        <Pagination data={data.activity} onPage={setPage} onSize={size=>{setPageSize(size);setPage(1);}}/>
       </section>
     </>}
   </div></main>;

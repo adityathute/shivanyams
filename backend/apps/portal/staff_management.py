@@ -25,6 +25,13 @@ from .statistics_auth import auth_account_page
 PAGE_SIZE = 15
 
 
+def management_page_size(request, default=PAGE_SIZE, key="page_size"):
+    value = request.query_params.get(key, str(default))
+    if value not in {"10", "15", "25", "30", "50", "100"}:
+        raise ValidationError({key: "Invalid rows per page."})
+    return int(value)
+
+
 def page_number(value):
     try:
         if isinstance(value, bool):

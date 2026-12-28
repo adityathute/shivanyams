@@ -1,5 +1,5 @@
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementFilterSkeleton } from "./ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
@@ -57,6 +57,7 @@ function Workspace({ admin }: { admin: boolean }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
   const [page, setPage] = useState(1);
+  const [pageSize,setPageSize]=useState(15);
   const [filter, setFilter] = useState(admin ? "pending_review" : "all");
   const [query,setQuery] = useState("");
   const [author,setAuthor] = useState("");
@@ -91,7 +92,7 @@ function Workspace({ admin }: { admin: boolean }) {
     async function load() {
       try {
         const grants = admin ? null : await request<Config>("staff/dashboard/", { signal: controller.signal });
-        const data = await request<Listing>(endpoint + "?" + new URLSearchParams({page:String(page),status:filter,...(admin?{q:query,author,category}:{})}), { signal: controller.signal });
+        const data = await request<Listing>(endpoint + "?" + new URLSearchParams({page:String(page),page_size:String(pageSize),status:filter,...(admin?{q:query,author,category}:{})}), { signal: controller.signal });
         if (controller.signal.aborted) return;
         setConfig(grants); setListing(data); setError(""); setListingRefreshing(false);
         if (!initialized.current) {
@@ -126,7 +127,7 @@ function Workspace({ admin }: { admin: boolean }) {
     }
     void load();
     return () => controller.abort();
-  }, [admin, endpoint, page, filter, revision, query, author, category,router]);
+  }, [admin, endpoint, page, pageSize, filter, revision, query, author, category,router]);
 
   async function confirmRowAction(item: Entry, action: "withdraw"|"discard") {
     if (admin || lock.current) return;
@@ -205,7 +206,7 @@ function Workspace({ admin }: { admin: boolean }) {
         {config?.configured_permissions.includes("posts.import") && <ImportPostButton staff initialCategory={config.categories[0]??"jobs"} allowedCategories={config.categories} autoOpen={autoImport} disabled={busy} onImportComplete={()=>refresh(value=>value+1)}/>}</div>}
       </div>
       {listing.rows.length === 0 ? <div className="admin-empty submission-empty"><ClipboardIcon size={30}/><strong>{admin&&filter==="pending_review"&&!query&&!author&&!category?"No pending reviews":"No submissions found"}</strong><p>{admin&&filter==="pending_review"&&!query&&!author&&!category?"New staff proposals will appear here when submitted for review.":"Try another status or adjust the filters."}</p></div> : <div className="admin-table-wrap submission-table-wrap" role="region" aria-label="Submissions" tabIndex={0}><table className={admin?"admin-post-table submission-table":"admin-post-table admin-post-table-stable admin-management-table staff-compact-management-table"}><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + formatAuthorName(item.author_label, "Unknown Staff") : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status} version={item.content_version} liveVersion={item.live_version} outdated={item.outdated}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><Link href={admin ? "/admin/preview/submission/" + item.id : "/staff/preview/submission/" + item.id}><EyeIcon size={14}/><span>Preview</span></Link><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin&&["draft","changes_requested"].includes(item.status)?<><EditIcon size={14}/><span>Edit</span></>:<><FileTextIcon size={14}/><span>View</span></>}</button>{!admin && ["draft","changes_requested"].includes(item.status) && <Link href={"/staff/submissions?submission="+item.id+"&json=1"} onClick={()=>{initialized.current=false;refresh(value=>value+1);}}><FileTextIcon size={14}/><span>JSON</span></Link>}{!admin&&!item.discarded&&["draft","changes_requested"].includes(item.status)&&grants.includes("posts.delete_own_drafts")&&<button type="button" className="danger" disabled={busy} onClick={()=>void confirmRowAction(item,"discard")}>Delete</button>}{!admin&&!item.discarded&&item.status==="pending_review"&&<button type="button" disabled={busy} onClick={()=>void confirmRowAction(item,"withdraw")}>Withdraw</button>}</div></td></tr>)}</tbody></table></div>}
-      <div className="admin-table-footer"><span>{listing.total?(page-1)*listing.page_size+1:0}–{Math.min(page*listing.page_size,listing.total)} of {listing.total} results</span><div className="admin-pagination"><span className="management-fixed-page-size">Rows per page: {listing.page_size}</span><ManagementPaginationNav page={page} pages={Math.max(1,Math.ceil(listing.total/listing.page_size))} onPage={setPage}/></div></div>
+      <div className="admin-table-footer"><span>{listing.total?(page-1)*listing.page_size+1:0}–{Math.min(page*listing.page_size,listing.total)} of {listing.total} results</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={Math.max(1,Math.ceil(listing.total/listing.page_size))} onPage={setPage}/></div></div>
     </section>}
     <dialog ref={dialog} className="submission-dialog staff-editor-dialog" onCancel={event => { if (lock.current||dirty){event.preventDefault();if(!lock.current)closeEditor();} }} aria-labelledby="submission-heading">
       <header><h2 id="submission-heading">{mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>

@@ -11,7 +11,7 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ManagementPageSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { TAGS_PAGE_SIZE, TagsRowsSkeleton, TagsPaginationSkeleton } from "@/components/admin/TagsLoadingSkeleton";
@@ -50,7 +50,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasLoadedTags, setHasLoadedTags] = useState(false);
-  const pageSize = TAGS_PAGE_SIZE;
+  const [pageSize,setPageSize]=useState(TAGS_PAGE_SIZE);
 
   const loadTagsData = useCallback(async () => {
     try {
@@ -283,7 +283,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
             <div className="admin-table-footer">
               <span>{firstTag}–{lastTag} of {filteredTags.length} results</span>
               <div className="admin-pagination">
-                <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
+                <ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
               </div>
             </div>
           ) : null}

@@ -37,7 +37,7 @@ from .models import (
 )
 from .staff_access import valid_identity, website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
-from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
+from .staff_management import PrivateAdminView, page_number, management_page_size
 from .staff_submissions import STATUSES
 from .visitor_analytics import VisitorAnalytics
 
@@ -132,14 +132,15 @@ def timeline(submissions, events, period, start, end):
 
 
 def report(request, queryset, *, admin, identity=None):
-    allowed = {"period", "page"}
+    allowed = {"period", "page", "page_size"}
     if admin:
-        allowed |= {"auth_user_id", "contributors_page"}
+        allowed |= {"auth_user_id", "contributors_page", "contributors_page_size"}
     if set(request.query_params) - allowed:
         raise ValidationError({"filters": "Unsupported statistics filter."})
     period = request.query_params.get("period", "month")
     start, end = period_bounds(period, timezone.now())
     page = page_number(request.query_params.get("page", "1"))
+    size = management_page_size(request)
     bounds = date_filter(start, end)
     # Preserve historical audit activity, but exclude discarded drafts from inventory and status totals.
     events = StaffSubmissionEvent.objects.filter(submission_id__in=queryset.values("pk"))
@@ -171,7 +172,7 @@ def report(request, queryset, *, admin, identity=None):
     history = list(period_events.order_by("-created_at", "-pk").values(
         "id", "submission_id", "submission__title", "submission__category_slug",
         "submission__author_auth_id", "action", "revision", "created_at", "actor_auth_id",
-    )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+    )[(page - 1) * size:page * size])
     if not admin:
         for event in history:
             event.pop("actor_auth_id")
@@ -183,7 +184,7 @@ def report(request, queryset, *, admin, identity=None):
         "movements": {key: movements.get(key, 0) for key in EVENT_ACTIONS},
         "review": review_cycles(period_events), "categories": categories,
         "timeline": timeline(queryset, events, period, start, end),
-        "activity": {"page": page, "page_size": PAGE_SIZE, "total": period_events.count(), "rows": history},
+        "activity": {"page": page, "page_size": size, "total": period_events.count(), "rows": history},
     }
     if admin:
         result["identity"] = identity
@@ -192,19 +193,20 @@ def report(request, queryset, *, admin, identity=None):
             result["display_name"] = profile.display_name if profile else ""
         else:
             contributor_page = page_number(request.query_params.get("contributors_page", "1"))
+            contributor_size = management_page_size(request, key="contributors_page_size")
             # Keep authors with historical submissions even if their registry row is gone.
             grouped = queryset.order_by("author_auth_id").values("author_auth_id").annotate(
                 total=Count("pk"),
                 created=Count("pk", filter=bounds),
                 published=Count("pk", filter=bounds & Q(status="published")),
             )
-            rows = list(grouped[(contributor_page - 1) * PAGE_SIZE:contributor_page * PAGE_SIZE])
+            rows = list(grouped[(contributor_page - 1) * contributor_size:contributor_page * contributor_size])
             profiles = PortalStaff.objects.in_bulk([row["author_auth_id"] for row in rows])
             for row in rows:
                 profile = profiles.get(row["author_auth_id"])
                 row["display_name"] = profile.display_name if profile else ""
                 row["configuration"] = ("configured_active" if profile.is_active else "inactive") if profile else "historical"
-            result["contributors"] = {"page": contributor_page, "page_size": PAGE_SIZE, "total": grouped.count(), "rows": rows}
+            result["contributors"] = {"page": contributor_page, "page_size": contributor_size, "total": grouped.count(), "rows": rows}
     return Response(result)
 
 

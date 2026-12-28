@@ -22,7 +22,7 @@ from .models import (
 )
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView
-from .staff_management import page_number
+from .staff_management import page_number, management_page_size
 from .staff_submissions import access
 
 
@@ -31,9 +31,10 @@ class StaffContentHub(PrivateStaffView):
         _, grants, categories = access(request)
         if not {"content_hub.access", "seo.correct"}.intersection(grants):
             raise PermissionDenied("Content workspace permission required.")
-        if set(request.query_params) - {"page", "q", "category"}:
+        if set(request.query_params) - {"page", "q", "category", "page_size"}:
             raise ValidationError("Unsupported filter.")
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         term = request.query_params.get("q", "").strip()
         category = request.query_params.get("category", "")
         if len(term) > 200 or (category and category not in categories):
@@ -43,8 +44,8 @@ class StaffContentHub(PrivateStaffView):
             posts = posts.filter(category__slug=category)
         if term:
             posts = posts.filter(Q(title_en__icontains=term) | Q(slug__icontains=term))
-        rows = list(posts.order_by("-updated_at", "-pk").values("id", "title_en", "slug", "category__slug", "updated_at")[(page-1)*15:page*15])
-        return Response({"rows": rows, "total": posts.count(), "page": page, "page_size": 15, "categories": categories})
+        rows = list(posts.order_by("-updated_at", "-pk").values("id", "title_en", "slug", "category__slug", "updated_at")[(page-1)*size:page*size])
+        return Response({"rows": rows, "total": posts.count(), "page": page, "page_size": size, "categories": categories})
 
 
 # Separate delegated read queues: no personal identity fields or global mutations.
@@ -70,9 +71,10 @@ class StaffFeatureQueue(PrivateStaffView):
         can_write = WRITE_GRANTS[feature] in grants
         if permission not in grants and not can_write:
             raise PermissionDenied("Feature permission required.")
-        if set(request.query_params) - {"page"}:
+        if set(request.query_params) - {"page", "page_size"}:
             raise ValidationError("Unsupported filter.")
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
         if feature == "tags" and can_write:
             rows = [{"id": row.pk, "title": row.title_en, "status": "Published", "detail": ", ".join(row.meta_keywords or [])} for row in posts.order_by("-updated_at", "-pk")[:500]]
@@ -95,7 +97,7 @@ class StaffFeatureQueue(PrivateStaffView):
         else:
             rows = [{"id": "post-" + str(row.pk), "title": row.post.title_en, "status": row.status, "detail": row.reason} for row in PostReport.objects.filter(post__in=posts).select_related("post").order_by("-created_at", "-pk")[:250]]
             rows += [{"id": "comment-" + str(row.pk), "title": row.comment.post.title_en, "status": row.status, "detail": row.reason} for row in CommentReport.objects.filter(comment__post__in=posts).select_related("comment__post").order_by("-created_at", "-pk")[:250]]
-        return Response({"rows": rows[(page-1)*15:page*15], "total": len(rows), "page": page, "page_size": 15, "read_only": not can_write})
+        return Response({"rows": rows[(page-1)*size:page*size], "total": len(rows), "page": page, "page_size": size, "read_only": not can_write})
 
 
     @transaction.atomic

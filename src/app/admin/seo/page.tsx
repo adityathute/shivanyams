@@ -9,6 +9,7 @@ import { groups, runWebsiteAudit, applyExternalEvidence, type AuditReport, type 
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
 import { ExternalSeoMetrics, type WebsiteExternalEvidence } from "./ExternalSeoMetrics";
 import { AuditOverviewSkeleton, AuditChecksSkeleton } from "./WebsiteSeoSkeleton";
+import { WebsiteAuditHeading } from "./WebsiteAuditHeading";
 import { markSeoVisited } from "./seo-session-cache";
 import { SeoAccessFallback } from "./SeoAccessFallback";
 
@@ -53,8 +54,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
       <span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p>
     </header>
     <section className="admin-post-panel seo-website-panel seo-compact-overview">
-      <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh website audit" title="Refresh website audit" aria-busy={busy} disabled={busy} onClick={()=>void run()}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Website audit overview</h2><p>Technical, content and indexing evidence from public pages.</p></div>
-      <div className="seo-audit-mode" role="group" aria-label="Audit mode">{(["quick","full"] as const).map(item=><button key={item} type="button" className="admin-secondary-button" aria-pressed={mode===item} disabled={busy} onClick={()=>setMode(item)}>{item==="quick"?"Quick audit":"Full website audit"}</button>)}</div>
+      <WebsiteAuditHeading mode={mode} busy={busy} onMode={setMode} onRefresh={()=>void run()}/>
       {busy&&!report&&<div className="seo-audit-running" role="status"><div className="seo-audit-running-line"><RefreshGlyph size={20} spinning/><div><strong>Collecting website evidence…</strong><small>{progress.phase}</small></div><span>{progress.total?progress.completed+" / "+progress.total:"Preparing"}</span><button type="button" className="admin-secondary-button" onClick={()=>controller.current?.abort()}>Stop</button></div>{progress.total?<progress max={progress.total} value={progress.completed} aria-label="Pages attempted"/>:<progress aria-label="Preparing audit"/>}</div>}
       {error&&<p className="admin-error" role="alert">{error}</p>}
       {report?<div className="seo-compact-overview-grid"><SeoAuditSummary score={verifiedReport!.score} coverage={verifiedReport!.coverage} rows={verifiedReport!.rows}/>

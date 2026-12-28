@@ -2,6 +2,7 @@
 
 import { ArrowLeftIcon, SearchIcon, Select } from "shivanya-ui";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
+import { WebsiteAuditHeading } from "./WebsiteAuditHeading";
 import "../../../styles/legacy/app/admin/admin.css";
 import "../statistics/statistics.css";
 import "./external-seo-metrics.css";
@@ -52,6 +53,6 @@ export function ExternalMetricsSkeleton() {
 export function WebsiteSeoSkeleton() {
   return <main className="admin-page statistics-workspace" aria-busy="true" aria-label="Loading Website SEO"><div className="admin-shell"><div className="seo-dashboard-layout website-seo-workspace admin-post-skeleton seo-matched-skeleton">
     <header className="admin-topbar seo-flow-heading"><button type="button" disabled className="admin-secondary-button seo-heading-action seo-dashboard-back"><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></button><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></header>
-    <section className="admin-post-panel seo-website-panel seo-compact-overview"><div className="admin-panel-heading seo-flow-heading"><button type="button" disabled className="admin-secondary-button seo-heading-action seo-metric-load"><RefreshGlyph size={15}/><span>Refresh</span></button><h2>Website audit overview</h2><p>Technical, content and indexing evidence from public pages.</p></div><div className="seo-audit-mode" role="group" aria-label="Audit mode"><button type="button" disabled className="admin-secondary-button" aria-pressed="true">Quick audit</button><button type="button" disabled className="admin-secondary-button" aria-pressed="false">Full website audit</button></div><AuditOverviewSkeleton/><div className="seo-combined-checks"><div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div><AuditChecksSkeleton/></div><p className="seo-audit-note">Quick audit samples up to 21 public pages. Neither mode proves sitemap completeness, live rendering, real-user performance or editorial accuracy.</p></section><ExternalMetricsSkeleton/>
+    <section className="admin-post-panel seo-website-panel seo-compact-overview"><WebsiteAuditHeading disabled/><AuditOverviewSkeleton/><div className="seo-combined-checks"><div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div><AuditChecksSkeleton/></div><p className="seo-audit-note">Quick audit samples up to 21 public pages. Neither mode proves sitemap completeness, live rendering, real-user performance or editorial accuracy.</p></section><ExternalMetricsSkeleton/>
   </div></div></main>;
 }

@@ -139,3 +139,21 @@
 .website-seo-workspace .seo-audit-running{display:grid;gap:8px;background:var(--seo-report-soft,#f5f7fa);border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;padding:12px;font-size:12px}.seo-audit-running-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.seo-audit-running-line>div{display:grid;flex:1;min-width:120px;gap:3px}.seo-audit-running progress{width:100%;height:6px;accent-color:var(--admin-accent,#075be8)}.seo-audit-running small{color:var(--shivanya-color-text-secondary,#64748b)}
 .website-seo-workspace .seo-audit-category-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.seo-audit-category-preview>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:8px 10px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--seo-report-soft,#f5f7fa);font-size:12px}.seo-audit-category-preview span{overflow-wrap:anywhere}.seo-audit-category-preview strong{flex-shrink:0}
 @media(max-width:700px){.website-seo-workspace .seo-audit-category-preview{grid-template-columns:minmax(0,1fr)}.website-seo-workspace .seo-audit-running{padding:8px}.website-seo-workspace .seo-audit-mode{gap:6px}.website-seo-workspace .seo-audit-mode button{flex:1;min-width:0;white-space:normal}}
+
+/* Same heading in the live overview and skeleton. On desktop the mode
+   controls sit immediately before Refresh; mobile keeps its two rows. */
+.website-seo-workspace .seo-audit-overview-heading{
+  display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;
+  grid-template-areas:"copy mode refresh";align-items:center;gap:8px;min-width:0;
+}
+.website-seo-workspace .seo-audit-overview-heading .seo-audit-heading-copy{grid-area:copy;margin:0;padding:0;border:0;min-width:0}
+.website-seo-workspace .seo-audit-overview-heading .seo-audit-mode{grid-area:mode;flex-wrap:nowrap;justify-content:flex-end}
+.website-seo-workspace .seo-audit-overview-heading .seo-audit-mode button{white-space:nowrap;min-height:34px}
+.website-seo-workspace .seo-audit-overview-heading .seo-audit-overview-refresh{grid-area:refresh;justify-self:end;margin:0}
+@media(max-width:700px){
+ .website-seo-workspace .seo-audit-overview-heading{grid-template-columns:minmax(0,1fr) 32px;grid-template-areas:"copy refresh" "mode mode";align-items:start;gap:8px}
+ .website-seo-workspace .seo-audit-overview-heading .seo-audit-mode{gap:6px}
+ .website-seo-workspace .seo-audit-overview-heading .seo-audit-mode button{flex:1;min-width:0;white-space:normal}
+ .website-seo-workspace .seo-audit-overview-heading .seo-audit-overview-refresh{width:32px;min-width:32px;min-height:32px;padding:0}
+ .website-seo-workspace .seo-audit-overview-heading .seo-audit-overview-refresh>span:not(.management-refresh-glyph){display:none}
+}

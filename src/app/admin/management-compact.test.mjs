@@ -178,7 +178,8 @@ test("Website SEO retains saved audit and measurements during refresh",()=>{
  assert.ok(page.indexOf("<SeoAuditChecks rows=")<page.indexOf('className="seo-audit-running seo-audit-running-compact"'));
  assert.match(page,/report\?<div className="seo-compact-overview-grid"/);
  assert.match(external,/summaryLoading&&!cached\)return <ExternalMetricsSkeleton/);
- for(const cls of ["seo-compact-overview-grid","seo-audit-mode","seo-audit-note","seo-flow-heading","seo-audit-search-box","seo-metric-card-heading","seo-device-tabs","seo-metric-footer"])assert.ok(skeleton.includes(cls));
+ for(const cls of ["seo-compact-overview-grid","seo-audit-note","seo-flow-heading","seo-audit-search-box","seo-metric-card-heading","seo-device-tabs","seo-metric-footer"])assert.ok(skeleton.includes(cls));
+ assert.match(skeleton,/<WebsiteAuditHeading disabled\/>/);
  assert.match(skeleton,/<Select size="sm" fullWidth disabled/);
  assert.match(skeleton,/seo-dashboard-back/);
 });
@@ -224,4 +225,18 @@ test("Content audit uses the existing modal, centered action columns and ordered
  assert.match(css,/audit-page-range \{margin-inline-end:auto;text-align:start/);
  assert.match(layout,/audit-header-actions/);
  assert.match(css,/audit-header-actions \{grid-column:2;grid-row:1/);
+});
+
+test("Website SEO audit modes precede Refresh on desktop and retain mobile rows",()=>{
+ const page=read("./seo/page.tsx");
+ const skeleton=read("./seo/WebsiteSeoSkeleton.tsx");
+ const heading=read("./seo/WebsiteAuditHeading.tsx");
+ const css=read("./seo/external-seo-metrics.css");
+ assert.match(page,/<WebsiteAuditHeading mode=\{mode\} busy=\{busy\} onMode=\{setMode\}/);
+ assert.match(skeleton,/<WebsiteAuditHeading disabled\/>/);
+ assert.ok(heading.indexOf('className="seo-audit-mode"')<heading.indexOf('seo-audit-overview-refresh'));
+ assert.match(heading,/aria-pressed=\{mode===item\}/);
+ assert.match(heading,/onClick=\{onRefresh\}/);
+ assert.ok(css.includes('grid-template-areas:"copy mode refresh"'));
+ assert.ok(css.includes('grid-template-areas:"copy refresh" "mode mode"'));
 });

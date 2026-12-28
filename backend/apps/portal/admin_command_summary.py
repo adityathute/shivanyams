@@ -8,22 +8,22 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework.response import Response
 
 from .admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
-from .models import AchievementState, NewsletterSubscription, Post, PostView, SeoMeasurement, StaffSubmission, WebsiteView
+from .models import AchievementState, NewsletterSubscription, PostView, SeoMeasurement, WebsiteView
 from .permissions import IsPortalAdmin
-from .public_content import public_post_filter
+from .admin_command_inventory import inventory_counts
 from .seo_metrics import COMMAND_SEARCH_CACHE_KEY, cached_coverage, number, safe_origin
 from .staff_dashboard import PrivateStaffView
-from .statistics_scope import edited_posts, period_bounds
+from .statistics_scope import period_bounds
 from .visitor_analytics import VisitorAnalytics
 from .vps_health import read_snapshot
 
-CACHE_KEY = "portal:admin-command-summary:v5"
+CACHE_KEY = "portal:admin-command-summary:v6"
 AUDIENCE_CACHE_KEY = "portal:admin-command-audience:v1"
 SEARCH_CACHE_KEY = COMMAND_SEARCH_CACHE_KEY
 CACHE_SECONDS = 60
@@ -101,23 +101,7 @@ def command_summary(now):
     ).values_list("day", "views"))
     daily = [{"day": day.isoformat(), "views": daily_counts.get(day, 0)}
              for day in (first_day + timedelta(days=i) for i in range(7))]
-    inventory = Post.objects.aggregate(
-        total=Count("pk"), published=Count("pk", filter=public_post_filter()),
-        drafts=Count("pk", filter=Q(status__in=(Post.Status.DRAFT, Post.Status.CHANGES_REQUESTED))),
-        pending=Count("pk", filter=Q(status=Post.Status.PENDING_REVIEW)),
-    )
-    staff = StaffSubmission.objects.exclude(events__action="discard")
-    staff_counts = staff.aggregate(
-        drafts=Count("pk", filter=Q(status__in=("draft", "changes_requested"), target_post_id__isnull=True)),
-        pending=Count("pk", filter=Q(status="pending_review")),
-    )
-    inventory["drafts"] += staff_counts["drafts"]
-    inventory["pending"] += staff_counts["pending"]
-    proposed = staff.filter(status__in=("draft", "changes_requested", "pending_review", "approved"),
-                            target_post_id__isnull=False).values("target_post_id")
-    inventory["edited"] = Post.objects.filter(public_post_filter()).filter(
-        Q(pk__in=edited_posts().values("pk")) | Q(pk__in=proposed),
-    ).count()
+    inventory = inventory_counts()
     # Fetch only the saved compact audit metadata, never execute a new audit.
     saved = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values(
         "latest__checked_at", "latest__audit_version", "latest__compared_published_posts", "latest__priorities",

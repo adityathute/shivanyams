@@ -173,7 +173,10 @@ test("command metric drilldowns preserve scope and distinguish current snapshots
   assert.equal(url(links.subscribers).searchParams.get("period"), "all");
   assert.equal(url(links.indexing).hash, "#google-page-indexing");
   assert.equal(url(links.search).hash, "#google-search-performance");
-  assert.equal(Object.hasOwn(links, "drafts"), false);
+  for (const metric of ["drafts", "pending", "edited", "published"]) {
+    assert.equal(url(links[metric]).pathname, "/admin/inventory/" + metric);
+    assert.equal(url(links[metric]).search, "");
+  }
 });
 test("audit drilldowns accept only saved audit priority values", () => {
   for (const priority of ["High", "Review", "No flags"]) assert.equal(parseAuditPriority(new URL(auditPriorityHref(priority), "https://example.invalid").searchParams.get("priority")), priority);

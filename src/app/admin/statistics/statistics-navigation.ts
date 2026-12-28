@@ -89,8 +89,15 @@ export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: s
   return "/admin/statistics/records/" + metric + "?" + params.toString();
 }
 
-/** Exact supported Command Center drilldowns. Combined Admin/Staff inventory
- * is not the legacy Portal-only draft/review/edited record scope. */
+export const COMMAND_INVENTORY_METRICS = ["drafts", "pending", "edited", "published"] as const;
+export type CommandInventoryMetric = typeof COMMAND_INVENTORY_METRICS[number];
+export function isCommandInventoryMetric(value: string): value is CommandInventoryMetric {
+  return COMMAND_INVENTORY_METRICS.some(metric => metric === value);
+}
+export function commandInventoryHref(metric: CommandInventoryMetric) {
+  return "/admin/inventory/" + metric;
+}
+/** Dedicated inventory routes preserve combined Admin/Staff scope. */
 export function commandMetricLinks(cutoff?: string) {
   return {
     yesterdayViews: recordHref("website_views", "yesterday", cutoff),
@@ -101,6 +108,10 @@ export function commandMetricLinks(cutoff?: string) {
     activeVisitors: recordHref("website_visitors", "24h", cutoff, "active"),
     accounts: recordHref("auth-accounts", "all"),
     subscribers: recordHref("subscribers", "all"),
+    drafts: commandInventoryHref("drafts"),
+    pending: commandInventoryHref("pending"),
+    edited: commandInventoryHref("edited"),
+    published: commandInventoryHref("published"),
     search: "/admin/seo#google-search-performance",
     indexing: "/admin/seo#google-page-indexing",
   };

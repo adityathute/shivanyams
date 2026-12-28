@@ -12,7 +12,7 @@ from rest_framework.test import APITestCase
 from apps.portal.admin_command_summary import AUDIENCE_CACHE_KEY, CACHE_KEY, SEARCH_CACHE_KEY
 from apps.portal.admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import AchievementState, Category, ExcludedTrafficEvent, Post, PostView, PostVisitor, SeoMeasurement, StaffSubmission, WebsiteView, WebsiteVisitor
+from apps.portal.models import AchievementState, Category, ExcludedTrafficEvent, Post, PostView, PostVisitor, SeoMeasurement, StaffSubmission, StaffSubmissionEvent, WebsiteView, WebsiteVisitor
 from apps.portal.seo_metrics import COMMAND_COVERAGE_CACHE_KEY
 from apps.portal.visitor_analytics import account_key, browser_key
 
@@ -150,3 +150,48 @@ class AdminCommandSummaryTests(APITestCase):
         self.assertEqual(response.data["google_coverage"]["indexed"], 300)
         self.assertEqual(response.data["google_coverage"]["not_indexed"], 50)
         self.assertIsNone(response.data["google_search"])
+
+    def test_inventory_records_match_command_counts_and_permissions(self):
+        from apps.portal.admin_command_inventory import inventory_counts
+
+        url = reverse("admin-command-inventory")
+        self.assertIn(self.client.get(url, {"metric": "drafts"}).status_code, (401, 403))
+        self.client.force_authenticate(user=ExternalAuthUser("reader", {"roles": ["user"]}))
+        self.assertEqual(self.client.get(url, {"metric": "drafts"}).status_code, 403)
+        self.admin()
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        live = Post.objects.create(category=category, owner_auth_id="admin", title_en="Live", slug="live",
+                                   status=Post.Status.PUBLISHED, is_active=True, published_at=self.now)
+        Post.objects.create(category=category, owner_auth_id="admin", title_en="Inactive", slug="inactive",
+                            status=Post.Status.PUBLISHED, is_active=False, published_at=self.now)
+        for status in (Post.Status.DRAFT, Post.Status.CHANGES_REQUESTED, Post.Status.PENDING_REVIEW):
+            Post.objects.create(category=category, owner_auth_id="admin", title_en=str(status), slug=str(status), status=status)
+        discarded = StaffSubmission.objects.create(author_auth_id="staff", title="Discarded", slug="discarded",
+                                                    category_slug="jobs", status="draft")
+        StaffSubmissionEvent.objects.create(submission=discarded, actor_auth_id="staff", action="discard", revision=1)
+        for status, target in (("draft", None), ("changes_requested", None), ("pending_review", None),
+                               ("draft", live.pk), ("pending_review", live.pk), ("approved", live.pk)):
+            StaffSubmission.objects.create(author_auth_id="staff", title="Proposal", slug="proposal",
+                                           category_slug="jobs", status=status, target_post_id=target)
+        counts = inventory_counts()
+        self.assertEqual({key: counts[key] for key in ("drafts", "pending", "edited", "published")},
+                         {"drafts": 4, "pending": 3, "edited": 1, "published": 1})
+        for metric in ("drafts", "pending", "edited", "published"):
+            response = self.client.get(url, {"metric": metric, "limit": 1})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertEqual(response.data["total"], counts[metric])
+            rows = list(response.data["results"])
+            while response.data["next_offset"] is not None:
+                response = self.client.get(url, {"metric": metric, "limit": 1,
+                                                 "offset": response.data["next_offset"]})
+                self.assertEqual(response.status_code, 200)
+                rows.extend(response.data["results"])
+            self.assertEqual(len({(row["row_source"], row["row_id"]) for row in rows}), counts[metric])
+            self.assertNotIn("Discarded", [row["row_title"] for row in rows])
+            self.assertNotIn("document", rows[0])
+            if metric == "edited":
+                self.assertEqual(rows[0]["row_id"], live.pk)
+        self.assertEqual(self.client.get(url, {"metric": "invalid"}).status_code, 400)
+        self.assertEqual(self.client.get(url, {"metric": "drafts", "limit": 101}).status_code, 400)
+        self.assertEqual(self.client.get(url, {"metric": "drafts", "unexpected": "1"}).status_code, 400)

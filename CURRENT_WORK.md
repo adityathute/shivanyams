@@ -197,3 +197,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Manage Posts numeric ID search (28 Dec 2026)
 
 - Fixed Admin and Staff post management searches to accept plain numeric IDs as well as explicit #ID. Plain numbers also retain title/slug matching for years and recruitment references; #ID remains exact-only. Existing filters and staff access boundaries preserved. Added frontend and backend regression cases and clarified search placeholders. Local tests/build/browser verification pending.
+
+## Website SEO report layout and refresh consistency (28 Dec 2026)
+
+- Desktop overview uses three equal-height cards; full-width PageSpeed shows Mobile on left and Desktop on right; mobile retains device tabs. Index coverage and rankings are full width. Compact report metadata, empty states, search, pagination, and position trends. Existing RefreshGlyph reused with busy states; indexing save uses it while saving. No backend/API or measurement policy changes. Browser/build verification pending.

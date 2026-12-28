@@ -3,11 +3,12 @@ import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, Select } from "shivanya-ui";
+import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "./index-coverage.css";
 import "./page-rankings.css";
+import "./external-seo-metrics.css";
 
 type Service = "search-pages" | "search-console" | "inspection" | "crux" | "pagespeed" | "pagespeed-desktop";
 type PageMetrics = {clicks:number;impressions:number;ctr:number;position:number};
@@ -71,17 +72,17 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
     <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button seo-ranking-refresh" aria-busy={busy} disabled={busy||!state?.configured} onClick={refresh}><RefreshGlyph size={15} spinning={busy}/><span>Refresh rankings</span></button></div>
     {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
-    {!report&&<p role="status">{busy?"Collecting page rankings…":"No saved page ranking report yet."}</p>}
+    {!report&&<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>{busy?"Collecting page rankings…":"No saved page ranking report yet"}</strong><small>{!state?"Waiting for saved reports.":state.configured?"Refresh rankings to retrieve a report.":"Configure Search Console to retrieve rankings."}</small></div></div>}
     {report&&<>
       <p className="seo-ranking-period">{report.start} – {report.end} vs {report.previous_start} – {report.previous_end} · Pacific time · Retrieved {dateTime(report.retrieved_at)}</p>
       <div className="seo-ranking-filters">
-        <div className="seo-ranking-search"><input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></div>
+        <div className="seo-ranking-search"><SearchIcon size={16} decorative/><input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></div>
         <div className="seo-ranking-sort"><Select size="sm" fullWidth aria-label="Sort page rankings" value={sort} options={[{value:"clicks",label:"Most clicks"},{value:"impressions",label:"Most impressions"},{value:"position",label:"Best average position"}]} onChange={event=>{setSort(event.target.value as typeof sort);setPage(0);}}/></div>
       </div>
       <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table seo-ranking-table"><thead><tr><th scope="col">Page URL</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg. position</th><th scope="col">Position change</th></tr></thead><tbody>
       {rows.slice(currentPage*15,currentPage*15+15).map(row=>{
         const delta=row.current&&row.previous?row.previous.position-row.current.position:null;
-        return <tr key={row.url}><td style={{overflowWrap:"anywhere"}}>{row.url}</td><td>{display(row.current?.clicks)}</td><td>{display(row.current?.impressions)}</td><td>{display(row.current?row.current.ctr*100:null,"%")}</td><td>{display(row.current?.position)}</td><td>{delta==null?"—":delta>0?display(delta)+" better":delta<0?display(-delta)+" worse":"Unchanged"}</td></tr>;
+        return <tr key={row.url}><td style={{overflowWrap:"anywhere"}}>{row.url}</td><td>{display(row.current?.clicks)}</td><td>{display(row.current?.impressions)}</td><td>{display(row.current?row.current.ctr*100:null,"%")}</td><td>{display(row.current?.position)}</td><td data-trend={delta==null||delta===0?"neutral":delta>0?"good":"poor"}>{delta==null?"—":delta>0?display(delta)+" better":delta<0?display(-delta)+" worse":"Unchanged"}</td></tr>;
       })}
       {!rows.length&&<tr><td colSpan={6}>No returned page rows match this filter.</td></tr>}
       </tbody></table></div>
@@ -121,14 +122,14 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
   return <article id="google-page-indexing" className="seo-external-card" style={{scrollMarginTop:"6rem"}}>
     <div className="seo-metric-card-heading"><h3>Google page indexing</h3><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open report ↗</a></div>
     <p>Manual snapshot · All known pages · {state?.property??"Property not configured"}</p>
-    {report?<><div className="seo-metric-tiles"><Metric label="Indexed" value={report.indexed}/><Metric label="Not indexed" value={report.not_indexed}/></div><p>Report date: {report.report_date} · Entered {dateTime(report.retrieved_at)}</p></>:<p>No saved indexing report.</p>}
+    {report?<><div className="seo-metric-tiles"><Metric label="Indexed" value={report.indexed}/><Metric label="Not indexed" value={report.not_indexed}/></div><p>Report date: {report.report_date} · Entered {dateTime(report.retrieved_at)}</p></>:<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>No saved indexing report</strong><small>Enter the exact counts from your Search Console report.</small></div></div>}
     <p>Use the exact totals from the same Search Console property and report date. Do not use sitemap-only or issue-detail totals. Not indexed includes legitimate exclusions.</p>
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
     <form className="seo-index-coverage-form" onSubmit={save}>
       <label>Report date<input type="date" required value={reportDate} onChange={event=>setReportDate(event.target.value)} disabled={!state?.property||saving}/></label>
       <label>Indexed<input type="number" min="0" max="2147483647" step="1" required value={indexed} onChange={event=>setIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
       <label>Not indexed<input type="number" min="0" max="2147483647" step="1" required value={notIndexed} onChange={event=>setNotIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
-      <button type="submit" className="admin-secondary-button" disabled={!state?.property||saving}>{saving?"Saving…":"Save report"}</button>
+      <button type="submit" className="admin-secondary-button" disabled={!state?.property||saving}>{saving&&<RefreshGlyph size={15} spinning/>}{saving?"Saving…":"Save report"}</button>
     </form>
     {message&&<p role={failed?"alert":"status"} className={failed?"admin-error":undefined}>{message}</p>}
   </article>;
@@ -170,23 +171,29 @@ export function ExternalSeoMetrics(){
   },[load]);
   async function refreshAll(){for(const service of services){if(data[service.id]?.configured)await load(service.id,true);}}
   const anyBusy=Object.values(busy).some(Boolean);
-  return <section className="admin-post-panel seo-website-panel seo-external-panel">
-    <div className="admin-panel-heading seo-metrics-heading"><div><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div><button type="button" className="admin-secondary-button seo-metric-load" disabled={anyBusy} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button></div>
-    {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
-    <div className="seo-external-grid seo-persistent-grid">{services.filter(service=>service.id!=="pagespeed"&&service.id!=="pagespeed-desktop"||service.id===device).map(service=>{
+  function renderCard(service:typeof services[number]){
       const state=data[service.id],value=state?.report;
-      return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className="seo-external-card" key={service.id}>
-        <div className="seo-metric-card-heading"><h3>{service.id.startsWith("pagespeed")?"PageSpeed Insights":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={!!busy[service.id]||state?.configured===false} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
-        {service.id.startsWith("pagespeed")&&<div className="seo-audit-tabs">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>}
+      return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className={"seo-external-card seo-measurement-card"+(service.id.startsWith("pagespeed")?" seo-device-card":"")} data-device={service.id.startsWith("pagespeed")?service.id:undefined} key={service.id}>
+        <div className="seo-metric-card-heading"><h3>{service.id==="pagespeed"?"Mobile":service.id==="pagespeed-desktop"?"Desktop":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" aria-busy={!!busy[service.id]} disabled={anyBusy||!state?.configured} onClick={()=>void load(service.id,true)}><RefreshGlyph size={15} spinning={!!busy[service.id]}/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
         <p>{service.description}</p>
         {value&&<Report service={service.id} value={value} previous={state.previous}/>}
         {errors[service.id]&&<p role="alert" className="seo-metric-unavailable">{errors[service.id]} {value?"Previous report retained.":""}</p>}
         {!state&&!errors[service.id]&&<p role="status">Loading saved report…</p>}
         {state?.last_attempt?.no_field_data&&!value?<div className="seo-metric-unavailable"><strong>API connected · No eligible field data</strong><p>Google has no eligible mobile field measurements for this origin yet.</p></div>:state?.reason&&<div className="seo-metric-unavailable" role="status"><div className="seo-metric-state"><AlertCircleIcon size={15} decorative/><strong>{value?"Saved report retained":"Measurement unavailable"}</strong></div><p>{state.reason}</p></div>}
-        {state?.configured&&!value&&!state.reason&&<p role="status">{busy[service.id]?"Collecting measurement…":"No saved report yet."}</p>}
-        {state&&<footer className="seo-metric-footer"><small>{value?"Last retrieved: "+dateTime(value.retrieved_at):"Last attempt: "+dateTime(state.attempted_at)}</small>{state.next_refresh&&<small>Next eligible refresh: {dateTime(state.next_refresh)}</small>}<small>{value?"Persistent saved report · ":""}{busy[service.id]?"Refreshing":state.due?"Refresh due":"Daily refresh policy"}</small></footer>}
+        {state?.configured&&!value&&!state.reason&&<div className="seo-report-empty" role="status"><AlertCircleIcon size={16} decorative/><div><strong>{busy[service.id]?"Collecting measurement…":"No saved report yet"}</strong><small>Load a measurement to see the report.</small></div></div>}
+        {state&&<footer className="seo-metric-footer"><div><small>{value?"Last retrieved":"Last attempt"}</small><strong>{dateTime(value?.retrieved_at??state.attempted_at)}</strong></div>{state.next_refresh&&<div><small>Next eligible refresh</small><strong>{dateTime(state.next_refresh)}</strong></div>}<span className="seo-report-policy">{value?"Saved report · ":""}{busy[service.id]?"Refreshing":state.due?"Refresh due":"Daily refresh"}</span></footer>}
       </article>;
-    })}<IndexCoverage state={coverage} onSaved={setCoverage}/></div>
+  }
+  return <section className="admin-post-panel seo-website-panel seo-external-panel">
+    <div className="admin-panel-heading seo-metrics-heading"><div><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div><button type="button" className="admin-secondary-button seo-metric-load" aria-busy={anyBusy} disabled={anyBusy||!services.some(service=>data[service.id]?.configured)} onClick={()=>void refreshAll()}><RefreshGlyph size={15} spinning={anyBusy}/><span>Refresh all</span></button></div>
+    {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
+    <div className="seo-external-grid seo-persistent-grid seo-overview-grid">{services.slice(0,3).map(renderCard)}</div>
+    <section className="seo-external-card seo-pagespeed-panel" data-device={device}>
+      <div className="seo-metric-card-heading"><h3>PageSpeed Insights</h3></div>
+      <div className="seo-audit-tabs seo-device-tabs" aria-label="PageSpeed device">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>
+      <div className="seo-pagespeed-grid">{services.slice(3).map(renderCard)}</div>
+    </section>
+    <IndexCoverage state={coverage} onSaved={setCoverage}/>
     <SearchPageReport state={data["search-pages"]} busy={!!busy["search-pages"]} error={errors["search-pages"]} refresh={()=>void load("search-pages",true)}/>
     <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></div>
     <p className="seo-metric-limitations">External measurements are read-only; indexing totals are entered manually. Lab scores are not real-user measurements or Google ranking scores. Sitewide indexing totals are manually entered from Google Search Console. Backlinks and GA4 organic visitors require separate verified data sources.</p>

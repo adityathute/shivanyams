@@ -67,3 +67,20 @@ class IndexCoverageTests(APITestCase):
         self.assertEqual(self.client.post(self.url, self.data, format="json").status_code, 200)
         with patch("apps.portal.seo_metrics.coverage_property", return_value=self.origin + "/"):
             self.assertIsNone(self.client.get(self.url).data["report"])
+
+    def test_import_preview_confirmation_and_previous_date(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.admin()
+        def upload():
+            return SimpleUploadedFile("Chart.csv", f"Date,Not indexed,Indexed\\n{self.day.isoformat()},50,300\\n".replace("\\n","\n").encode())
+        preview = reverse("admin-seo-metrics", kwargs={"service": "index-coverage-preview"})
+        commit = reverse("admin-seo-metrics", kwargs={"service": "index-coverage-import"})
+        self.assertEqual(self.client.post(preview, {"report": upload()}, format="multipart").data["indexed"], 300)
+        self.assertFalse(SeoMeasurement.objects.filter(service="index-coverage").exists())
+        self.assertEqual(self.client.post(commit, {"report": upload()}, format="multipart").status_code, 400)
+        response = self.client.post(commit, {"report": upload(), "confirmed": "true", "property": self.prop}, format="multipart")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["report"]["source"], "import-gsc")
+        newer = self.data | {"report_date": (self.day + timedelta(days=1)).isoformat(), "indexed": 310}
+        self.assertEqual(self.client.post(self.url, newer, format="json").data["previous"]["indexed"], 300)
+        self.assertEqual(self.client.post(self.url, newer | {"indexed": 311}, format="json").data["previous"]["indexed"], 300)

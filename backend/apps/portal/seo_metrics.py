@@ -16,6 +16,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .index_coverage_import import parse_index_coverage
 from .models import SeoMeasurement
 from .permissions import IsPortalAdmin
 
@@ -66,13 +67,17 @@ def coverage_property(origin):
 def coverage_state(origin, record=None):
     prop = coverage_property(origin)
     if not prop:
-        return {"property": None, "report": None,
+        return {"property": None, "report": None, "previous": None,
                 "reason": "Configure the canonical SEO origin and matching Search Console property."}
     if record is None:
         record = SeoMeasurement.objects.filter(origin=origin, service=COVERAGE_SERVICE).first()
     latest = record.latest if record else {}
-    report = latest if isinstance(latest, dict) and latest.get("property") == prop and latest.get("source") == "manual-gsc" else None
-    return {"property": prop, "report": report, "reason": ""}
+    def valid(value):
+        return isinstance(value, dict) and value.get("property") == prop and value.get("source") in ("manual-gsc", "import-gsc") and value.get("scope") == "all-known-pages"
+    report = latest if valid(latest) else None
+    prior = record.previous if record else None
+    previous = prior if report and valid(prior) and prior.get("report_date", "") < report["report_date"] else None
+    return {"property": prop, "report": report, "previous": previous, "reason": ""}
 
 
 def cached_coverage():
@@ -84,7 +89,7 @@ def cached_coverage():
     return report
 
 
-def save_coverage(origin, data):
+def save_coverage(origin, data, source="manual-gsc"):
     prop = coverage_property(origin)
     if not prop:
         raise ValidationError("Configure a matching Search Console property first.")
@@ -107,8 +112,11 @@ def save_coverage(origin, data):
         latest = record.latest if isinstance(record.latest, dict) else {}
         if latest.get("property") == prop and latest.get("report_date", "") > report_date.isoformat():
             raise ValidationError("An existing report has a newer date.")
-        record.previous = latest
-        record.latest = {"available": True, "source": "manual-gsc", "property": prop,
+        if latest.get("property") != prop:
+            record.previous = {}
+        elif latest.get("report_date", "") < report_date.isoformat():
+            record.previous = latest
+        record.latest = {"available": True, "source": source, "property": prop,
                          "scope": "all-known-pages", "report_date": report_date.isoformat(),
                          "indexed": data["indexed"], "not_indexed": data["not_indexed"],
                          "retrieved_at": now.isoformat()}
@@ -422,6 +430,27 @@ class AdminSeoMetrics(APIView):
         return response
 
     def post(self, request, service):
+        if service in ("index-coverage-preview", "index-coverage-import"):
+            import csv
+            import zipfile
+            origin = safe_origin()
+            prop = coverage_property(origin)
+            upload = request.FILES.get("report")
+            if not prop or upload is None:
+                raise ValidationError("Configure the property and choose a report file.")
+            try:
+                values = parse_index_coverage(upload)
+            except (ValueError, TypeError, AttributeError, KeyError, OSError, RuntimeError, NotImplementedError, csv.Error, zipfile.BadZipFile):
+                raise ValidationError("Invalid or unsupported report. Export an English All known pages Chart.csv or ZIP within 2 MB.")
+            if service == "index-coverage-preview":
+                result = {"property": prop, **values}
+            else:
+                if request.data.get("confirmed") != "true" or request.data.get("property") != prop:
+                    raise ValidationError("Confirm the report property and All known pages scope.")
+                result = save_coverage(origin, {"property": prop, **values}, source="import-gsc")
+            response = Response(result)
+            response["Cache-Control"] = "private, no-store"
+            return response
         if service == COVERAGE_SERVICE:
             response = Response(save_coverage(safe_origin(), request.data))
             response["Cache-Control"] = "private, no-store"

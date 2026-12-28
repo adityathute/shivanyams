@@ -101,8 +101,8 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
     </>}
   </article>;
 }
-type Coverage = { property: string; report_date: string; indexed: number; not_indexed: number; retrieved_at: string };
-type CoverageState = { property: string | null; report: Coverage | null; reason: string };
+type Coverage = { source?: string; property: string; report_date: string; indexed: number; not_indexed: number; retrieved_at: string };
+type CoverageState = { property: string | null; report: Coverage | null; previous?: Coverage | null; reason: string };
 
 function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:CoverageState)=>void}){
   const [reportDate,setReportDate]=useState("");
@@ -112,6 +112,32 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   const report=state?.report;
+  const previous=state?.previous;
+  const total=report?report.indexed+report.not_indexed:0;
+  const percent=total&&report?100*report.indexed/total:null;
+  const [method,setMethod]=useState<"import"|"manual">("import");
+  const [file,setFile]=useState<File|null>(null);
+  const [preview,setPreview]=useState<Pick<Coverage,"property"|"report_date"|"indexed"|"not_indexed">|null>(null);
+  const [confirmed,setConfirmed]=useState(false);
+  const [previewing,setPreviewing]=useState(false);
+  const fileInput=useRef<HTMLInputElement>(null);
+  const resetFile=()=>{setFile(null);setPreview(null);setConfirmed(false);if(fileInput.current)fileInput.current.value="";};
+  async function uploadReport(commit:boolean, selected:File|null=file){
+    if(!state?.property||!selected||saving||previewing||commit&&(!confirmed||preview?.property!==state.property))return;
+    if(selected.size>2*1024*1024){setFailed(true);setMessage("Report exceeds 2 MB.");return;}
+    if(commit)setSaving(true);else{setPreviewing(true);setPreview(null);setConfirmed(false);}
+    setFailed(false);setMessage("");
+    try{
+      const body=new FormData();body.append("report",selected);
+      if(commit){body.append("confirmed","true");body.append("property",state.property);}
+      const response=await adminFetch(endpoint(commit?"index-coverage-import":"index-coverage-preview"),{method:"POST",body,cache:"no-store"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(typeof result.detail==="string"?result.detail:Array.isArray(result)?result.join(" "):"Unable to read the indexing report.");
+      if(commit){onSaved(result as CoverageState);resetFile();setMessage("Report saved. Command Center updates after its cached summary refreshes.");}
+      else setPreview(result);
+    }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:"Report unavailable.");}
+    finally{setSaving(false);setPreviewing(false);}
+  }
   async function save(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!state?.property||saving)return;
@@ -130,16 +156,25 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
     finally{setSaving(false);}
   }
   return <article id="google-page-indexing" className="seo-external-card" style={{scrollMarginTop:"6rem"}}>
-    <div className="seo-metric-card-heading seo-flow-heading"><a className="admin-secondary-button seo-heading-action seo-open-report" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a><h3>Google page indexing</h3><p>Manual snapshot · All known pages · {state?.property??"Property not configured"}</p></div>
-    {report?<><div className="seo-metric-tiles"><Metric label="Indexed" value={report.indexed}/><Metric label="Not indexed" value={report.not_indexed}/></div><p>Report date: {report.report_date} · Entered {dateTime(report.retrieved_at)}</p></>:<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>No saved indexing report</strong><small>Enter the exact counts from your Search Console report.</small></div></div>}
+    <div className="seo-metric-card-heading seo-flow-heading"><a className="admin-secondary-button seo-heading-action seo-open-report" href={state?.property?"https://search.google.com/search-console/index?resource_id="+encodeURIComponent(state.property):"https://search.google.com/search-console"} target="_blank" rel="noopener noreferrer" aria-label="Open report" title="Open report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg><span>Open report</span></a><h3>Google page indexing</h3><p>All known pages · {state?.property??"Property not configured"}</p></div>
+    {report?<><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total known pages" value={total} previous={previous?previous.indexed+previous.not_indexed:null}/><Metric label="Indexed" value={report.indexed} previous={previous?.indexed}/><Metric label="Not indexed" value={report.not_indexed} previous={previous?.not_indexed}/></div><div className="seo-coverage-distribution"><div><span>Indexed {display(percent,"%")}</span><span>Not indexed {display(percent===null?null:100-percent,"%")}</span></div><div className="seo-coverage-bar" role="img" aria-label={"Indexed "+display(percent,"%")} >{percent!==null&&<><span style={{width:percent+"%"}}/><span style={{width:(100-percent)+"%"}}/></>}</div></div><div className="seo-ranking-dates"><div><small>Report date</small><strong>{report.report_date}</strong></div><div><small>Source · saved {dateTime(report.retrieved_at)}</small><strong>{report.source==="import-gsc"?"Google report import":"Manual entry"}</strong></div><div><small>Previous comparison</small><strong>{previous?.report_date??"No previous report"}</strong></div></div></>:<div className="seo-report-empty" role="status"><AlertCircleIcon size={18} decorative/><div><strong>No saved indexing report</strong><small>Import a Google report or enter exact counts manually.</small></div></div>}
     <p>Use the exact totals from the same Search Console property and report date. Do not use sitemap-only or issue-detail totals. Not indexed includes legitimate exclusions.</p>
     {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
-    <form className="seo-index-coverage-form" onSubmit={save}>
+    <div className="seo-coverage-editor">
+    <h4>Update indexing report</h4>
+    <div className="seo-coverage-methods">{(["import","manual"] as const).map(item=><button key={item} type="button" className="admin-secondary-button" aria-pressed={method===item} disabled={saving||previewing} onClick={()=>{setMethod(item);resetFile();setMessage("");if(item==="manual"&&report){setReportDate(report.report_date);setIndexed(String(report.indexed));setNotIndexed(String(report.not_indexed));}}}>{item==="import"?"Import report":"Manual entry"}</button>)}</div>
+    {method==="import"?<div className="seo-coverage-upload">
+      <label>Upload Google indexing report<input ref={fileInput} type="file" accept=".zip,.csv" disabled={!state?.property||saving||previewing} onChange={event=>{const selected=event.target.files?.[0]??null;setFile(selected);setPreview(null);setConfirmed(false);if(selected)void uploadReport(false,selected);}}/></label>
+      <small>English All known pages ZIP or Chart.csv · maximum 2 MB</small>
+      {previewing&&<p role="status"><RefreshGlyph spinning size={15}/> Reading report…</p>}
+      {preview&&<div className="seo-coverage-preview"><strong>Report preview · {preview.report_date}</strong><div className="seo-metric-tiles seo-coverage-summary"><Metric label="Total pages" value={preview.indexed+preview.not_indexed}/><Metric label="Indexed" value={preview.indexed}/><Metric label="Not indexed" value={preview.not_indexed}/></div><label className="seo-coverage-confirm"><input type="checkbox" checked={confirmed} disabled={saving} onChange={event=>setConfirmed(event.target.checked)}/>I confirm this export is from {preview.property} and All known pages (the chart alone cannot prove this).</label><div className="seo-coverage-actions"><button type="button" className="admin-secondary-button" disabled={saving} onClick={resetFile}>Cancel</button><button type="button" className="admin-secondary-button" disabled={saving||!confirmed||preview.property!==state?.property||!!(report&&preview.report_date<report.report_date)} onClick={()=>void uploadReport(true)}>{saving?<RefreshGlyph spinning size={15}/>:<span aria-hidden="true">✓</span>} Save report</button></div>{report&&preview.report_date<report.report_date&&<small role="alert">An existing report has a newer date.</small>}</div>}
+    </div>:<form className="seo-index-coverage-form" onSubmit={save}>
       <label>Report date<input type="date" required value={reportDate} onChange={event=>setReportDate(event.target.value)} disabled={!state?.property||saving}/></label>
       <label>Indexed<input type="number" min="0" max="2147483647" step="1" required value={indexed} onChange={event=>setIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
       <label>Not indexed<input type="number" min="0" max="2147483647" step="1" required value={notIndexed} onChange={event=>setNotIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
-      <button type="submit" className="admin-secondary-button" disabled={!state?.property||saving}>{saving&&<RefreshGlyph size={15} spinning/>}{saving?"Saving…":"Save report"}</button>
-    </form>
+      <button type="submit" className="admin-secondary-button" disabled={!state?.property||saving}>{saving?<RefreshGlyph size={15} spinning/>:<span aria-hidden="true">✓</span>} Save report</button>
+    </form>}
+    </div>
     {message&&<p role={failed?"alert":"status"} className={failed?"admin-error":undefined}>{message}</p>}
   </article>;
 }

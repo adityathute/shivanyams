@@ -11,3 +11,18 @@
 .seo-external-panel .seo-index-coverage-form input{min-height:36px;padding:8px 10px;border-radius:8px}
 .seo-external-panel .seo-index-coverage-form button{min-height:36px;display:inline-flex;align-items:center;gap:6px}
 @media(max-width:700px){.seo-external-panel .seo-index-coverage-form{grid-template-columns:minmax(0,1fr)}.seo-external-panel .seo-index-coverage-form button{width:100%}}
+
+.seo-coverage-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.seo-coverage-summary>div:nth-child(2) strong,.seo-coverage-distribution>div:first-child>span:first-child{color:var(--seo-good,#15803d)}
+.seo-coverage-summary>div:nth-child(3) strong,.seo-coverage-distribution>div:first-child>span:last-child{color:var(--seo-warning,#b45309)}
+.seo-coverage-distribution,.seo-coverage-editor,.seo-coverage-upload,.seo-coverage-preview{display:grid;gap:8px;min-width:0}
+.seo-coverage-distribution>div:first-child,.seo-coverage-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.seo-coverage-bar{display:flex;height:8px;border-radius:8px;overflow:hidden;background:var(--shivanya-color-border,#dce4ee)}
+.seo-coverage-bar>span:first-child{background:#15803d}.seo-coverage-bar>span:last-child{background:#d97706}
+.seo-coverage-editor{padding:10px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--seo-report-soft)}
+.seo-coverage-editor h4{margin:0;font-size:13px}.seo-coverage-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seo-coverage-methods button[aria-pressed=true]{border-color:var(--admin-accent,#075be8);color:var(--admin-accent,#075be8)}
+.seo-coverage-upload label{display:grid;gap:4px;font-size:12px}.seo-coverage-upload input[type=file]{max-width:100%;min-width:0;font:inherit}
+.seo-coverage-preview{padding:8px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--shivanya-color-surface,#fff)}
+.seo-coverage-preview .seo-coverage-confirm{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}.seo-coverage-confirm input{flex-shrink:0}.seo-coverage-actions{justify-content:flex-end}
+@media(max-width:700px){.seo-coverage-summary .seo-metric-tile{padding:6px;min-width:0}.seo-coverage-summary strong{overflow-wrap:anywhere}.seo-coverage-editor{padding:8px}}

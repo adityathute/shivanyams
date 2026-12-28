@@ -286,3 +286,34 @@
 }
 [data-theme=dark] .staff-admin .staff-overview-icon{background:#253751;color:#93c5fd}
 [data-theme=dark] .staff-admin .staff-overview-status[data-level=true]{color:#93c5fd}
+
+/* Category text colors match the post management table, without colored fills. */
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge{background:none;border:0;padding:0;border-radius:0;min-width:0;font-weight:500;font-size:inherit;box-shadow:none}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.job{color:#2563eb}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.scheme{color:#059669}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.exam{color:#4f46e5}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.result{color:#7c3aed}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.admit{color:#0891b2}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.guide{color:#d97706}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.video{color:#dc2626}
+.staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.tool{color:#4b5563}
+.staff-admin .staff-overview-metrics,.staff-admin .staff-overview-grants{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.staff-admin .staff-overview-metric{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:7px;padding:8px;font-size:11px;min-width:0}
+.staff-admin .staff-overview-metric strong{font-size:16px;white-space:nowrap}
+.staff-admin .staff-overview-metric [data-tone=total]{color:#2563eb}
+.staff-admin .staff-overview-metric [data-tone=enabled],.staff-admin .staff-permissions-panel :is([data-access=Enabled],[data-access=Active]){color:#15803d}
+.staff-admin .staff-overview-metric [data-tone=disabled],.staff-admin .staff-permissions-panel :is([data-access=Disabled],[data-access=Inactive]){color:#dc2626}
+.staff-admin .staff-permissions-panel [data-access=Unavailable]{color:#b45309}
+.staff-admin .staff-overview-grant{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:6px;padding:6px 8px;min-height:34px;box-sizing:border-box;font-size:11px;min-width:0}
+.staff-admin .staff-overview-grant>span:first-child{min-width:0;overflow-wrap:anywhere}
+.staff-admin .staff-overview-grant>span:last-child{font-size:10px;text-align:end;flex-shrink:0}
+.staff-admin .staff-overview-identity{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.staff-admin .staff-overview-metrics,.staff-admin .staff-overview-grants{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-admin .staff-overview-metric,.staff-admin .staff-overview-grant{padding:6px;gap:4px}.staff-admin .staff-overview-metric strong{font-size:14px}.staff-admin .staff-overview-grant>span:last-child{white-space:normal}}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.job{color:#60a5fa}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.scheme{color:#34d399}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.exam{color:#a5b4fc}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.result{color:#c4b5fd}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.admit{color:#67e8f9}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.guide{color:#fbbf24}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.video{color:#f87171}
+[data-theme=dark] .staff-admin :is(.staff-category-grid,.staff-category-overview) .admin-category-badge.tool{color:#cbd5e1}

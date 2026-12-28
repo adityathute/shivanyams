@@ -13,7 +13,7 @@
 "use client";
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { ManagementPageSkeleton, CommentsRowsSkeleton, ContactPaginationSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 
@@ -164,16 +164,17 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
         <header className="admin-topbar management-compact-header">
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Comments & Replies</h1><p>Review community discussions and reply to community members.</p></div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("pending");setPage(1);}}>Pending moderation <AdminNotificationCount count={loadingRows ? notificationCounts.comments : allComments.filter(row => row.status === "pending").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button management-icon-refresh" onClick={() => void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies"><RefreshGlyph size={16} spinning={loadingRows}/><span>Refresh</span></button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            
           </div>
         </header>
         <section className="admin-post-panel admin-comments-panel">
           <div className="admin-panel-heading admin-comments-panel-heading">
-            <div><h2><MessagesIcon size={18} /> Community Discussions</h2><p>Monitor community conversations and manage member comments and replies.</p></div>
+            <div><h2><MessagesIcon size={18} /> Community Discussions <AdminNotificationCount count={loadingRows ? notificationCounts.comments : allComments.filter(row => row.status === "pending").length} label="pending items"/></h2><p>Monitor community conversations and manage member comments and replies.</p></div>
             <div className="admin-comments-totals" aria-label={`${totalComments} comments across ${postsWithComments} posts and ${totalReplies} replies across ${postsWithReplies} posts`}>
-              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={totalComments} replayKey={animationKey} /></>}</strong><span>Total comments</span><small><AnimatedNumber value={postsWithComments} replayKey={animationKey} /> posts</small></div>
-              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={totalReplies} replayKey={animationKey} /></>}</strong><span>Total replies</span><small><AnimatedNumber value={postsWithReplies} replayKey={animationKey} /> posts</small></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={totalComments} replayKey={animationKey} /></>}</strong><span><span className="comments-label-full">Total comments</span><span className="comments-label-short">Comments</span></span><small><AnimatedNumber value={postsWithComments} replayKey={animationKey} /> posts</small></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={totalReplies} replayKey={animationKey} /></>}</strong><span><span className="comments-label-full">Total replies</span><span className="comments-label-short">Replies</span></span><small><AnimatedNumber value={postsWithReplies} replayKey={animationKey} /> posts</small></div>
+              <button type="button" className="admin-secondary-button comments-panel-refresh" onClick={()=>void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies" title="Refresh comments and replies"><RefreshGlyph size={16} spinning={loadingRows}/></button>
             </div>
           </div>
           <div className="admin-filters admin-comments-filters">
@@ -182,7 +183,7 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter type" options={[{ value: "all", label: "All types" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <ManagementRowsSkeleton kind="comments"/> : filteredComments.length === 0 ? <div className="admin-empty">No comments or replies match these filters.</div> : (
+          {loadingRows ? <CommentsRowsSkeleton count={allComments.length?Math.max(1,visibleComments.length):pageSize} readOnly={readOnly}/> : filteredComments.length === 0 ? <div className="admin-empty">No comments or replies match these filters.</div> : (
             <div className="admin-table-wrap admin-comments-table-wrap">
               <table className="admin-post-table admin-comments-table">
                 <thead><tr><th>Type</th><th>Content</th><th>Author</th><th>Post</th><th>Status</th><th>Date</th><th>Reactions</th>{!readOnly && <th>Actions</th>}</tr></thead>
@@ -206,9 +207,9 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
               </table>
             </div>
           )}
-          <div className="admin-table-footer"><span>{filteredComments.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredComments.length)} of {filteredComments.length} results</span>
+          {loadingRows?<ContactPaginationSkeleton pageSize={pageSize}/>:<div className="admin-table-footer"><span>{filteredComments.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredComments.length)} of {filteredComments.length} results</span>
             <div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/></div>
-          </div>
+          </div>}
         </section>
       </div>
       {replyTarget ? (

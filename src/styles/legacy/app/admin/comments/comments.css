@@ -794,3 +794,27 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Match the contact inbox's compact responsive heading and filters. */
+.admin-comments-page .comments-label-short{display:none}
+.admin-comments-page .admin-comments-panel-heading h2{display:flex;align-items:center;justify-content:flex-start;gap:5px}
+.admin-comments-page .admin-comments-panel-heading h2>svg,.admin-comments-page .admin-comments-panel-heading h2>.admin-notification-count{flex:none;align-self:center;margin:0}
+.admin-comments-page .admin-comments-totals>.comments-panel-refresh{display:flex;align-items:center;justify-content:center;align-self:stretch;width:40px;min-width:40px;height:auto;min-height:0;padding:0;margin:0;box-sizing:border-box}
+.admin-comments-page .comments-skeleton-avatar{display:block;width:32px;height:32px;border-radius:50%;flex:none}
+.admin-comments-page .admin-comments-table.admin-post-skeleton .management-bone-wrap{display:inline-flex;align-items:center;max-width:100%}
+@media(max-width:760px){
+ .admin-page.admin-comments-page .admin-comments-panel-heading{position:relative;align-items:stretch;flex-direction:column;text-align:start}
+ .admin-page.admin-comments-page .admin-comments-panel-heading>div:first-child{width:100%;min-height:34px;box-sizing:border-box;padding:0 42px 0 0;margin:0;text-align:start;align-self:stretch}
+ .admin-page.admin-comments-page .admin-comments-panel-heading h2{line-height:20px;align-items:center;margin-inline:0;padding-inline:0}
+ .admin-page.admin-comments-page .admin-comments-panel-heading h2>svg{width:16px;height:16px;display:block}
+ .admin-page.admin-comments-page .admin-comments-panel-heading h2>.admin-notification-count{display:inline-flex;align-items:center;justify-content:center;line-height:1;position:static;transform:none;height:20px}
+ .admin-page.admin-comments-page .admin-comments-panel-heading .admin-comments-totals{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;align-items:stretch}
+ .admin-page.admin-comments-page .admin-comments-totals>.admin-comments-total{display:flex;flex-direction:column;align-items:center;justify-content:center;flex-wrap:nowrap;gap:3px;min-width:0;padding:5px;min-height:52px}
+ .admin-page.admin-comments-page .admin-comments-total>strong{font-size:16px;line-height:1.1}
+ .admin-page.admin-comments-page .comments-label-full{display:none}
+ .admin-page.admin-comments-page .comments-label-short{display:inline}
+ .admin-page.admin-comments-page .admin-comments-totals>.comments-panel-refresh{position:absolute;top:10px;inset-inline-end:10px;width:34px;min-width:34px;height:34px;min-height:34px}
+ .admin-page.admin-comments-page .admin-filters.admin-comments-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-page.admin-comments-page .admin-comments-filters>.management-search{grid-column:1/-1}
+ .admin-page.admin-comments-page .admin-comments-filters>.shivanya-select-field{width:100%;min-width:0}
+}

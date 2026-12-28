@@ -59,11 +59,12 @@
 .command-live-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; color:#9bafc7; font-size:.68rem; letter-spacing:.04em; }
 .command-live-header .command-live-top h1 { font-size:.72rem; font-weight:600; margin:0; color:#9bafc7; letter-spacing:.06em; }
 .command-live-header .command-live-refresh { box-sizing:border-box; flex:0 0 30px; align-self:center; margin:0 0 0 auto; padding:0; border:0; background:transparent; color:#e6edf5; width:30px; height:30px; display:grid; place-items:center; line-height:0; cursor:pointer; }
-.command-live-refresh svg { display:block; width:17px; height:17px; margin:0; transform-box:view-box; transform-origin:center; }
+/* SDK RefreshIcon arc (M20 10a8 8 0 1 0 2 5) is offset inside its 24-unit viewBox. Center the actual arc, not the SVG box. */
+.command-live-refresh svg { display:block; width:17px; height:17px; margin:0; transform-box:view-box; transform-origin:58.36% 63.74%; transform:translate(-8.36%,-13.74%); }
 .command-live-refresh:disabled { cursor:wait; }
 .command-live-refresh[data-animating="true"] { color:#69d6dd; }
 .command-live-refresh[data-animating="true"] svg { animation:command-live-spin 1.2s ease-in-out; }
-@keyframes command-live-spin { from { transform:rotate(0deg); } to { transform:rotate(720deg); } }
+@keyframes command-live-spin { from { transform:translate(-8.36%,-13.74%) rotate(0deg); } to { transform:translate(-8.36%,-13.74%) rotate(720deg); } }
 .command-live-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.15fr); gap:1rem; align-items:center; }
 .command-live-counter,.command-live-clock { display:grid; gap:.15rem; min-width:0; }
 .command-live-label { font-size:.7rem; color:#9bafc7; display:flex; gap:.35rem; align-items:center; }

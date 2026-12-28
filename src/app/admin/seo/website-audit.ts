@@ -37,7 +37,9 @@ export const groups: Group[] = [
   ]) },
 ];
 export type AuditRow = Rule & Evidence & { group: string; weight: number };
-export type AuditReport = { rows: AuditRow[]; score: number | null; coverage: number; sampled: number; sitemapCount: number | null; checkedAt: string; origin: string };
+export type AuditMode = "quick"|"full";
+export type AuditProgress = {completed:number;total:number;phase:string};
+export type AuditReport = { mode:AuditMode; planned:number; rows: AuditRow[]; score: number | null; coverage: number; sampled: number; sitemapCount: number | null; checkedAt: string; origin: string };
 type Page = { url: URL; response: Response; doc: Document | null; htmlBytes:number; headerMs:number };
 const isPrivate = (path: string) => /^\/(admin|staff|saved|ledger|search|tags|unsubscribe)(\/|$)/i.test(path) || /^\/jobs\/related(\/|$)/i.test(path);
 const category = /^\/(jobs|schemes|exams|admit-cards|results|guides|videos|tools)(\/|$)/;
@@ -93,7 +95,8 @@ const pendingEvidence:Record<string,string>={
   "duplicates": "Requires current catalogue-wide content audit and editorial review.",
   "expired": "Requires expired and removed post policy and HTTP behavior verification."
 };
-export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport> {
+export async function runWebsiteAudit(signal: AbortSignal, mode:AuditMode="quick", onProgress?:(progress:AuditProgress)=>void): Promise<AuditReport> {
+  onProgress?.({completed:0,total:0,phase:"Reading robots and sitemap"});
   const origin = window.location.origin;
   const evidence = new Map<string, Evidence>();
   const mark = (id: string, pass: boolean, detail: string, severity: AuditStatus = "failed") => evidence.set(id, { status: pass ? "passed" : severity, detail });
@@ -136,9 +139,15 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
     }
   } catch { uncertain("sitemap", "Request or XML parsing unavailable."); }
   const pages: Page[] = [];
-  const sample = [...new Set(paths)].slice(0, 21);
-  for (let i = 0; i < sample.length && !signal.aborted; i += 3) {
-    await Promise.all(sample.slice(i, i + 3).map(async path => {
+  const sitemapPaths=urls.filter(url=>url.origin===origin&&!url.username&&!url.password&&!url.search&&!url.hash&&!isPrivate(url.pathname)).map(url=>url.pathname);
+  if(mode==="full"&&(!sitemapCount||!sitemapPaths.length))throw new Error("Full audit requires a valid same-origin sitemap.");
+  const sample=mode==="full"?[...new Set(sitemapPaths)]:[...new Set(paths)].slice(0,21);
+  // Current browser implementation retains parsed HTML; bound memory and request volume.
+  if(mode==="full"&&sample.length>2000)throw new Error("Browser full audit supports up to 2,000 URLs. Larger sites require a persistent server-side batch crawler.");
+  const concurrency=mode==="full"?2:3;
+  onProgress?.({completed:0,total:sample.length,phase:"Checking public pages"});
+  for (let i = 0; i < sample.length && !signal.aborted; i += concurrency) {
+    await Promise.all(sample.slice(i, i + concurrency).map(async path => {
       const url = new URL(path, origin);
       try {
         const started=performance.now();
@@ -149,13 +158,16 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
         pages.push({url,response,doc,htmlBytes:new TextEncoder().encode(markup).length,headerMs});
       } catch { /* Missing samples are not successful results. */ }
     }));
+    onProgress?.({completed:Math.min(i+concurrency,sample.length),total:sample.length,phase:"Checking public pages"});
+    if(mode==="full"&&i+concurrency<sample.length)await new Promise<void>(resolve=>setTimeout(resolve,150));
   }
   if (signal.aborted) throw new DOMException("Audit cancelled", "AbortError");
+  onProgress?.({completed:sample.length,total:sample.length,phase:"Evaluating audit rules"});
   const complete = pages.length === sample.length;
   const html = pages.filter(page => page.response.ok && page.doc);
   const all = (id: string, check: (page: Page) => boolean, detail: string, severity: AuditStatus = "failed") => {
     if (!complete || !pages.length) uncertain(id, "Only " + pages.length + " of " + sample.length + " requests completed.");
-    else mark(id, pages.every(check), detail + " (" + pages.length + " sampled)", severity);
+    else mark(id, pages.every(check), detail + " (" + pages.length + (mode==="full"?" sitemap pages":" sampled pages") + ")", severity);
   };
   const root = pages.find(page => page.url.pathname === "/");
   try {
@@ -289,7 +301,7 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
   const possible = verified.reduce((sum, row) => sum + row.weight, 0);
   const earned = verified.filter(row => row.status === "passed").reduce((sum, row) => sum + row.weight, 0);
   const total = applicable.reduce((sum, row) => sum + row.weight, 0);
-  return { rows, score: possible ? Math.round(100 * earned / possible) : null, coverage: total ? Math.round(100 * possible / total) : 0, sampled: pages.length, sitemapCount, checkedAt: new Date().toISOString(), origin };
+  return { mode, planned:sample.length, rows, score: possible ? Math.round(100 * earned / possible) : null, coverage: total ? Math.round(100 * possible / total) : 0, sampled: pages.length, sitemapCount, checkedAt: new Date().toISOString(), origin };
 }
 
 // Saved Google reports are independent evidence and must match the audited origin.

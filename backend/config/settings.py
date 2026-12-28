@@ -98,6 +98,8 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Outside the source tree; mount a persistent writable volume in production.
 PORTAL_ARTICLE_IMAGE_DIR = config("PORTAL_ARTICLE_IMAGE_DIR", default="")
+# Optional read-only host monitoring snapshot; no polling from the API.
+PORTAL_VPS_HEALTH_FILE = config("PORTAL_VPS_HEALTH_FILE", default="")
 if not PORTAL_ARTICLE_IMAGE_DIR:
     try:
         home = Path.home()

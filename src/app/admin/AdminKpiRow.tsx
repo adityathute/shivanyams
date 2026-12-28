@@ -12,6 +12,7 @@ import { AnimatedNumber } from "@/components/admin/AnimatedNumber";
 
 type Audience = { checked_at: string; visitors: number; previous_visitors: number; returning_percent: number | null; subscribers: number; registered_users: number | null; registered_checked_at: string | null };
 type Search = { clicks: number | null; impressions: number | null; ctr: number | null; position: number | null; start: string | null; end: string | null; checked_at: string | null };
+type VpsHealth = { checked_at: string; status: "Healthy" | "Warning" | "Critical" | "Stale"; cpu_percent: number; ram_percent: number; disk_percent: number; uptime_seconds: number; api_status: "healthy" | "unreachable"; database_status: "healthy" | "unhealthy" | "starting" | "unknown"; api_ms: number | null };
 export type CommandSummary = {
   checked_at: string;
   inventory: { total: number; published: number; drafts: number; pending?: number; edited?: number };
@@ -23,10 +24,11 @@ export type CommandSummary = {
   yesterday_same_time?: { views: number; visitors: number };
   audience?: Audience;
   google_search?: Search | null;
+  vps_health?: VpsHealth | null;
 };
 
 type Detail = { label: string; value: number | string | null | undefined; tone?: "good" | "warning" | "poor"; title?: string };
-type Card = { label: string; value?: number | string | null; icon: typeof EyeIcon; href?: string; sub: ReactNode; details: Detail[]; note: string; updated?: string | null; delta?: number | null; deltaTitle?: string; percent?: number | null; extra?: string };
+type Card = { label: string; value?: number | string | null; icon: typeof EyeIcon; href?: string; sub: ReactNode; details: Detail[]; note: string; updated?: string | null; delta?: number | null; deltaTitle?: string; percent?: number | null; tone?: Detail["tone"]; extra?: string };
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
 const display = (n: Detail["value"]) => typeof n === "string" ? n : finite(n) ? n.toLocaleString("en-IN", { maximumFractionDigits: 1 }) : "—";
 const pct = (n: number | null | undefined) => finite(n) ? display(n) + "%" : "—";
@@ -40,7 +42,7 @@ function KpiCard({ card, loading, stale }: { card: Card; loading: boolean; stale
     <div className="command-kpi-top"><span>{card.label}</span><span className="command-center-metric-icon"><card.icon size={19}/></span></div>
     <div className="command-kpi-main">
       <div className="command-kpi-value">
-        <strong className="command-center-number">{loading ? <span className="command-kpi-placeholder"/> : finite(card.value) && Number.isSafeInteger(card.value) ? <AnimatedNumber value={card.value} fromCurrent/> : finite(card.value) ? <ResponsiveNumber value={card.value}/> : display(card.value)}</strong>
+        <strong className="command-center-number" data-tone={card.tone}>{loading ? <span className="command-kpi-placeholder"/> : finite(card.value) && Number.isSafeInteger(card.value) ? <AnimatedNumber value={card.value} fromCurrent/> : finite(card.value) ? <ResponsiveNumber value={card.value}/> : display(card.value)}</strong>
         {!loading && card.delta != null && <small data-tone={card.delta < 0 ? "poor" : card.delta > 0 ? "good" : undefined} title={card.deltaTitle ?? "Compared with the previous seven-day window"}>{card.delta > 0 ? "+" : ""}{card.delta.toLocaleString("en-IN", { maximumFractionDigits: 1 })}%</small>}
         {!loading && card.percent != null && <small data-tone="good" title="Share of audited posts without scoring flags">{pct(card.percent)}</small>}
       </div>
@@ -55,7 +57,10 @@ function KpiCard({ card, loading, stale }: { card: Card; loading: boolean; stale
 }
 
 export default function AdminKpiRow({ summary, refreshing, error }: { summary: CommandSummary | null; refreshing: boolean; error: boolean }) {
-  const a = summary?.audience, audit = summary?.audit, search = summary?.google_search;
+  const a = summary?.audience, audit = summary?.audit, search = summary?.google_search, vps = summary?.vps_health;
+  const vpsStale = !!vps && (vps.status === "Stale" || old(vps.checked_at, 180000));
+  const uptime = vps ? Math.floor(vps.uptime_seconds / 86400) + "d " + Math.floor(vps.uptime_seconds % 86400 / 3600) + "h" : "—";
+  const usageTone = (n: number | undefined): Detail["tone"] => n == null ? undefined : n >= 95 ? "poor" : n >= 80 ? "warning" : "good";
   const priorities = audit ? ["No flags", "Review", "High"].map(key => audit.priorities[key] ?? 0) : [];
   const validAudit = !!audit && finite(audit.compared) && audit.compared > 0 && priorities.every(finite) && priorities.reduce((sum, n) => sum + n, 0) === audit.compared;
   const noFlagsPercent = validAudit && audit ? priorities[0] / audit.compared * 100 : undefined;
@@ -66,10 +71,10 @@ export default function AdminKpiRow({ summary, refreshing, error }: { summary: C
     { label:"Published posts", value:summary?.inventory.published, icon:LayersIcon, href:"/admin/posts", sub:"Active published · All categories", details:[{label:"Drafts",value:summary?.inventory.drafts},{label:"Pending",value:summary?.inventory.pending,tone:"warning"},{label:"Edited",value:summary?.inventory.edited}], updated:summary?.checked_at, note:"All admin and staff new-post drafts including changes requested; pending review records; distinct published posts with open edit versions or proposals. Pending and Edited can overlap." },
     { label:"Content health", value:audit?.compared, percent:noFlagsPercent, icon:ShieldCheckIcon, href:"/admin/seo/content-audit", sub:"Posts in saved audit", details:[{label:"No flags",value:audit?priorities[0]:null,tone:"good"},{label:"Review",value:audit?priorities[1]:null,tone:"warning"},{label:"High",value:audit?priorities[2]:null,tone:"poor"}], updated:audit?.checked_at, note:"Saved internal audit, not a Google quality score. No new audit is run." },
     { label:"Google Search", value:search?.clicks, icon:SearchIcon, href:"/admin/seo", sub:search?"Clicks · Finalized 30 days":"Refresh in SEO overview",extra:"CTR "+pct(search?.ctr==null?null:search.ctr*100)+" · Pos. "+display(search?.position), details:[{label:"Impressions",value:search?.impressions},{label:"Indexed",value:null,title:"Sitewide Google indexing report not connected"},{label:"Not indexed",value:null,title:"Sitewide Google indexing report not connected"}], updated:search?.checked_at, note:"Finalized report "+(search?.start??"—")+" to "+(search?.end??"—")+" Pacific time · CTR "+pct(search?.ctr==null?null:search.ctr*100)+" · Avg position "+display(search?.position)+". Sitewide indexing totals are not connected; open SEO overview to refresh the existing Search Console report." },
-    { label:"VPS Health", value:null, icon:ServerIcon, sub:"Uptime — · Not connected", extra:"DB — · API —", details:[{label:"CPU",value:null},{label:"RAM",value:null},{label:"Disk",value:null}], note:"Host CPU, RAM, disk, uptime, API response time and database health require a verified monitoring source. Container metrics are not VPS metrics." },
+    { label:"VPS Health", value:vpsStale?"Stale":vps?.status, tone:vpsStale?"warning":vps?.status==="Healthy"?"good":vps?.status==="Critical"?"poor":vps?.status==="Warning"?"warning":undefined, icon:ServerIcon, sub:"Uptime · "+uptime+(vps?"":" · Not connected"), extra:vps?"DB "+vps.database_status+" · API "+(vps.api_status==="unreachable"?"unreachable":display(vps.api_ms)+"ms"):"DB — · API —", details:[{label:"CPU",value:pct(vps?.cpu_percent),tone:vpsStale?undefined:usageTone(vps?.cpu_percent)},{label:"RAM",value:pct(vps?.ram_percent),tone:vpsStale?undefined:usageTone(vps?.ram_percent)},{label:"Disk",value:pct(vps?.disk_percent),tone:vpsStale?undefined:usageTone(vps?.disk_percent)}], updated:vps?.checked_at, note:"Host CPU usage over a one-second sample, memory availability, configured filesystem usage and uptime. API loopback liveness latency, optional Docker PostgreSQL healthcheck. Warning at 80%, critical at 95% or failed service; stale after three minutes. Not an external uptime monitor." },
     { label:"Revenue today", value:null, icon:WalletIcon, href:"/admin/seo/adsense-readiness", sub:"AdSense earnings not connected", details:[{label:"Month",value:null},{label:"Lifetime",value:null},{label:"Page RPM",value:null}], note:"AdSense ad-serving configuration is not an earnings integration." },
   ];
   return <div className="command-center-metrics" tabIndex={0} aria-label="Key metrics, scroll horizontally if needed" aria-busy={refreshing}>
-    {cards.map((card,i) => <KpiCard key={card.label} card={card} loading={!summary && !error} stale={!!card.updated && (error || (i===2 ? old(card.updated, 600000) : i===4 ? false : i===5 ? old(card.updated, 86400000) : old(card.updated)))}/>)}
+    {cards.map((card,i) => <KpiCard key={card.label} card={card} loading={!summary && !error} stale={!!card.updated && (error || (i===2 ? old(card.updated, 600000) : i===4 ? false : i===5 ? old(card.updated, 86400000) : i===6 ? old(card.updated,180000) : old(card.updated)))}/>)}
   </div>;
 }

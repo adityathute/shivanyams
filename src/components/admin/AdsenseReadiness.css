@@ -1,7 +1,11 @@
 /* Shared Admin and Staff readiness workspace. */
 .adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
 .adsense-readiness .readiness-rows,.adsense-readiness .readiness-policy-grid{display:grid;gap:8px;min-width:0}
-.adsense-readiness .readiness-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.adsense-readiness .readiness-policy-grid{grid-template-columns:minmax(0,1fr);align-items:start}
+.adsense-readiness .readiness-policy-grid > .readiness-row > summary > strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.adsense-readiness .readiness-policy-grid > .readiness-row > summary > small{flex:none;margin:0 0 0 auto;white-space:nowrap;text-align:right}
+.adsense-readiness .readiness-policy-grid > .readiness-policy-link{min-width:0;gap:8px}
+.adsense-readiness .readiness-policy-grid > .readiness-policy-link > span{flex:none;margin-inline-start:auto}
 .adsense-readiness .readiness-row{min-width:0;border:1px solid var(--audit-border);border-radius:9px;background:var(--audit-surface);overflow-wrap:anywhere}
 .adsense-readiness .readiness-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;cursor:pointer;font-size:13px;list-style:none}
 .adsense-readiness .readiness-row summary::-webkit-details-marker{display:none}

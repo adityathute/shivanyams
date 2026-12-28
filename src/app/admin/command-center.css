@@ -22,17 +22,13 @@
 .command-center a.command-center-metric:hover,.command-center a.command-center-metric:focus-visible { border-color:#69d6dd; }
 .command-center-metric-icon { display:grid; place-items:center; width:32px; height:32px; flex:0 0 32px; border-radius:50%; background:#69d6dd18; color:#69d6dd; }
 .command-kpi-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.25rem; color:#bfd0e2; font-weight:600; min-height:32px; }
-.command-kpi-main { display:grid; grid-template-rows:2rem 1.75rem 3px; align-content:start; gap:.15rem; flex:1; min-width:0; }
+.command-kpi-main { display:grid; grid-template-rows:2rem 1.75rem; align-content:start; gap:.15rem; flex:1; min-width:0; }
 .command-kpi-value { display:flex; align-items:baseline; gap:.25rem; min-width:0; overflow:hidden; }
 .command-kpi-value > small { flex-shrink:0; }
 .command-center-metrics:focus-visible { outline:2px solid var(--cc-accent); outline-offset:2px; }
 .command-center-metric .command-center-number { color:#fff; font-size:1.6rem; min-width:0; }
 .command-center-metric small { color:#bfd0e2; font-size:.65rem; line-height:1.25; }
 .command-kpi-sub { min-height:1em; min-width:0; overflow:hidden; display:flex; align-items:baseline; gap:.2rem; }
-.command-kpi-distribution { height:3px; display:flex; border-radius:2px; overflow:hidden; }
-.command-kpi-distribution span[data-priority="0"] { background:#4ade80; }
-.command-kpi-distribution span[data-priority="1"] { background:#fbbf24; }
-.command-kpi-distribution span[data-priority="2"] { background:#f87171; }
 .command-kpi-details { border-top:1px solid #ffffff20; padding-top:.35rem; display:flex; align-items:start; gap:.35rem; min-height:2.35rem; }
 .command-kpi-details > div { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:1.1rem auto; gap:.1rem; min-width:0; flex:1 1 0; }
 .command-kpi-details > div > small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -133,15 +129,31 @@
 
 /* Command center only: width-aware counts and full-height desktop traffic. */
 @media(min-width:768px) {
-  .command-live-main { align-items:stretch; }
-  .command-live-counter,.command-live-clock { align-content:center; }
-  .command-live-activity { display:flex; flex-direction:column; }
-  .command-live-wave { height:0; min-height:38px; flex:1 1 38px; }
+  /* Let traffic span both header rows, not just the counter/clock row. */
+  .command-center .command-live-header {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.15fr);
+    grid-template-rows:auto 1fr;
+    column-gap:1rem;
+    row-gap:.3rem;
+  }
+  .command-live-header > .command-live-top,.command-live-main { display:contents; }
+  .command-live-header > .command-live-top > h1 { grid-column:1; grid-row:1; align-self:center; }
+  .command-live-header > .command-live-top > .command-live-refresh { grid-column:3; grid-row:1; justify-self:end; }
+  .command-live-counter { grid-column:1; grid-row:2; align-content:center; }
+  .command-live-clock { grid-column:3; grid-row:2; align-content:center; }
+  .command-live-activity {
+    grid-column:2; grid-row:1 / 3;
+    display:flex; flex-direction:column; align-self:stretch;
+    min-height:0; min-width:0;
+  }
+  .command-live-activity > .command-live-top,.command-live-minutes { flex:none; }
+  .command-live-wave { height:0; min-height:58px; flex:1 1 58px; }
+  .command-live-minute-track { height:18px; }
 }
 @media(max-width:767px) {
   .command-center-metrics { grid-template-columns:minmax(0,1fr); overflow:visible; padding:2px; }
   .command-center .command-center-metric { min-height:0; }
-  .command-kpi-main { grid-template-rows:2rem auto 3px; }
+  .command-kpi-main { grid-template-rows:2rem auto; }
 }
 .command-live-activity .command-live-top strong { display:flex; min-width:0; align-items:center; }
 .command-live-minutes > div { grid-template-columns:minmax(0,1fr); }

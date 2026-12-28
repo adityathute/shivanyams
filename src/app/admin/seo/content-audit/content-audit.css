@@ -243,3 +243,10 @@
 .admin-content-audit .audit-row-actions > .portal-preview-score strong {min-width:3ch;text-align:center;font-variant-numeric:tabular-nums;}
 .admin-content-audit .audit-row-actions > .portal-preview-score:hover:not(:disabled) {border-color:var(--preview-score);}
 .admin-content-audit .audit-row-actions > .portal-preview-score:disabled {cursor:default;}
+
+/* Audit table uses the Post Management category palette and sort header. */
+.admin-content-audit .audit-post-table .admin-category-badge {min-width:0;box-sizing:border-box;padding-inline:4px;white-space:normal;}
+.admin-content-audit .audit-post-table th:nth-child(5) {width:90px;}
+.admin-content-audit .audit-post-table td:nth-child(5) {width:90px;}
+.admin-content-audit .audit-toolbar-export button {display:inline-flex;align-items:center;justify-content:center;gap:5px;}
+.admin-content-audit .audit-toolbar-export button svg {flex:none;}

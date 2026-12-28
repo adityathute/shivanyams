@@ -1,5 +1,6 @@
 "use client";
 import { ResponsiveNumber } from "./ResponsiveNumber";
+import { PostSortHeader } from "./PostSortHeader";
 import { useEffect, useState } from "react";
 import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
 import { nextPostSort,postSortDirection,type PostSortField } from "../../lib/post-management-sort";
@@ -17,7 +18,7 @@ export function PostTableColumns({sortOrder="updated",onSortChange}:{sortOrder?:
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
     <thead><tr>{HEADINGS.map(label=>{
       const field=SORT_FIELDS[label],direction=field?postSortDirection(sortOrder,field):"none";
-      return <th key={label} scope="col" aria-sort={field&&onSortChange?direction:undefined}>{field&&onSortChange?<button type="button" className="admin-post-sort-header" data-active={direction!=="none"} title={label+" · click to change order"} onClick={()=>onSortChange(nextPostSort(sortOrder,field))}><span>{label}</span><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path opacity={direction==="descending" ? .25 : 1} d="M3.5 10V2M1 4.5 3.5 2 6 4.5"/><path opacity={direction==="ascending" ? .25 : 1} d="M10.5 2v8M8 7.5l2.5 2.5L13 7.5"/></svg></button>:label}</th>;
+      return field&&onSortChange?<PostSortHeader key={label} label={label} direction={direction} onClick={()=>onSortChange(nextPostSort(sortOrder,field))}/>:<th key={label} scope="col">{label}</th>;
     })}</tr></thead></>;
 }
 

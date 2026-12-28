@@ -1378,7 +1378,7 @@
 
 
 /* Category badges in the admin posts table reuse the portal category palette. */
-.admin-post-table .admin-category-badge {
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1395,20 +1395,20 @@
 }
 
 /* Use lightweight outlined category badges: no filled backgrounds. */
-.admin-post-table .admin-category-badge {
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge {
   background: transparent !important;
   font-weight: 700;
 }
 
-.admin-post-table .admin-category-badge.job { color: #2563eb; }
-.admin-post-table .admin-category-badge.scheme { color: #059669; }
-.admin-post-table .admin-category-badge.exam,
-.admin-post-table .admin-category-badge.examination { color: #4f46e5;}
-.admin-post-table .admin-category-badge.result { color: #7c3aed; }
-.admin-post-table .admin-category-badge.admit { color: #0891b2;}
-.admin-post-table .admin-category-badge.guide { color: #d97706; }
-.admin-post-table .admin-category-badge.video { color: #dc2626; }
-.admin-post-table .admin-category-badge.tool { color: #4b5563; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.job { color: #2563eb; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.scheme { color: #059669; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.exam,
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.examination { color: #4f46e5;}
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.result { color: #7c3aed; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.admit { color: #0891b2;}
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.guide { color: #d97706; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.video { color: #dc2626; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.tool { color: #4b5563; }
 
 
 /* Admin post activity, latest update and expanded filters. */
@@ -4905,13 +4905,13 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 }
 
 /* Sortable management columns; preserve score buttons and table geometry. */
-.admin-management-table th .admin-post-sort-header{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:3px;min-width:0;max-width:100%;padding:4px 2px;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;line-height:1.25;cursor:pointer}
-.admin-management-table .admin-post-sort-header svg{display:block;flex:0 0 14px;width:14px;height:12px;color:#8290a4}
-.admin-management-table .admin-post-sort-header[data-active="true"],.admin-management-table .admin-post-sort-header:hover{color:#175cd3;background:#2563eb0a}
-.admin-management-table .admin-post-sort-header[data-active="true"] svg{color:currentColor}
-.admin-management-table .admin-post-sort-header:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-[data-theme="dark"] .admin-management-table .admin-post-sort-header:is(:hover,[data-active="true"]){color:#93c5fd}
-@media(max-width:767px){.admin-management-table th .admin-post-sort-header{min-height:40px}}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) th .admin-post-sort-header{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:3px;min-width:0;max-width:100%;padding:4px 2px;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;line-height:1.25;cursor:pointer}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header svg{display:block;flex:0 0 14px;width:14px;height:12px;color:#8290a4}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header[data-active="true"],:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header:hover{color:#175cd3;background:#2563eb0a}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header[data-active="true"] svg{color:currentColor}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+[data-theme="dark"] :is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header:is(:hover,[data-active="true"]){color:#93c5fd}
+@media(max-width:767px){:is(.admin-management-table,.admin-content-audit .audit-post-table) th .admin-post-sort-header{min-height:40px}}
 
 /* Independent individual audit workspaces, using the existing management theme. */
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){width:min(960px,calc(100vw - 32px));border-radius:16px;}

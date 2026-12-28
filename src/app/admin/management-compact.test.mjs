@@ -279,3 +279,16 @@ test("Content Quality Audit uses preview score actions and seven matching column
  assert.match(preview,/onOpen\?\.\(kind==="seo"\?"improve":"content"\)/);
  for(const source of [page,layout])assert.doesNotMatch(source,/SEO \/ coverage|className="audit-score"|<PreviewAuditActions target=/);
 });
+
+test("Content audit shares category colors, sort arrows and export icons",()=>{
+ const page=read("./seo/content-audit/page.tsx");
+ const layout=read("./seo/content-audit/AuditLayout.tsx");
+ const management=read("../../components/admin/PostManagementTable.tsx");
+ assert.match(page,/categoryConfig\[normalizeCategorySlug\(row.category\)\]/);
+ assert.match(page,/const orderedRows=useMemo\(\(\)=>sortAuditRows\(rows,sort\)/);
+ assert.match(page,/const visible=orderedRows.slice/);
+ assert.match(layout,/<AuditPostHeaders disabled\/>/);
+ assert.match(layout,/<PostSortHeader key=\{field\}/);
+ assert.match(management,/<PostSortHeader key=\{label\}/);
+ assert.match(layout,/<DownloadIcon size=\{14\}/);
+});

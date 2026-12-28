@@ -1,11 +1,12 @@
 "use client";
-import { AUDIT_PAGE_SIZES, AuditPageHeader, AuditOverviewHeading, AuditLimitations, AuditToolbar, AuditPagination, AuditSummarySkeleton, AuditResultsSkeleton, ContentAuditSkeleton } from "./AuditLayout";
+import { AUDIT_PAGE_SIZES, AuditPageHeader, AuditOverviewHeading, AuditLimitations, AuditToolbar, AuditPagination, AuditSummarySkeleton, AuditResultsSkeleton, ContentAuditSkeleton, AuditPostHeaders } from "./AuditLayout";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { parseAuditPriority } from "../../statistics/statistics-navigation";
-import { API_URL } from "../../../../components/portal/category/CategoryGrid";
+import { API_URL, categoryConfig, normalizeCategorySlug } from "../../../../components/portal/category/CategoryGrid";
+import { nextAuditSort, sortAuditRows, type AuditSort } from "@/lib/content-audit-sort";
 import { adminFetch } from "../../admin-utils";
 import { CONTENT_AUDIT_UPDATED, runContentAudit } from "@/lib/admin-audit-actions";
 import { StatisticsAccess } from "../../statistics/StatisticsAccess";
@@ -65,6 +66,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
   const [category,setCategory]=useState("");
   const [priority,setPriority]=useState(initialPriority);
   const [page,setPage]=useState(0);
+  const [sort,setSort]=useState<AuditSort>(null);
   const [pageSize,setPageSize]=useState<(typeof AUDIT_PAGE_SIZES)[number]>(15);
   const [selected,setSelected]=useState<number[]>([]);
   const [detailTarget,setDetailTarget]=useState<{target:SeoAuditTarget;tab:"improve"|"content"}|null>(null);
@@ -113,7 +115,8 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
   const total=tab==="posts"?rows.length:tags.length;
   const pages=Math.max(1,Math.ceil(total/pageSize));
   const current=Math.min(page,pages-1);
-  const visible=rows.slice(current*pageSize,(current+1)*pageSize);
+  const orderedRows=useMemo(()=>sortAuditRows(rows,sort),[rows,sort]);
+  const visible=orderedRows.slice(current*pageSize,(current+1)*pageSize);
   const exportRows=selected.length?(report?.rows??[]).filter(row=>selected.includes(row.post_id)):rows;
   function editHref(row:PostRow){return "/admin/edit-post/"+encodeURIComponent(row.category)+"/"+encodeURIComponent(row.slug)+"?back="+encodeURIComponent("/admin/seo/content-audit");}
   function toggle(id:number,checked:boolean){setSelected(old=>checked?[...new Set([...old,id])]:old.filter(value=>value!==id));}
@@ -150,10 +153,10 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
       {tab==="posts"?<>
         <div className="statistics-table-scroll audit-table-wrap" role="region" aria-label="Published content audit" tabIndex={0}><table className="statistics-table audit-table audit-post-table"><thead><tr>
           <th><input type="checkbox" aria-label="Select current page" checked={visible.length>0&&visible.every(row=>selected.includes(row.post_id))} disabled={!visible.length} onChange={e=>{const ids=visible.map(row=>row.post_id);setSelected(old=>e.target.checked?[...new Set([...old,...ids])]:old.filter(id=>!ids.includes(id)));}}/></th>
-          <th>Post</th><th>Category</th><th>Priority</th><th>Repeated</th><th>Tags</th><th>Actions</th>
+          <AuditPostHeaders sort={sort} onSort={field=>{setSort(old=>nextAuditSort(old,field));setPage(0);}}/>
         </tr></thead><tbody>{visible.map(row=><tr key={row.post_id} data-selected={selected.includes(row.post_id)}>
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
-          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category">{row.category}</td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
+          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category"><span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(row.category)]?.type || "tool"}`}>{normalizeCategorySlug(row.category).split("-").map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join(" ")}</span></td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
           <td><div className="audit-row-actions"><PreviewAuditScoreButtons seo={row.seo_score} audit={row.audit_score??null} onOpen={tab=>setDetailTarget({target:{kind:"post",id:row.post_id,title:row.title,score:row.seo_score,editHref:editHref(row)},tab})}/><Link className="admin-secondary-button" href={editHref(row)}><PreviewActionIcon name="edit"/>Edit post</Link></div></td>
         </tr>)}
         {!visible.length&&<tr><td colSpan={7} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>

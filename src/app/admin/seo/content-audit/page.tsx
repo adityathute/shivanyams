@@ -1,7 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { parseAuditPriority } from "../../statistics/statistics-navigation";
+import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
 import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
@@ -52,7 +55,7 @@ function download(text: string, name: string, type: string) {
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function ContentAudit() {
+function ContentAudit({initialPriority}:{initialPriority:string}) {
   const [report,setReport]=useState<Report|null>(null);
   const [restoring,setRestoring]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -60,7 +63,7 @@ function ContentAudit() {
   const [tab,setTab]=useState<"posts"|"tags">("posts");
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("");
-  const [priority,setPriority]=useState("");
+  const [priority,setPriority]=useState(initialPriority);
   const [page,setPage]=useState(0);
   const [selected,setSelected]=useState<number[]>([]);
   const [onlySelected,setOnlySelected]=useState(false);
@@ -168,6 +171,10 @@ function ContentAudit() {
     </section>}
   </div>;
 }
+function ContentAuditRoute(){
+  const priority = parseAuditPriority(useSearchParams().get("priority"));
+  return <StatisticsAccess>{accountId=><ContentAudit key={accountId+":"+priority} initialPriority={priority}/>}</StatisticsAccess>;
+}
 export default function ContentAuditPage(){
-  return <StatisticsAccess>{accountId=><ContentAudit key={accountId}/>}</StatisticsAccess>;
+  return <Suspense fallback={<AdminLoadingSkeleton fullPage/>}><ContentAuditRoute/></Suspense>;
 }

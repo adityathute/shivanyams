@@ -116,7 +116,7 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
     }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:"Unable to save the indexing report.");}
     finally{setSaving(false);}
   }
-  return <article className="seo-external-card">
+  return <article id="google-page-indexing" className="seo-external-card" style={{scrollMarginTop:"6rem"}}>
     <div className="seo-metric-card-heading"><h3>Google page indexing</h3><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open report ↗</a></div>
     <p>Manual snapshot · All known pages · {state?.property??"Property not configured"}</p>
     {report?<><div className="seo-metric-tiles"><Metric label="Indexed" value={report.indexed}/><Metric label="Not indexed" value={report.not_indexed}/></div><p>Report date: {report.report_date} · Entered {dateTime(report.retrieved_at)}</p></>:<p>No saved indexing report.</p>}
@@ -173,7 +173,7 @@ export function ExternalSeoMetrics(){
     {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
     <div className="seo-external-grid seo-persistent-grid">{services.filter(service=>service.id!=="pagespeed"&&service.id!=="pagespeed-desktop"||service.id===device).map(service=>{
       const state=data[service.id],value=state?.report;
-      return <article className="seo-external-card" key={service.id}>
+      return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className="seo-external-card" key={service.id}>
         <div className="seo-metric-card-heading"><h3>{service.id.startsWith("pagespeed")?"PageSpeed Insights":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={!!busy[service.id]||state?.configured===false} onClick={()=>void load(service.id,true)}><RefreshIcon size={15} decorative/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
         {service.id.startsWith("pagespeed")&&<div className="seo-audit-tabs">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>}
         <p>{service.description}</p>

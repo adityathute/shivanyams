@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { statisticsGridRows } from "./statistics-grid-layout.ts";
-import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref, statisticsExplorerHref } from "./statistics-navigation.ts";
+import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref, statisticsExplorerHref, commandMetricLinks, parseAuditPriority, auditPriorityHref } from "./statistics-navigation.ts";
 import { RECORD_COLUMNS, RECORD_FILTERS, readNestedScope, rowPostId, sortOptions } from "./statistics-record-config.ts";
 
 test("all 18 metric routes plus the separate Auth directory are unique", () => {
@@ -152,4 +152,31 @@ test("command center opens the exact analytics explorer source and period", () =
     assert.equal(url.searchParams.get("as_of"), stamp);
   }
   assert.equal(new URL(statisticsExplorerHref("website", "7"), "https://example.invalid").searchParams.has("as_of"), false);
+});
+
+
+test("command metric drilldowns preserve scope and distinguish current snapshots", () => {
+  const stamp = "2026-12-28T00:02:00+05:30";
+  const links = commandMetricLinks(stamp);
+  const url = href => new URL(href, "https://example.invalid");
+  assert.equal(url(links.yesterdayViews).pathname, "/admin/statistics/records/website_views");
+  assert.equal(url(links.yesterdayViews).searchParams.get("period"), "yesterday");
+  assert.equal(url(links.yesterdayVisitors).pathname, "/admin/statistics/records/website_visitors");
+  assert.equal(url(links.postViews).searchParams.get("period"), "today");
+  assert.equal(url(links.activeVisitors).searchParams.get("period"), "24h");
+  assert.equal(url(links.activeVisitors).searchParams.get("visitor_scope"), "active");
+  assert.equal(url(links.activeVisitors).searchParams.get("as_of"), stamp);
+  assert.equal(url(links.weekViews).searchParams.get("source"), "website");
+  assert.equal(url(links.weekVisitors).searchParams.get("source"), "visitors");
+  assert.equal(url(links.weekVisitors).searchParams.get("period"), "7");
+  assert.equal(url(links.accounts).searchParams.has("as_of"), false);
+  assert.equal(url(links.subscribers).searchParams.get("period"), "all");
+  assert.equal(url(links.indexing).hash, "#google-page-indexing");
+  assert.equal(url(links.search).hash, "#google-search-performance");
+  assert.equal(Object.hasOwn(links, "drafts"), false);
+});
+test("audit drilldowns accept only saved audit priority values", () => {
+  for (const priority of ["High", "Review", "No flags"]) assert.equal(parseAuditPriority(new URL(auditPriorityHref(priority), "https://example.invalid").searchParams.get("priority")), priority);
+  assert.equal(parseAuditPriority("invalid"), "");
+  assert.equal(parseAuditPriority(null), "");
 });

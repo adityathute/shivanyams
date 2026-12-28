@@ -88,3 +88,27 @@ export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: s
   }
   return "/admin/statistics/records/" + metric + "?" + params.toString();
 }
+
+/** Exact supported Command Center drilldowns. Combined Admin/Staff inventory
+ * is not the legacy Portal-only draft/review/edited record scope. */
+export function commandMetricLinks(cutoff?: string) {
+  return {
+    yesterdayViews: recordHref("website_views", "yesterday", cutoff),
+    yesterdayVisitors: recordHref("website_visitors", "yesterday", cutoff),
+    postViews: recordHref("post_views", "today", cutoff),
+    weekViews: statisticsExplorerHref("website", "7", cutoff),
+    weekVisitors: statisticsExplorerHref("visitors", "7", cutoff),
+    activeVisitors: recordHref("website_visitors", "24h", cutoff, "active"),
+    accounts: recordHref("auth-accounts", "all"),
+    subscribers: recordHref("subscribers", "all"),
+    search: "/admin/seo#google-search-performance",
+    indexing: "/admin/seo#google-page-indexing",
+  };
+}
+export const AUDIT_PRIORITIES = ["No flags", "Review", "High"] as const;
+export function parseAuditPriority(raw: string | null) {
+  return AUDIT_PRIORITIES.find(value => value === raw) ?? "";
+}
+export function auditPriorityHref(priority: typeof AUDIT_PRIORITIES[number]) {
+  return "/admin/seo/content-audit?" + new URLSearchParams({ priority }).toString();
+}

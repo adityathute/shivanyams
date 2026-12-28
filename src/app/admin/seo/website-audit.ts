@@ -47,6 +47,52 @@ const normalize = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
 async function request(url: URL, signal: AbortSignal) {
   return fetch(url, { credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]) });
 }
+const pendingEvidence:Record<string,string>={
+  "redirect": "Requires production alternate-host redirect probes; local same-origin sampling cannot verify this.",
+  "sitemapCoverage": "Compare all eligible published canonical URLs against the complete sitemap set.",
+  "googleIndex": "Requires an All known pages Search Console snapshot for this audit origin; totals alone cannot prove every eligible page is indexed.",
+  "crawlerLogs": "Requires verified crawler identity and server access logs.",
+  "lcp": "Requires same-origin mobile CrUX p75 LCP.",
+  "inp": "Requires same-origin mobile CrUX p75 INP.",
+  "cls": "Requires same-origin mobile CrUX p75 CLS.",
+  "ttfb": "Requires repeated server response timing measurements or matching field evidence.",
+  "payload": "Requires measured HTML and RSC transfer sizes against performance budgets.",
+  "assets": "Requires browser network resource measurements for JavaScript and CSS.",
+  "cache": "Requires cache hit/miss and response timing evidence.",
+  "images": "Requires image dimensions, encoding and transfer-size inspection.",
+  "responsive": "Requires real browser layout checks at multiple viewport widths.",
+  "overflow": "Requires browser scrollWidth versus viewport checks.",
+  "touch": "Requires rendered target size and spacing measurements.",
+  "text": "Requires computed font sizes at mobile viewport.",
+  "mobileParity": "Requires comparison of rendered mobile and desktop content.",
+  "interstitial": "Requires browser observation of overlays and navigation.",
+  "orphan": "Requires complete link graph and eligible URL inventory.",
+  "depth": "Requires crawl graph and shortest navigation paths.",
+  "pagination": "Requires category page traversal and pagination link verification.",
+  "broken": "Requires bounded link crawl and HTTP status validation.",
+  "taxonomy": "Requires editorial review of category organization.",
+  "article": "Requires eligible editorial page schema and content parity checks.",
+  "job": "Requires eligible job schema and live vacancy/date validation.",
+  "video": "Requires eligible video schema and playback/content checks.",
+  "schema": "Requires structured data validation against rendered content.",
+  "localeUrls": "Requires enabled locale URL inventory and indexability verification.",
+  "hreflang": "Requires reciprocal alternates across enabled locales.",
+  "localeCanonical": "Requires localized URL canonical checks.",
+  "localeSitemap": "Requires localized sitemap and discovery verification.",
+  "localeParity": "Requires comparison of complete translated content.",
+  "localeQuality": "Requires human bilingual factual review.",
+  "private": "Requires unauthenticated and authorized route tests plus noindex evidence.",
+  "availability": "Requires uptime history, not a single request.",
+  "errors": "Requires server and application error logs.",
+  "author": "Requires visible attribution and author identity review.",
+  "sources": "Requires verification against primary official notices.",
+  "backlinks": "Requires backlink source data and reputation review.",
+  "parameters": "Requires representative query-parameter canonical tests.",
+  "trailing": "Requires slash variant redirect and canonical tests.",
+  "legacy": "Requires known old-to-new URL mapping and redirect tests.",
+  "duplicates": "Requires current catalogue-wide content audit and editorial review.",
+  "expired": "Requires expired and removed post policy and HTTP behavior verification."
+};
 export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport> {
   const origin = window.location.origin;
   const evidence = new Map<string, Evidence>();
@@ -109,6 +155,20 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
     else mark(id, pages.every(check), detail + " (" + pages.length + " sampled)", severity);
   };
   const root = pages.find(page => page.url.pathname === "/");
+  try {
+    const missing = await request(new URL("/__shivanyams_audit_missing_"+crypto.randomUUID(),origin),signal);
+    mark("error", missing.status===404||missing.status===410, "Unique nonexistent public URL returned HTTP "+missing.status, "warning");
+  } catch { uncertain("error","Missing-page HTTP probe unavailable."); }
+  if(signal.aborted) throw new DOMException("Audit cancelled","AbortError");
+  const details=html.filter(page=>category.test(page.url.pathname)&&page.url.pathname.split("/").filter(Boolean).length>1);
+  if(complete&&details.length){
+    mark("breadcrumb",details.every(page=>Array.from(page.doc!.querySelectorAll('script[type="application/ld+json"]')).some(node=>/"@type"\s*:\s*"BreadcrumbList"/.test(node.textContent||""))||!!page.doc!.querySelector('nav[aria-label="Breadcrumb"],nav[aria-label="breadcrumb"]')), "Breadcrumb markup in "+details.length+" sampled detail pages; visual usability not tested","warning");
+  }
+  if(root?.doc){
+    const links=Array.from(root.doc.querySelectorAll("a[href]")).map(node=>node.getAttribute("href")||"");
+    const found=links.some(href=>/\/(editorial-policy|corrections)(\/|$)/i.test(href));
+    uncertain("editorial",found?"Editorial policy link found; adequacy requires review.":"Editorial policy and correction process require editorial review.");
+  }
   if (root) mark("home", root.response.ok, "HTTP " + root.response.status, "critical");
   all("html", p => p.response.ok && !!p.doc, "Successful HTML responses", "critical");
   all("title", p => !!p.doc?.title.trim(), "Nonempty HTML title");
@@ -147,11 +207,28 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
     if (complete && html.length === sample.length && values.length === sample.length) mark(id, new Set(values).size === values.length, "Compared " + values.length + " sampled values", "warning");
     else uncertain(id, "Incomplete HTML or metadata sample.");
   }
-  const rows = groups.flatMap(group => group.rules.map(rule => ({ ...rule, group: group.label, weight: group.weight / group.rules.length, ...(evidence.get(rule.id) || { status: "not verified" as const, detail: "Requires a dedicated crawler, browser measurement, external data or editorial review." }) })));
+  const rows = groups.flatMap(group => group.rules.map(rule => ({ ...rule, group: group.label, weight: group.weight / group.rules.length, ...(evidence.get(rule.id) || { status: "not verified" as const, detail: pendingEvidence[rule.id] || "No dedicated verification evidence collected." }) })));
   const applicable = rows.filter(row => row.status !== "not applicable");
   const verified = applicable.filter(row => row.status !== "not verified");
   const possible = verified.reduce((sum, row) => sum + row.weight, 0);
   const earned = verified.filter(row => row.status === "passed").reduce((sum, row) => sum + row.weight, 0);
   const total = applicable.reduce((sum, row) => sum + row.weight, 0);
   return { rows, score: possible ? Math.round(100 * earned / possible) : null, coverage: total ? Math.round(100 * possible / total) : 0, sampled: pages.length, sitemapCount, checkedAt: new Date().toISOString(), origin };
+}
+
+// Saved Google reports are independent evidence and must match the audited origin.
+export function applyExternalEvidence(report:AuditReport,external:import("./ExternalSeoMetrics").WebsiteExternalEvidence):AuditReport{
+  const rows=report.rows.map(row=>({...row}));
+  const crux=external.crux;
+  if(crux?.available&&crux.origin===report.origin&&crux.retrieved_at){
+    for(const [id,key,limit,unit] of [["lcp","lcp_ms",2500," ms"],["inp","inp_ms",200," ms"],["cls","cls",0.1,""],["ttfb","ttfb_ms",800," ms"]] as const){
+      const value=crux.metrics?.[key],row=rows.find(item=>item.id===id);
+      if(row&&typeof value==="number"&&Number.isFinite(value)&&value>=0){row.status=value<=limit?"passed":"warning";row.detail="Mobile CrUX p75: "+value+unit+"; threshold "+limit+unit+". Retrieved "+crux.retrieved_at+". Field origin measurement, not local lab timing.";}
+    }
+  }
+  const coverage=external.coverage, row=rows.find(item=>item.id==="googleIndex");
+  if(row&&coverage){const host=new URL(report.origin).hostname;const domain=coverage.property.startsWith("sc-domain:")?coverage.property.slice(10):"";if((domain&&(host===domain||host.endsWith("."+domain)))||coverage.property===report.origin+"/"){row.detail="Search Console snapshot "+coverage.report_date+": "+coverage.indexed+" indexed, "+coverage.not_indexed+" not indexed. All known pages totals do not prove eligible URL coverage; rule remains unverified.";}}
+  const applicable=rows.filter(row=>row.status!=="not applicable"),verified=applicable.filter(row=>row.status!=="not verified");
+  const possible=verified.reduce((sum,row)=>sum+row.weight,0),earned=verified.filter(row=>row.status==="passed").reduce((sum,row)=>sum+row.weight,0),total=applicable.reduce((sum,row)=>sum+row.weight,0);
+  return {...report,rows,score:possible?Math.round(100*earned/possible):null,coverage:total?Math.round(100*possible/total):0};
 }

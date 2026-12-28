@@ -440,8 +440,10 @@ class AdminSeoMetrics(APIView):
                 raise ValidationError("Configure the property and choose a report file.")
             try:
                 values = parse_index_coverage(upload)
-            except (ValueError, TypeError, AttributeError, KeyError, OSError, RuntimeError, NotImplementedError, csv.Error, zipfile.BadZipFile):
-                raise ValidationError("Invalid or unsupported report. Export an English All known pages Chart.csv or ZIP within 2 MB.")
+            except ValueError as exc:
+                raise ValidationError(str(exc) if type(exc) is ValueError else "Invalid report date or encoding.")
+            except (TypeError, AttributeError, KeyError, OSError, RuntimeError, NotImplementedError, csv.Error, zipfile.BadZipFile, SyntaxError):
+                raise ValidationError("Invalid report. Export an English All known pages ZIP, Chart.csv or Excel within 20 MB.")
             if service == "index-coverage-preview":
                 result = {"property": prop, **values}
             else:

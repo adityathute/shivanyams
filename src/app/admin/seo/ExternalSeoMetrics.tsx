@@ -137,7 +137,7 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
   const saveIcon=<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg>;
   async function uploadReport(commit:boolean, selected:File|null=file){
     if(!state?.property||!selected||saving||previewing||commit&&(!confirmed||preview?.property!==state.property))return;
-    if(selected.size>2*1024*1024){setFailed(true);setMessage("Report exceeds 2 MB.");return;}
+    if(selected.size>20*1024*1024){setFailed(true);setMessage("Report exceeds 20 MB.");return;}
     if(commit)setSaving(true);else{setPreviewing(true);setPreview(null);setConfirmed(false);}
     setFailed(false);setMessage("");
     try{
@@ -183,11 +183,11 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
             <section className="seo-coverage-modal-card">
               <strong>Google Search Console report</strong>
               <p>Export All known pages from the configured property.</p>
-              <input className="seo-coverage-file-input" ref={fileInput} type="file" accept=".zip,.csv" disabled={saving||previewing} onChange={event=>{const selected=event.target.files?.[0]??null;setFile(selected);setPreview(null);setConfirmed(false);if(selected)void uploadReport(false,selected);}}/>
+              <input className="seo-coverage-file-input" ref={fileInput} type="file" accept=".zip,.csv,.xlsx" disabled={saving||previewing} onChange={event=>{const selected=event.target.files?.[0]??null;setFile(selected);setPreview(null);setConfirmed(false);if(selected)void uploadReport(false,selected);}}/>
               <div className="seo-coverage-dropzone" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(saving||previewing)return;const selected=event.dataTransfer.files[0];if(selected){setFile(selected);setPreview(null);setConfirmed(false);void uploadReport(false,selected);}}}>
                 <svg width="32" height="32" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>
                 <strong>{file?file.name:"Drag and drop your report here"}</strong>
-                <small>English ZIP or Chart.csv · Maximum 2 MB</small>
+                <small>English ZIP, CSV or Excel (.xlsx) · Maximum 20 MB</small>
                 <button type="button" className="admin-secondary-button" disabled={saving||previewing} onClick={()=>fileInput.current?.click()}>Choose file</button>
                 {file&&<button type="button" className="admin-secondary-button" disabled={saving||previewing} onClick={resetFile}>Remove file</button>}
               </div>
@@ -211,7 +211,8 @@ function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:Cove
   </article>;
 }
 
-export function ExternalSeoMetrics(){
+export type WebsiteExternalEvidence = {crux?:Payload|null;coverage?:Coverage|null};
+export function ExternalSeoMetrics({onEvidence}:{onEvidence?:(evidence:WebsiteExternalEvidence)=>void}){
   const [data,setData]=useState<Partial<Record<Service,Measurement>>>({});
   const [coverage,setCoverage]=useState<CoverageState>();
   const [busy,setBusy]=useState<Partial<Record<Service,boolean>>>({});
@@ -254,6 +255,7 @@ export function ExternalSeoMetrics(){
     finally{refreshAllGuard.current=false;setRefreshingAll(false);}
   }
   const anyBusy=refreshingAll||Object.values(busy).some(Boolean);
+  useEffect(()=>{onEvidence?.({crux:data.crux?.report,coverage:coverage?.report});},[onEvidence,data.crux?.report,coverage?.report]);
   function renderCard(service:typeof services[number]){
       const state=data[service.id],value=state?.report;
       return <article id={service.id==="search-console"?"google-search-performance":undefined} style={service.id==="search-console"?{scrollMarginTop:"6rem"}:undefined} className={"seo-external-card seo-measurement-card"+(service.id.startsWith("pagespeed")?" seo-device-card":"")} data-device={service.id.startsWith("pagespeed")?service.id:undefined} key={service.id}>
@@ -275,9 +277,9 @@ export function ExternalSeoMetrics(){
       <div className="seo-audit-tabs seo-device-tabs" aria-label="PageSpeed device">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{id==="pagespeed"?<><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></>:<><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></>}</svg>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>
       <div className="seo-pagespeed-grid">{services.slice(3).map(renderCard)}</div>
     </section>
-    <IndexCoverage state={coverage} onSaved={setCoverage}/>
     <SearchPageReport state={data["search-pages"]} busy={!!busy["search-pages"]} error={errors["search-pages"]} refresh={()=>void load("search-pages",true)}/>
+    <IndexCoverage state={coverage} onSaved={setCoverage}/>
     <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer"><SearchIcon size={15} decorative/><span>Search Console</span><span aria-hidden="true">↗</span></a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 13l4-4M7 18h10"/></svg><span>PageSpeed Insights</span><span aria-hidden="true">↗</span></a></div>
-    <p className="seo-metric-limitations">External measurements are read-only; sitewide indexing totals are entered manually. Lab scores are not real-user measurements or Google ranking scores. Backlinks and GA4 organic visitors require separate verified sources.</p>
+    <p className="seo-metric-limitations">External measurements are read-only; sitewide indexing totals are imported or entered manually. Lab scores are not real-user measurements or Google ranking scores. Backlinks and GA4 organic visitors require separate verified sources.</p>
   </section>;
 }

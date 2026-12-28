@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon } from "shivanya-ui";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
-import { groups, runWebsiteAudit, type AuditReport } from "./website-audit";
+import { groups, runWebsiteAudit, applyExternalEvidence, type AuditReport } from "./website-audit";
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
-import { ExternalSeoMetrics } from "./ExternalSeoMetrics";
+import { ExternalSeoMetrics, type WebsiteExternalEvidence } from "./ExternalSeoMetrics";
 
 function SeoDashboard({accountId}:{accountId:string}) {
-  const storageKey="shivanyams:website-audit:v1:"+accountId;
+  const storageKey="shivanyams:website-audit:v2:"+accountId;
   const [restored,setRestored]=useState(false);
   const [saved,setSaved]=useState(false);
   const [report, setReport] = useState<AuditReport | null>(null);
@@ -43,6 +43,8 @@ function SeoDashboard({accountId}:{accountId:string}) {
     catch (err) { if (!current.signal.aborted) setError(err instanceof Error ? err.message : "Audit unavailable."); }
     finally { if (controller.current === current) { controller.current = null; setBusy(false); } }
   }
+  const [external,setExternal]=useState<WebsiteExternalEvidence>({});
+  const verifiedReport=report?applyExternalEvidence(report,external):null;
   const totalChecks=groups.reduce((sum,group)=>sum+group.rules.length,0);
   return <div className="seo-dashboard-layout website-seo-workspace">
     <header className="admin-topbar seo-flow-heading">
@@ -52,7 +54,7 @@ function SeoDashboard({accountId}:{accountId:string}) {
     <section className="admin-post-panel seo-website-panel seo-compact-overview">
       <div className="admin-panel-heading seo-flow-heading"><button type="button" className="admin-secondary-button seo-heading-action seo-metric-load" aria-label="Refresh website audit" title="Refresh website audit" aria-busy={busy} disabled={busy||!restored} onClick={()=>void run()}><RefreshGlyph size={15} spinning={busy}/><span>Refresh</span></button><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}
-      {report?<div className="seo-compact-overview-grid"><SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>
+      {report?<div className="seo-compact-overview-grid"><SeoAuditSummary score={verifiedReport!.score} coverage={verifiedReport!.coverage} rows={verifiedReport!.rows}/>
         <div className="seo-website-facts">
           <div><small>Sampled pages</small><strong>{report.sampled}</strong></div>
           <div><small>Sitemap URLs</small><strong>{report.sitemapCount??"Unknown"}</strong></div>
@@ -61,11 +63,11 @@ function SeoDashboard({accountId}:{accountId:string}) {
         </div></div>:<div className="seo-audit-note" role="status">{!restored?"Loading last saved audit…":busy?"Collecting website evidence…":"Refresh the website audit to evaluate "+totalChecks+" checks. No score is available yet."}</div>}
     <div className="seo-combined-checks">
       <div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div>
-      {report?<SeoAuditChecks rows={report.rows}/>:<div className="seo-website-facts">{groups.map(group=><div key={group.label}><small>{group.label}</small><strong>{group.rules.length} checks</strong></div>)}</div>}
+      {report?<SeoAuditChecks rows={verifiedReport!.rows}/>:<div className="seo-website-facts">{groups.map(group=><div key={group.label}><small>{group.label}</small><strong>{group.rules.length} checks</strong></div>)}</div>}
     </div>
       <p className="seo-audit-note">Samples at most 21 public same-origin pages. This is not a complete crawl, Google ranking score or real-user performance measurement.</p>
     </section>
-    <ExternalSeoMetrics />
+    <ExternalSeoMetrics onEvidence={setExternal} />
 
   </div>;
 }

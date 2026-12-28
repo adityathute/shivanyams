@@ -1,54 +1,81 @@
-"""Bounded preview of an English Search Console Page indexing Chart.csv export."""
+"""Bounded English Google Search Console page indexing report parser."""
 import csv
 import io
 import zipfile
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-MAX_BYTES = 2 * 1024 * 1024
+MAX_BYTES = 20 * 1024 * 1024
+MAX_EXPANDED = 80 * 1024 * 1024
 MAX_COUNT = 2**31 - 1
-
 
 def parse_index_coverage(upload):
     if upload.size > MAX_BYTES:
-        raise ValueError("Report exceeds 2 MB.")
+        raise ValueError("Report exceeds 20 MB.")
     raw = upload.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
-        raise ValueError("Report exceeds 2 MB.")
-    if upload.name.lower().endswith(".zip"):
+        raise ValueError("Report exceeds 20 MB.")
+    name = upload.name.lower()
+    if name.endswith((".zip", ".xlsx")):
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             entries = archive.infolist()
-            if len(entries) > 100 or sum(item.file_size for item in entries) > 8 * MAX_BYTES:
-                raise ValueError("Archive exceeds report limits.")
-            charts = [item for item in entries if not item.is_dir() and item.filename.replace("\\", "/").split("/")[-1].lower() == "chart.csv"]
-            if len(charts) != 1 or charts[0].file_size > MAX_BYTES:
-                raise ValueError("Expected exactly one Chart.csv in the Google export.")
-            with archive.open(charts[0]) as chart:
-                raw = chart.read(MAX_BYTES + 1)
-    elif not upload.name.lower().endswith(".csv"):
-        raise ValueError("Choose a ZIP or CSV report.")
+            if len(entries) > 1000 or sum(item.file_size for item in entries) > MAX_EXPANDED or any(item.flag_bits & 1 for item in entries):
+                raise ValueError("Archive exceeds safe limits or is encrypted.")
+            if name.endswith(".zip"):
+                charts = [item for item in entries if not item.is_dir() and item.filename.replace("\\", "/").split("/")[-1].lower() == "chart.csv"]
+                if len(charts) != 1:
+                    raise ValueError("ZIP must contain exactly one Chart.csv from Google Page indexing.")
+                with archive.open(charts[0]) as chart:
+                    raw = chart.read(MAX_BYTES + 1)
+    if name.endswith(".xlsx"):
+        from openpyxl import load_workbook
+        book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True, keep_links=False)
+        try:
+            matches = [sheet for sheet in book.worksheets if sheet.title.strip().lower() == "chart"]
+            if len(matches) != 1:
+                raise ValueError("Excel export must contain a Chart worksheet.")
+            sheet = matches[0]
+            if (sheet.max_row or 0) > 5001 or (sheet.max_column or 0) > 30:
+                raise ValueError("Chart worksheet exceeds row or column limits.")
+            return parse_rows(sheet.iter_rows(max_row=min(sheet.max_row or 5001, 5002), max_col=min(sheet.max_column or 30, 30), values_only=True))
+        finally:
+            book.close()
+    if not name.endswith((".zip", ".csv")):
+        raise ValueError("Choose ZIP, CSV or Excel (.xlsx).")
     if len(raw) > MAX_BYTES:
-        raise ValueError("Chart exceeds 2 MB.")
-    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
-    headers = [str(name).strip().lower() for name in (reader.fieldnames or [])]
-    if len(headers) != len(set(headers)) or not {"date", "indexed", "not indexed"}.issubset(headers):
-        raise ValueError("Expected English Date, Indexed and Not indexed columns in Chart.csv.")
-    reader.fieldnames = headers
-    latest = None
+        raise ValueError("Chart exceeds 20 MB.")
+    return parse_rows(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True))
+
+def parse_rows(rows):
+    rows = iter(rows)
+    headers = [str(value or "").strip().lower() for value in next(rows, ())]
+    required = ("date", "indexed", "not indexed")
+    if any(headers.count(key) != 1 for key in required):
+        raise ValueError("Chart must contain Date, Indexed and Not indexed columns in English.")
+    positions = [headers.index(key) for key in required]
     today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
+    latest = None
     seen = set()
-    for index, row in enumerate(reader):
+    for index, row in enumerate(rows):
         if index >= 5000:
             raise ValueError("Too many chart rows.")
-        if None in row:
-            raise ValueError("Invalid chart row.")
-        day = date.fromisoformat(row["date"].strip())
+        if not any(value is not None and value != "" for value in row):
+            continue
+        if len(row) <= max(positions):
+            raise ValueError("Incomplete chart row.")
+        value, indexed, excluded = (row[i] for i in positions)
+        if isinstance(value, datetime):
+            day = value.date()
+        elif isinstance(value, date):
+            day = value
+        else:
+            day = date.fromisoformat(str(value).strip())
         if day > today or day in seen:
             raise ValueError("Future or duplicate report date.")
         seen.add(day)
         counts = []
-        for key in ("indexed", "not indexed"):
-            value = row[key].strip()
+        for value in (indexed, excluded):
+            value = str(value).strip()
             if not value.isascii() or not value.isdigit() or len(value) > 10 or int(value) > MAX_COUNT:
                 raise ValueError("Counts must be nonnegative whole numbers.")
             counts.append(int(value))

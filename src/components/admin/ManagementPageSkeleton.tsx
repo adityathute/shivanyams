@@ -1,3 +1,4 @@
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ArrowLeftIcon, TagIcon } from "shivanya-ui";
 import "../../styles/legacy/app/admin/tags/tags.css";
 import { ContentHubSkeleton } from "./ContentHubSkeleton";
@@ -28,8 +29,8 @@ type Kind=keyof typeof pages;
 export function ManagementBone({width="100%",height="10px"}:{width?:string;height?:string}={}){
   return <span className="admin-post-skeleton management-bone-wrap" aria-hidden="true"><span className="admin-post-placeholder management-bone" style={{width,height}}/></span>;
 }
-export function ManagementFilterSkeleton({count}:{count:number}){
-  return <div className="management-skeleton-filters" aria-hidden="true">{Array.from({length:count},(_,i)=><ManagementBone key={i} height="34px"/>)}</div>;
+export function ManagementFilterSkeleton({count,search=false}:{count:number;search?:boolean}){
+  return <div className="management-skeleton-filters" aria-hidden="true">{Array.from({length:count},(_,i)=>i===0&&search?<ManagementSearch key={i} disabled aria-label="Search" placeholder="Search..."/>:<ManagementBone key={i} height="34px"/>)}</div>;
 }
 function Metrics({labels}:{labels:string[]}){
   return <div className="management-skeleton-metrics" style={{"--management-columns":Math.min(labels.length,6)} as CSSProperties}>{labels.map(label=><div className="management-skeleton-metric" key={label}><ManagementBone width="48px" height="20px"/><small>{label}</small></div>)}</div>;
@@ -40,7 +41,7 @@ export function ReadinessMetricsSkeleton(){
 export function ManagementRowsSkeleton({kind}:{kind:Kind}){
   const page=pages[kind];
   if(page.columns.length)return <div className="management-table-skeleton"><StaffListSkeleton headings={page.columns} count={6}/></div>;
-  return <div className="management-card-skeleton" role="status" aria-label="Loading records">{kind==="adsense"&&<><div className="management-skeleton-tabs"><span>Post findings</span><span>Website checks</span><span>Policy references</span></div><ManagementFilterSkeleton count={3}/></>}{Array.from({length:4},(_,i)=><div className="management-skeleton-record" key={i}><div><ManagementBone width="70%" height="13px"/><ManagementBone width="32%"/></div><ManagementBone width="52px" height="20px"/></div>)}</div>;
+  return <div className="management-card-skeleton" role="status" aria-label="Loading records">{kind==="adsense"&&<><div className="management-skeleton-tabs"><span>Post findings</span><span>Website checks</span><span>Policy references</span></div><ManagementFilterSkeleton count={3} search/></>}{Array.from({length:4},(_,i)=><div className="management-skeleton-record" key={i}><div><ManagementBone width="70%" height="13px"/><ManagementBone width="32%"/></div><ManagementBone width="52px" height="20px"/></div>)}</div>;
 }
 const mainStatistics = [
  ["Total Website Views","website"],["Unique Visitors","website"],["Total Registered Users","users"],["Registered Visitors","users"],["Anonymous Visitors","users"],["New Registrations","users"],["Newsletter Subscribers","content"],["Active Visitors — Last 5 Min","website"],
@@ -59,7 +60,7 @@ export function ManagementPageSkeleton({kind,staff=false}:{kind:Kind;staff?:bool
     {kind==="staff"&&<><Metrics labels={page.metrics}/><div className="management-skeleton-tabs"><span>Staff</span><span>Post creators</span><span>Activity</span></div></>}
     {kind==="staffStatistics"?<><ManagementFilterSkeleton count={2}/><StaffReportSkeleton/></>:kind==="statistics"?<div className="statistics-dashboard"><div className="statistics-nav" aria-hidden="true">{STATISTICS_SECTIONS.map(section=><span key={section.value}>{section.label}</span>)}</div><ManagementBone width="60%"/><h2>Main Statistics</h2><StatisticsLoadingGrid label="Main statistics" items={mainStatistics}/><h2>Additional Statistics</h2><StatisticsLoadingGrid label="Additional statistics" items={additionalStatistics}/></div>:<>
       <section className={kind==="tags"?"admin-post-panel admin-tags-panel":"admin-post-panel management-loading-panel"}>{kind==="tags"?<div className="admin-panel-heading admin-tags-panel-heading"><div className="admin-tags-heading-copy"><h2><TagIcon size={18}/> All tags</h2><p>{staff?"Changes apply only to permitted published posts.":page.note}</p></div><div className="admin-tags-total" aria-hidden="true"><strong><ManagementBone width="5ch" height="18px"/></strong><span className="admin-tags-label-desktop">Total tags</span><span className="admin-tags-label-mobile">Total</span></div><span className="admin-secondary-button admin-tags-refresh" aria-hidden="true"><RefreshGlyph size={16}/></span></div>:<div className="admin-panel-heading management-loading-heading"><div><h2>{page.panel}</h2>{page.note&&<p>{page.note}</p>}</div>{hasMetrics&&kind!=="staff"&&kind!=="adsense"&&<Metrics labels={page.metrics}/>}</div>}
-        {kind==="tags"?<><TagsFiltersSkeleton/><TagsRowsSkeleton readOnly={staff}/><TagsPaginationSkeleton/></>:kind==="adsense"?<ReadinessMetricsSkeleton/>:<>{page.filters>0&&<ManagementFilterSkeleton count={page.filters}/>}{kind==="mySubmissions"||kind==="staffReview"?<PostTableSkeleton variant="submissions" staff={kind==="mySubmissions"} actions={kind==="mySubmissions"?3:2}/>:<ManagementRowsSkeleton kind={kind}/>}{page.columns.length>0&&<StaffLoadingFooter/>}</>}
+        {kind==="tags"?<><TagsFiltersSkeleton/><TagsRowsSkeleton readOnly={staff}/><TagsPaginationSkeleton/></>:kind==="adsense"?<ReadinessMetricsSkeleton/>:<>{page.filters>0&&<ManagementFilterSkeleton count={page.filters} search={["contact","comments","questions","reports","staffReview"].includes(kind)}/>}{kind==="mySubmissions"||kind==="staffReview"?<PostTableSkeleton variant="submissions" staff={kind==="mySubmissions"} actions={kind==="mySubmissions"?3:2}/>:<ManagementRowsSkeleton kind={kind}/>}{page.columns.length>0&&<StaffLoadingFooter/>}</>}
       </section>
       {kind==="adsense"&&<section className="admin-post-panel"><ManagementRowsSkeleton kind="adsense"/></section>}
     </>}

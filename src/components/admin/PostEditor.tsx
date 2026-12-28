@@ -10,6 +10,7 @@
  */
 "use client";
 
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { EMPTY, analyzePostSeo, seoTags, seoSiteUrl, type FormState, type ContentLanguage } from "./post-editor-seo";
 import { ContentAuditEditorPanel } from "./ContentQualityAuditButton";
 import { PostEditorSkeleton } from "./PostEditorSkeleton";
@@ -1067,7 +1068,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
           <div className="post-editor-video-dropdown">
             {error ? <p role="alert" className="post-editor-video-empty">{error}</p> : loading ? <p className="post-editor-video-empty" role="status">Loading {plural}...</p> : available.length ? (
               <>
-                <input type="search" className="post-editor-video-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${plural}...`} aria-label={`Search ${plural}`} />
+                <ManagementSearch type="search" className="post-editor-video-search" value={search} onValueChange={value=> setSearch(value)} placeholder={`Search ${plural}...`} aria-label={`Search ${plural}`} />
                 <div className="post-editor-video-options" role="group" aria-label={`Available ${plural}`}>
                   {matches.map(item => {
                     const selected = selectedIdSet.has(item.id);

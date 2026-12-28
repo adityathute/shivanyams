@@ -1,4 +1,5 @@
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { StatisticsRecordPageSkeleton, RecordMobileSkeleton } from "./StatisticsRecordPageSkeleton";
@@ -154,7 +155,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
     </div>
     {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Selected scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+statisticsLabel(value,key)).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
     {<form className="statistics-record-filters" onSubmit={apply}>
-      <label className="statistics-search-field"><span>Search records</span><input type="search" maxLength={200} value={draft.q ?? ""} onChange={event=>setValue("q",event.target.value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} /></label>
+      <ManagementSearch className="statistics-search-field" label="Search records" type="search" maxLength={200} value={draft.q ?? ""} onValueChange={value=>setValue("q",value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} />
       {filterControls.map(filter=>filter.options ? <Select key={filter.key} size="sm" label={filter.label} value={draft[filter.key]??""} options={[{value:"",label:"All"},...filter.options]} onChange={event=>setValue(filter.key,event.target.value)} /> : <label key={filter.key}><span>{filter.label}</span><input type="text" maxLength={100} value={draft[filter.key]??""} onChange={event=>setValue(filter.key,event.target.value)} placeholder="All channels"/></label>)}
       <Select size="sm" label="Sort by" value={draft.sort??sorting[0].value} options={sorting} onChange={event=>setValue("sort",event.target.value)} />
       <div className="statistics-filter-actions"><button type="submit" className="admin-primary-button" disabled={loading}>Apply</button><button type="button" className="admin-secondary-button" disabled={loading} onClick={reset}>Reset</button></div>

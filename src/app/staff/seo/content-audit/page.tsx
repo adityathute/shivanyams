@@ -1,4 +1,6 @@
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useMemo, useState } from "react";
@@ -50,8 +52,8 @@ function StaffAudit({accountId}:{accountId:string}){
       </div><p className="audit-note">Saved audit: {new Date(report.checked_at).toLocaleString()} · Only an administrator refreshes the full catalogue. Cross-post evidence outside your access is restricted.</p>{(report.audit_version??3)<8&&<p className="audit-status">Older report. Ask an administrator to refresh for the V8 checks.</p>}</section>
       <section className="admin-post-panel audit-panel">
         <div className="audit-filters">
-          <input aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
-          <select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All permitted categories</option>{[...new Set(report.rows.map(row=>row.category))].sort().map(key=><option key={key}>{key}</option>)}</select>
+          <ManagementSearch aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onValueChange={value=>{setQuery(value);setPage(0);}}/>
+          <select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All permitted categories</option>{[...new Set(report.rows.map(row=>row.category))].sort().map(key=><option key={key} value={key}>{formatAdminCategoryLabel(key)}</option>)}</select>
           <select aria-label="Priority" value={priority} onChange={e=>{setPriority(e.target.value);setPage(0);}}><option value="">All priorities</option>{["High","Review","No flags"].map(key=><option key={key}>{key}</option>)}</select>
           <label className="audit-selected"><input type="checkbox" checked={editable} onChange={e=>{setEditable(e.target.checked);setPage(0);}}/> Editable only</label>
         </div>

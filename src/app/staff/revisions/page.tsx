@@ -1,10 +1,11 @@
 "use client";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon, Input } from "shivanya-ui";
+import { ArrowLeftIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon } from "shivanya-ui";
 import { PostTableSkeleton } from "../../../components/admin/PostManagementTable";
 import { StaffRevisionsSkeleton } from "../../../components/admin/StaffRouteSkeletons";
 import { StaffCategoryBadge } from "../../../components/staff/StaffPostBadges";
@@ -43,7 +44,7 @@ function Targets() {
       <div className="submission-toolbar">
         <div className="submission-toolbar-heading"><div><h2><HistoryIcon size={18}/> Revision targets</h2><p>{current?.data?current.data.total+" matching posts":"Find a post to propose an update."}</p></div></div>
         <form className="revision-search" onSubmit={event=>{event.preventDefault();setQuery(search.trim());setPage(1);}}>
-          <Input label="Search posts" fullWidth placeholder="Search by title or slug" maxLength={200} value={search} onChange={event=>setSearch(event.target.value)}/>
+          <ManagementSearch label="Search posts" placeholder="Search by title or slug" maxLength={200} value={search} onValueChange={value=>setSearch(value)}/>
           <button type="submit" className="admin-secondary-button"><SearchIcon size={16}/><span>Search</span></button>
           <button type="button" className="admin-secondary-button" disabled={!search&&!query} onClick={()=>{setSearch("");setQuery("");setPage(1);}}>Reset</button>
         </form>

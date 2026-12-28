@@ -301,3 +301,14 @@ test("Content Hub filter icons match in live and loading controls",()=>{
    assert.match(source,/<HubFilterIcon kind="notice"\/>/);
  }
 });
+
+test("management search controls share Post Management presentation and preserve category values",()=>{
+ const search=read("../../components/admin/ManagementSearch.tsx");
+ assert.match(search,/portal-topbar-search management-search/);
+ assert.match(search,/<SearchIcon size=\{17\}/);
+ assert.match(search,/portal-search-clear/);
+ assert.match(search,/onValueChange\?\.\(""\)/);
+ const layout=read("./seo/content-audit/AuditLayout.tsx");
+ assert.match(layout,/label:formatAdminCategoryLabel\(value\)/);
+ for(const path of ["./seo/content-audit/AuditLayout.tsx","./tags/AdminTagsPage.tsx","./contact-messages/AdminContactMessagesPage.tsx","./comments/AdminCommentsPage.tsx","./questions/AdminQuestionsPage.tsx","./reports/AdminReportsPage.tsx","./statistics/StatisticsRecordClient.tsx","./seo/ExternalSeoMetrics.tsx","../../components/admin/AdsenseReadinessPanel.tsx","../../components/admin/StaffSubmissionsPanel.tsx","../../components/achievements/AchievementsDashboard.tsx","../../components/admin/StaffContentWorkspace.tsx","../staff/revisions/page.tsx","../staff/seo/content-audit/page.tsx"])assert.match(read(path),/<ManagementSearch/);
+});

@@ -1,3 +1,4 @@
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { ArrowLeftIcon } from "shivanya-ui";
 import { RefreshGlyph } from "../admin/RefreshGlyph";
 import "../../styles/legacy/app/admin/admin.css";
@@ -25,7 +26,7 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: 
             <div className="achievement-loading-lines"><Line size="title" /><Line size="medium" /></div>
           </div>
           <div className="achievement-filters">
-            {Array.from({ length: 4 }, (_, i) => <Line key={i} size="control" />)}
+            <ManagementSearch label="Search milestones" placeholder="Search milestones..." disabled/>{Array.from({ length: 3 }, (_, i) => <Line key={i} size="control" />)}
           </div>
           <div className="achievement-grid achievement-loading-grid">
             {Array.from({ length: 8 }, (_, i) => <div key={i} className="achievement-progress-card">

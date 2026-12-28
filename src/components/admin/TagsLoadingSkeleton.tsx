@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { Select } from "shivanya-ui";
 
 export const TAGS_PAGE_SIZE = 15;
@@ -10,7 +11,7 @@ function Bone({width="70%",height="12px"}:{width?:string;height?:string}={}){
 
 export function TagsFiltersSkeleton(){
   return <div className="admin-filters admin-tags-filters" aria-hidden="true">
-    <input type="search" disabled placeholder="Search tags..." aria-label="Search tags"/>
+    <ManagementSearch disabled placeholder="Search tags..." aria-label="Search tags"/>
     <Select size="sm" fullWidth disabled value="popular" aria-label="Sort tags" options={[{value:"popular",label:"Most used"}]} onChange={()=>{}}/>
   </div>;
 }

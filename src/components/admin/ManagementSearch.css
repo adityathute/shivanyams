@@ -25,3 +25,12 @@
   .management-search.portal-topbar-search > input:not([type=checkbox]) {font-size:16px;}
   .admin-filters > .management-search {grid-column:1/-1;}
 }
+
+/* Retain the existing per-page grid and control heights. */
+.content-audit .management-search {--management-search-height:38px;}
+.website-seo-workspace .management-search.seo-audit-search-box {--management-search-height:34px;}
+.website-seo-workspace .seo-ranking-filters .management-search.seo-ranking-search {--management-search-height:40px;border-radius:12px;padding:4px 8px 4px 12px;}
+.management-search-field.statistics-search-field {grid-template-rows:auto var(--statistics-filter-height,40px);}
+.management-search-field.statistics-search-field .management-search {--management-search-height:var(--statistics-filter-height,40px);}
+.management-search.portal-topbar-search.post-editor-video-search {margin:0;}
+@media(max-width:767px){.content-audit .management-search {--management-search-height:38px;}.website-seo-workspace .seo-ranking-filters .management-search.seo-ranking-search {--management-search-height:44px;}}

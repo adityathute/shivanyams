@@ -14,7 +14,6 @@
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
@@ -182,7 +181,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
     }
   }
 
-  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="tags" />;
+  if (loading) return <ManagementPageSkeleton kind="tags" staff={staff}/>;
   if (!isAdmin) return null;
 
   return (
@@ -241,7 +240,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
           {error && !editingTag && deleteTarget === null ? <div className="admin-error" role="alert">{error}</div> : null}
 
           {loadingTags ? (
-            (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="tags" />)
+            <ManagementRowsSkeleton kind="tags"/>
           ) : visibleTags.length ? (
             <div className="admin-table-wrap admin-tags-table-wrap">
               <table className="admin-post-table admin-tags-table">

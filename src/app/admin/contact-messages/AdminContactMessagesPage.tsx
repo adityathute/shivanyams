@@ -3,7 +3,6 @@ import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -174,7 +173,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
     }
   }
 
-  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="contact" />;
+  if (loading) return <ManagementPageSkeleton kind="contact" staff={staff}/>;
   if (!isAdmin) return null;
 
   return (
@@ -213,7 +212,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="contact" />) : filteredRows.length === 0 ? (
+          {loadingRows ? <ManagementRowsSkeleton kind="contact"/> : filteredRows.length === 0 ? (
             <div className="admin-empty">No contact messages or feedback found.</div>
           ) : (
             <div className="admin-table-wrap admin-contact-messages-table-wrap">

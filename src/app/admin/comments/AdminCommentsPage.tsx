@@ -14,7 +14,6 @@
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
@@ -155,7 +154,7 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
     finally { setBusyId(null); }
   }
 
-  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="comments" />;
+  if (loading) return <ManagementPageSkeleton kind="comments" staff={staff}/>;
   if (!isAdmin) return null;
   return (
     <main className="admin-page admin-comments-page">
@@ -181,7 +180,7 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter type" options={[{ value: "all", label: "All types" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="comments" />) : filteredComments.length === 0 ? <div className="admin-empty">No comments or replies match these filters.</div> : (
+          {loadingRows ? <ManagementRowsSkeleton kind="comments"/> : filteredComments.length === 0 ? <div className="admin-empty">No comments or replies match these filters.</div> : (
             <div className="admin-table-wrap admin-comments-table-wrap">
               <table className="admin-post-table admin-comments-table">
                 <thead><tr><th>Type</th><th>Content</th><th>Author</th><th>Post</th><th>Status</th><th>Date</th><th>Reactions</th>{!readOnly && <th>Actions</th>}</tr></thead>

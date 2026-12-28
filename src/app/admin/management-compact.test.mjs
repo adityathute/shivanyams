@@ -84,9 +84,9 @@ test("Content Hub collection refresh stays available in the card and matches its
  const header=page.slice(page.indexOf("<header"),page.indexOf("</header>"));
  assert.match(header,/\{staff && <button/);
  assert.doesNotMatch(header,/notification-collection-refresh/);
- assert.match(page,/\{\(!staff \|\| control\) && <section/);
+ assert.match(page,/\{<section className="admin-post-panel">/);
  assert.match(page,/notification-collection-refresh.*aria-label="Refresh notifications"/);
- assert.match(page,/<HubCollectionSkeletonBody\/>/);
+ assert.match(page,/<HubCollectionSkeletonBody staff=\{staff\}\/>/);
  const sk=read("../../components/admin/ManagementPageSkeleton.tsx");
  assert.match(sk,/notification-collection-refresh/);
  assert.match(sk,/kind!=="seoReview"&&\(kind!=="hub"\|\|staff\)/);
@@ -108,4 +108,14 @@ test("Staff access gate uses matching public-safe loading components",()=>{
  assert.match(gate,/if\(!redirecting\)\{/);
  assert.match(gate,/if\(kind\)return <ManagementPageSkeleton kind=\{kind\} staff/);
  assert.doesNotMatch(gate,/authenticatedFetch|useAuth|localStorage|sessionStorage/);
+});
+
+test("shared management pages use matched skeletons for staff too",()=>{
+ for(const [path,kind] of [["tags/AdminTagsPage.tsx","tags"],["contact-messages/AdminContactMessagesPage.tsx","contact"],["comments/AdminCommentsPage.tsx","comments"],["questions/AdminQuestionsPage.tsx","questions"],["reports/AdminReportsPage.tsx","reports"]]){
+  const page=read("./"+path);
+  assert.ok(page.includes('return <ManagementPageSkeleton kind="'+kind+'" staff={staff}/>;'));
+  assert.ok(page.includes('<ManagementRowsSkeleton kind="'+kind+'"/>'));
+ }
+ const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
+ assert.match(hub,/return <ManagementPageSkeleton kind="hub" staff=\{staff\}/);
 });

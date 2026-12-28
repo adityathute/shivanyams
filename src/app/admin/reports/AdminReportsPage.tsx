@@ -14,7 +14,6 @@
 import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
@@ -142,7 +141,7 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
     } finally { setBusyId(null); }
   }
 
-  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="reports" />;
+  if (loading) return <ManagementPageSkeleton kind="reports" staff={staff}/>;
   if (!isAdmin) return null;
   return (
     <main className="admin-page admin-reports-page">
@@ -170,7 +169,7 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter reported content type" options={[{ value: "all", label: "All types" }, { value: "posts", label: "Posts only" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="reports" />) : filteredReports.length === 0 ? <div className="admin-empty">No reports match these filters.</div> : (
+          {loadingRows ? <ManagementRowsSkeleton kind="reports"/> : filteredReports.length === 0 ? <div className="admin-empty">No reports match these filters.</div> : (
             <div className="admin-table-wrap admin-reports-table-wrap">
               <table className="admin-post-table admin-reports-table">
                 <thead><tr><th>ID</th><th>Reason</th><th>Reported item</th><th>Reported content</th><th>User</th><th>Status</th><th>Date</th>{!readOnly && <th>Actions</th>}</tr></thead>

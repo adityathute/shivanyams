@@ -13,7 +13,6 @@ import { AdminNotificationCount } from "../../../components/admin/AdminNotificat
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon } from "shivanya-ui";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -158,7 +157,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     finally { setBusy(false); }
   }
 
-  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="hub" />;
+  if (loading) return <ManagementPageSkeleton kind="hub" staff={staff}/>;
   if (!canLoad) return null;
   return (
     <main className="admin-page notification-admin">
@@ -170,7 +169,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
             {staff && <button type="button" className="admin-secondary-button management-icon-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}
           </div>
         </header>
-        {(!staff || control) && <section className="admin-post-panel">
+        {<section className="admin-post-panel">
           <div className={"admin-panel-heading"+(!staff?" notification-collection-heading":"")}><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div>{!staff && <button type="button" className="admin-secondary-button notification-collection-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}</div>
           {control ? <>
           {!staff && <div className="notification-toolbar">
@@ -198,7 +197,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
               ].map(([label, value]) => <div className="notification-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}
             </div>}
           </div>
-          </> : error ? <p className="admin-error" role="alert">{error}</p> : <HubCollectionSkeletonBody/>}
+          </> : error ? <p className="admin-error" role="alert">{error}</p> : <HubCollectionSkeletonBody staff={staff}/>}
         </section>}
 
         <section className="admin-post-panel notification-tab-panel">
@@ -240,7 +239,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           </div>
           {error && <div role="alert" className="admin-error">{error}</div>}
-          {inboxPending && !error && (staff ? <AdminLoadingSkeleton/> : <ManagementRowsSkeleton kind="hub"/>)}
+          {inboxPending && !error && <ManagementRowsSkeleton kind="hub"/>}
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
             <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
@@ -255,13 +254,13 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           </div>
           <div id="notification-panel-sources" role="tabpanel" aria-labelledby="notification-tab-sources" hidden={tab !== "sources"}>
             {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" onPage={setSourcePage} /></>}
-            {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <AdminLoadingSkeleton />)}
+            {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <ManagementRowsSkeleton kind="hub"/>)}
           </div>
           <div id="notification-panel-results" role="tabpanel" aria-labelledby="notification-tab-results" hidden={tab !== "results"}>
             <div className="admin-panel-heading"><div><h2>Collection results</h2><p>Latest manual collection outcomes by registered source.</p></div></div>
             {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" onPage={setResultPage} /></>}
             {control && control.reports.length === 0 && <div className="admin-empty">{active ? "Collection is in progress. Source results will appear here." : "No collection results yet. Use Fetch All Data to start."}</div>}
-            {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <AdminLoadingSkeleton />)}
+            {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <ManagementRowsSkeleton kind="hub"/>)}
           </div>
         </section>
       </div>

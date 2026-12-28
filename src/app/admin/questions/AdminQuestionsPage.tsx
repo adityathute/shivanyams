@@ -15,7 +15,6 @@ import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -180,7 +179,7 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
     }
   }
 
-  if (loading) return staff ? <AdminLoadingSkeleton fullPage /> : <ManagementPageSkeleton kind="questions" />;
+  if (loading) return <ManagementPageSkeleton kind="questions" staff={staff}/>;
   if (!isAdmin) return null;
 
   return (
@@ -237,7 +236,7 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? (staff ? <AdminLoadingSkeleton /> : <ManagementRowsSkeleton kind="questions" />) : filteredRows.length === 0 ? (
+          {loadingRows ? <ManagementRowsSkeleton kind="questions"/> : filteredRows.length === 0 ? (
             <div className="admin-empty">No questions match these filters.</div>
           ) : (
             <div className="admin-table-wrap admin-questions-table-wrap">

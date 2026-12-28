@@ -106,6 +106,6 @@
 @media(max-width:700px){.management-route[data-workspace="admin"] .admin-panel-heading.notification-collection-heading{padding:10px;gap:8px}}
 
 /* Keep status and source count together; align completion time to the end. */
-.notification-admin .notification-summary-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
-.notification-admin .notification-summary-heading .notification-finished{margin-inline-start:auto;text-align:end;font-size:12px;font-weight:400;color:var(--admin-muted,#64748b);white-space:nowrap}
-@media(max-width:600px){.notification-admin .notification-summary-heading .notification-finished{font-size:11px;white-space:normal}}
+.notification-admin .notification-summary .notification-summary-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.notification-admin .notification-summary .notification-summary-heading .notification-finished{margin-inline-start:auto;text-align:end;font-size:12px;font-weight:400;color:var(--admin-muted,#64748b);white-space:nowrap}
+@media(max-width:600px){.notification-admin .notification-summary .notification-summary-heading .notification-finished{font-size:11px;white-space:normal}}

@@ -165,3 +165,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Audit score label and findings layout (28 Dec 2026)
 
 - Removed visible Local only text beside document-only table score rings; preserved tooltip and accessible scope label and report limitations. Fixed unequal findings columns stretching short cards and their grid rows/buttons: natural content heights, top alignment, compact correction controls, 12px list spacing. No scoring or backend changes. Browser/build verification pending.
+
+## Preview and version history refinement (28 Dec 2026)
+
+- Compact mobile preview buttons (36px minimum, 8px gaps), retaining two columns and odd last full width. Version History converted to native modal with 6px backdrop blur, fixed header, scrollable body, themed cards, search focus ring, SDK comparison selectors and red/green selected-version values (not semantic quality judgments). Mobile Preview/Restore share a row equally; Preview alone spans full width. Existing restore authorization and confirmation preserved. Browser/build verification pending.

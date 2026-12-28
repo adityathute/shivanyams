@@ -4222,14 +4222,40 @@ dialog.admin-post-import-dialog::backdrop {
 .staff-version-status-note { font-size:11px; color:var(--shivanya-color-text-secondary,#64748b); line-height:1.4; margin:0; }
 .admin-status.status-changes_requested { background:#fff5df; color:#946200; }
 
-.revision-history-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(15,23,42,.48); }
-.revision-history-panel { width:min(900px,100%); max-height:85dvh; overflow:auto; background:var(--shivanya-color-surface,#fff); color:var(--shivanya-color-text,#1b304d); padding:20px; border-radius:12px; display:grid; gap:12px; }
-.revision-history-header,.revision-history-row { display:flex; align-items:center; gap:10px; justify-content:space-between; }
-.revision-history-row { border-bottom:1px solid #e5e7eb; padding:10px 0; flex-wrap:wrap; }
-.revision-history-row>div { flex:1; min-width:140px; }
-.revision-history-row small { display:block; margin-top:4px; }
-.revision-history-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.revision-history-compare pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; padding:10px; border:1px solid #e5e7eb; }
+/* Version history uses the same surface hierarchy as the individual audits. */
+.revision-history-panel{--rh-card:#fff;--rh-bg:#e9eef5;--rh-border:#d4dde8;--rh-red:#991b1b;--rh-red-bg:#fef2f2;--rh-red-border:#fecaca;--rh-green:#166534;--rh-green-bg:#f0fdf4;--rh-green-border:#bbf7d0;box-sizing:border-box;width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:88dvh;margin:auto;padding:0;border:1px solid var(--rh-border);border-radius:14px;background:var(--rh-card);color:var(--shivanya-color-text,#1b304d);overflow:hidden}
+[data-theme="dark"] .revision-history-panel{--rh-card:#263447;--rh-bg:#172233;--rh-border:#435268;--rh-red:#fecaca;--rh-red-bg:#452525;--rh-red-border:#854343;--rh-green:#bbf7d0;--rh-green-bg:#183a2b;--rh-green-border:#38674b}
+.revision-history-panel[open]{display:flex;flex-direction:column}
+.revision-history-panel::backdrop{background:rgba(15,23,42,.48);backdrop-filter:blur(6px)}
+.revision-history-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--rh-border);flex-shrink:0}
+.revision-history-header h2{margin:4px 0 0;font-size:20px;line-height:1.3}
+.revision-history-body{display:grid;align-content:start;gap:12px;padding:12px;overflow:auto;min-height:0;background:var(--rh-bg)}
+.revision-history-search{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:36px;background:var(--rh-card);border:1px solid var(--rh-border);border-radius:8px}
+.revision-history-search:focus-within{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb22}
+.revision-history-search input{flex:1;min-width:0;width:100%;padding:8px 0;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:inherit;font:inherit;font-size:12px}
+.revision-history-list{display:grid;gap:12px}
+.revision-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--rh-border);border-radius:8px;background:var(--rh-card);min-width:0}
+.revision-history-meta{display:grid;gap:4px;min-width:0;flex:1;overflow-wrap:anywhere}
+.revision-history-version{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.revision-history-status{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--rh-bg)}
+.revision-history-status[data-published="true"]{background:var(--rh-green-bg);color:var(--rh-green)}
+.revision-history-meta small{font-size:12px;line-height:1.4}
+.revision-history-actions{display:flex;gap:8px;align-items:center}
+.revision-history-actions .portal-preview-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid var(--rh-border);border-radius:7px;background:var(--rh-card);color:inherit;text-decoration:none;font:inherit;font-size:12px;font-weight:600;box-sizing:border-box;cursor:pointer}
+.revision-history-actions .portal-preview-button:hover{border-color:#2563eb;color:#2563eb}
+.revision-history-actions .portal-preview-button:disabled{opacity:.55;cursor:not-allowed}
+.revision-history-comparison{display:grid;gap:12px;padding:12px;background:var(--rh-card);border:1px solid var(--rh-border);border-radius:8px;min-width:0}
+.revision-history-comparison :is(h3,p){margin:0}
+.revision-history-comparison h3{font-size:15px}
+.revision-history-comparison p{font-size:12px}
+.revision-history-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.revision-history-difference{display:grid;gap:8px;min-width:0;font-size:12px}
+.revision-history-compare :is(pre,small){box-sizing:border-box;margin:0;padding:8px;border:1px solid;border-radius:7px;min-width:0}
+.revision-history-compare pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font:inherit;font-size:12px;line-height:1.5}
+.revision-history-compare .revision-before{color:var(--rh-red);background:var(--rh-red-bg);border-color:var(--rh-red-border)}
+.revision-history-compare .revision-after{color:var(--rh-green);background:var(--rh-green-bg);border-color:var(--rh-green-border)}
+@media(max-width:700px){.revision-history-panel{max-height:90dvh}.revision-history-body,.revision-history-list{gap:8px}.revision-history-row{display:grid;gap:8px;padding:10px}.revision-history-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.revision-history-actions>.portal-preview-button:only-child{grid-column:1/-1}.revision-history-actions .portal-preview-button{width:100%;min-height:34px}.revision-history-compare{gap:8px}}
+
 
 /* Dashboard-only desktop alignment; preserve the established mobile grid. */
 .admin-dashboard-desktop-break { display: none; }

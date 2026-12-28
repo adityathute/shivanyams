@@ -4296,8 +4296,10 @@
 .portal-preview-actions>.portal-preview-score :is(svg,strong){color:var(--preview-score)}
 .portal-preview-actions>.portal-preview-score:hover{border-color:var(--preview-score)}
 @media(max-width:700px){
- .portal-post-detail .portal-preview-banner .portal-preview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:12px;flex:1 1 100%;margin:0}
- .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button{grid-column:auto;width:100%;min-height:44px;min-width:0;padding:8px;font-size:12px;white-space:normal}
+ .portal-post-detail .portal-preview-banner .portal-preview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;flex:1 1 100%;margin:0}
+ .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button{grid-column:auto;width:100%;min-height:36px;min-width:0;padding:6px 8px;font-size:12px;white-space:normal}
  .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button:nth-last-child(1 of .portal-preview-button):nth-child(odd of .portal-preview-button){grid-column:1/-1}
  .portal-preview-actions>.portal-preview-error{grid-column:1/-1}
 }
+
+@media(max-width:700px){.portal-post-detail .portal-preview-banner{gap:8px;padding:10px}}

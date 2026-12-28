@@ -1,9 +1,9 @@
 "use client";
 
 import { ModalCloseButton } from "./ModalCloseButton";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ConfirmDialog, HistoryIcon } from "shivanya-ui";
+import { ConfirmDialog, HistoryIcon, EyeIcon, SearchIcon, Select } from "shivanya-ui";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { formatAuthorName } from "../../lib/format-author-name";
@@ -12,6 +12,8 @@ type Entry = {id:number;content_version:string;version_number?:number;author_lab
 
 export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}:{endpoint:string;previewHref:(id:number)=>string;adminPost?:boolean;onRestore?:()=>void}) {
   const [open,setOpen]=useState(false);
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const node=dialog.current;if(open&&node&&!node.open)node.showModal();return()=>{if(node?.open)node.close();};},[open]);
   const [rows,setRows]=useState<Entry[]>([]);
   const [query,setQuery]=useState("");
   const [busy,setBusy]=useState(false);
@@ -20,7 +22,7 @@ export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}
   const [right,setRight]=useState("");
   const [restore,setRestore]=useState<Entry|null>(null);
   async function load(){
-    setOpen(true);setBusy(true);setError("");
+    setOpen(true);setBusy(true);setError("");setRows([]);setLeft("");setRight("");setQuery("");
     try {
       const response=await adminFetch(API_URL+endpoint,{cache:"no-store"});
       if(!response.ok)throw new Error("Unable to load version history.");
@@ -44,14 +46,21 @@ export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}
   const a=rows.find(row=>String(row.id)===left)?.payload;
   const b=rows.find(row=>String(row.id)===right)?.payload;
   const fields=a&&b?[...new Set([...Object.keys(a),...Object.keys(b)])].filter(key=>JSON.stringify(a[key])!==JSON.stringify(b[key])):[];
+  const close=()=>{if(restore){setRestore(null);return;}if(!busy)setOpen(false);};
+  const versionOptions=[{value:"",label:"Select version"},...rows.map(row=>({value:String(row.id),label:"v"+row.content_version+" · #"+(row.version_number??row.id)}))];
   return <><button className="portal-preview-button" type="button" onClick={()=>void load()}><HistoryIcon size={16} decorative/>Version History</button>
-    {open&&<div className="revision-history-overlay" role="presentation"><section className="revision-history-panel" role="dialog" aria-modal="true" aria-label="Version history">
-      <header className="revision-history-header"><h2>Version History</h2><ModalCloseButton onClick={()=>setOpen(false)}/></header>
-      <input aria-label="Filter version history" placeholder="Filter by version, author or action" value={query} onChange={event=>setQuery(event.target.value)}/>
-      {busy&&<p role="status">Loading history…</p>}{error&&<p role="alert">{error}</p>}
-      {filtered.map(row=><div className="revision-history-row" key={row.id}><div><strong>v{row.content_version} · {row.is_published?"Published":row.action?row.action.replaceAll("_"," "):row.published_at?"Previously published":"Saved revision"}</strong><small>{formatAuthorName(row.author_label??row.actor_label)}{row.publisher_label?" · Published by "+formatAuthorName(row.publisher_label):""}</small><small>{row.created_at?new Date(row.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):""}</small></div><Link className="portal-preview-button" href={previewHref(row.id)} onClick={()=>setOpen(false)}>Preview</Link>{adminPost&&!row.is_published&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>setRestore(row)}>Restore</button>}</div>)}
-      {!busy&&!filtered.length&&<p>No saved history found.</p>}
-      {adminPost&&rows.length>1&&<div><h3>Compare saved versions</h3><div className="revision-history-compare">{[left,right].map((value,index)=><select key={index} aria-label={index?"Second version":"First version"} value={value} onChange={event=>(index?setRight:setLeft)(event.target.value)}><option value="">Select version</option>{rows.map(row=><option key={row.id} value={row.id}>v{row.content_version} · #{row.version_number}</option>)}</select>)}</div>{a&&b&&(fields.length?fields.map(field=><div key={field}><strong>{field.replaceAll("_"," ")}</strong><div className="revision-history-compare"><pre>{JSON.stringify(a[field],null,2)??"Not present"}</pre><pre>{JSON.stringify(b[field],null,2)??"Not present"}</pre></div></div>):<p>No differences.</p>)}</div>}
-    </section></div>}
-    <ConfirmDialog open={restore!==null} title="Restore saved version?" message="Create a new private administrator revision using this saved content. The live post remains unchanged. Review the restored content before publishing." confirmText="Restore Draft" cancelText="Cancel" loading={busy} onCancel={()=>setRestore(null)} onConfirm={()=>void restoreVersion()}/></>;
+    {open&&<dialog ref={dialog} className="revision-history-panel" aria-labelledby="revision-history-title" onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+      <header className="revision-history-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span><h2 id="revision-history-title">Version History</h2></div><ModalCloseButton label="Close version history" onClick={close}/></header>
+      <div className="revision-history-body">
+        <div className="revision-history-search"><SearchIcon size={16} decorative/><input aria-label="Filter version history" placeholder="Filter by version, author or action" value={query} onChange={event=>setQuery(event.target.value)}/></div>
+        {busy&&<p role="status">Loading history…</p>}{error&&<p role="alert">{error}</p>}
+        <div className="revision-history-list">{filtered.map(row=><article className="revision-history-row" key={row.id}>
+          <div className="revision-history-meta"><div className="revision-history-version"><strong>v{row.content_version}</strong><span className="revision-history-status" data-published={!!row.is_published}>{row.is_published?"Published":row.action?row.action.replaceAll("_"," "):row.published_at?"Previously published":"Saved revision"}</span></div><small>{formatAuthorName(row.author_label??row.actor_label)}{row.publisher_label?" · Published by "+formatAuthorName(row.publisher_label):""}</small><small>{row.created_at?new Date(row.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):""}</small></div>
+          <div className="revision-history-actions"><Link className="portal-preview-button" href={previewHref(row.id)} onClick={()=>setOpen(false)}><EyeIcon size={15} decorative/>Preview</Link>{adminPost&&!row.is_published&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>setRestore(row)}><HistoryIcon size={15} decorative/>Restore</button>}</div>
+        </article>)}</div>
+        {!busy&&!filtered.length&&<p>No saved history found.</p>}
+        {adminPost&&rows.length>1&&<section className="revision-history-comparison"><h3>Compare saved versions</h3><p>Select two versions to inspect changed fields. Red shows the first selected value; green shows the second selected value, not necessarily an improvement.</p><div className="revision-history-compare">{[left,right].map((value,index)=><Select key={index} aria-label={index?"Second version":"First version"} fullWidth size="sm" value={value} onChange={event=>(index?setRight:setLeft)(event.target.value)} options={versionOptions}/>)}</div>{a&&b&&(fields.length?<><div className="revision-history-compare"><small className="revision-before">First selected version</small><small className="revision-after">Second selected version</small></div>{fields.map(field=><div className="revision-history-difference" key={field}><strong>{field.replaceAll("_"," ")}</strong><div className="revision-history-compare"><pre className="revision-before">{JSON.stringify(a[field],null,2)??"Not present"}</pre><pre className="revision-after">{JSON.stringify(b[field],null,2)??"Not present"}</pre></div></div>)}</>:<p>No differences.</p>)}</section>}
+      </div>
+      <ConfirmDialog open={restore!==null} title="Restore saved version?" message="Create a new private administrator revision using this saved content. The live post remains unchanged. Review the restored content before publishing." confirmText="Restore Draft" cancelText="Cancel" loading={busy} onCancel={()=>setRestore(null)} onConfirm={()=>void restoreVersion()}/>
+    </dialog>}</>;
 }

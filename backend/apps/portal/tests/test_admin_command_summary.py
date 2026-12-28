@@ -1,3 +1,6 @@
+# File Location: shivanyams/backend/apps/portal/tests/test_admin_command_summary.py
+# References: existing Portal models and aggregate snapshots (read-only SDK/Auth).
+# Cleanup Status: Not Reviewed; focused KPI aggregate and cache regression coverage.
 from datetime import datetime, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -6,17 +9,18 @@ from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from apps.portal.admin_command_summary import CACHE_KEY
+from apps.portal.admin_command_summary import AUDIENCE_CACHE_KEY, CACHE_KEY, SEARCH_CACHE_KEY
 from apps.portal.admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, ExcludedTrafficEvent, Post, SeoMeasurement, WebsiteView, WebsiteVisitor
+from apps.portal.models import AchievementState, Category, ExcludedTrafficEvent, Post, PostView, PostVisitor, SeoMeasurement, StaffSubmission, WebsiteView, WebsiteVisitor
 from apps.portal.visitor_analytics import account_key, browser_key
 
 
 class AdminCommandSummaryTests(APITestCase):
     def setUp(self):
-        cache.delete(CACHE_KEY)
-        self.addCleanup(cache.delete, CACHE_KEY)
+        for key in (CACHE_KEY, AUDIENCE_CACHE_KEY, SEARCH_CACHE_KEY):
+            cache.delete(key)
+            self.addCleanup(cache.delete, key)
         self.now = datetime(2026, 12, 27, 14, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
         self.url = reverse("admin-command-summary")
 
@@ -62,6 +66,58 @@ class AdminCommandSummaryTests(APITestCase):
         self.assertEqual(data["active_last_5_minutes"], 2)
         self.assertEqual(len(data["daily"]), 7)
         self.assertEqual(sum(row["views"] for row in data["daily"]), 4)
-        self.assertEqual(data["inventory"], {"total": 2, "published": 1, "drafts": 1})
+        self.assertEqual(data["inventory"], {"total": 2, "published": 1, "drafts": 1, "pending": 0, "edited": 0})
         self.assertEqual(data["audit"]["priorities"], {"No flags": 1})
         self.assertNotIn("rows", data["audit"])
+
+    def test_all_team_inventory_and_saved_sources_are_cached(self):
+        self.admin()
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        published = Post.objects.create(category=category, owner_auth_id="admin", title_en="Live", slug="live",
+                                        status=Post.Status.PUBLISHED, is_active=True, published_at=self.now)
+        Post.objects.create(category=category, owner_auth_id="admin", title_en="Draft", slug="draft")
+        Post.objects.create(category=category, owner_auth_id="admin", title_en="Pending", slug="pending",
+                            status=Post.Status.PENDING_REVIEW)
+        for author, status, target in (("staff1", "draft", None), ("staff2", "changes_requested", None),
+                                       ("staff1", "pending_review", None), ("staff1", "draft", published.pk),
+                                       ("staff2", "pending_review", published.pk)):
+            StaffSubmission.objects.create(author_auth_id=author, title="Proposal", slug="proposal",
+                                           category_slug="jobs", status=status, target_post_id=target)
+        visitor = PostVisitor.objects.create(post=published, visitor_id="post-only")
+        for minutes in (1, 1500):
+            event = PostView.objects.create(post=published, visitor=visitor)
+            PostView.objects.filter(pk=event.pk).update(viewed_at=self.now - timedelta(minutes=minutes))
+        self.view("returning", 8 * 1440)
+        self.view("returning", 10)
+        self.view("new", 5)
+        AchievementState.objects.create(scope="website", owner="", checked_at=self.now, measurements={
+            "registered_accounts": {"value": 42, "measured_at": self.now.isoformat()},
+        })
+        origin = "https://www.example.com"
+        SeoMeasurement.objects.create(origin=origin, service="search-console", latest={
+            "available": True, "start": "2026-11-24", "end": "2026-12-23",
+            "retrieved_at": self.now.isoformat(), "metrics": {"clicks": 10, "impressions": 100, "ctr": 0.1, "position": 12},
+        })
+        with patch("apps.portal.admin_command_summary.timezone.now", return_value=self.now), patch(
+            "apps.portal.admin_command_summary.safe_origin", return_value=origin,
+        ):
+            data = self.client.get(self.url).data
+        self.assertEqual(data["inventory"], {"total": 3, "published": 1, "drafts": 3, "pending": 3, "edited": 1})
+        self.assertEqual(data["audience"]["registered_users"], 42)
+        self.assertEqual(data["audience"]["visitors"], 2)
+        self.assertEqual(data["audience"]["previous_visitors"], 1)
+        self.assertEqual(data["audience"]["returning_percent"], 50)
+        self.assertEqual(data["post_views_today"], 1)
+        self.assertEqual(data["google_search"]["clicks"], 10)
+        self.assertEqual(data["google_search"]["ctr"], 0.1)
+        with patch("apps.portal.admin_command_summary.command_summary", side_effect=AssertionError("Cache miss")):
+            self.assertEqual(self.client.get(self.url).data, data)
+
+        cache.delete(CACHE_KEY)
+        with patch("apps.portal.admin_command_summary.timezone.now", return_value=self.now), patch(
+            "apps.portal.admin_command_summary.safe_origin", side_effect=AssertionError("Search cache miss"),
+        ), patch(
+            "apps.portal.admin_command_summary.VisitorAnalytics.window_identity_keys",
+            side_effect=AssertionError("Audience cache miss"),
+        ):
+            self.assertEqual(self.client.get(self.url).data, data)

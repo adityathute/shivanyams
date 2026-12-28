@@ -1,5 +1,9 @@
+/* File Location: shivanyams/src/app/admin/command-center.css
+ * References: existing Portal layout; SDK UI 1.2.0 / Auth 1.1.0 (read-only).
+ * Cleanup Status: Not Reviewed; scoped single-row KPI rules; existing live header retained.
+ */
 /* Follow the selected Shivanya theme, not OS prefers-color-scheme. */
-.command-center { --cc-card: var(--shivanya-color-surface, #fff); --cc-text: var(--shivanya-color-text, #172b4d); --cc-muted: var(--shivanya-color-text-secondary, #64748b); --cc-border: var(--shivanya-color-border, #e2e8f0); --cc-accent: #175cd3; display: grid; gap: .85rem; }
+.command-center { min-width:0; --cc-card: var(--shivanya-color-surface, #fff); --cc-text: var(--shivanya-color-text, #172b4d); --cc-muted: var(--shivanya-color-text-secondary, #64748b); --cc-border: var(--shivanya-color-border, #e2e8f0); --cc-accent: #175cd3; display: grid; gap: .85rem; }
 [data-theme="dark"] .command-center { --cc-accent: #93c5fd; }
 .command-center-hero { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; padding:1.2rem; border-radius:1rem; background:linear-gradient(115deg,#142b50,#1b437a); color:#fff; }
 .command-center-hero h1 { margin:.25rem 0; color:inherit; font-size:clamp(1.4rem,3vw,1.9rem); }
@@ -13,10 +17,34 @@
 .command-center-card p { margin:.4rem 0 .65rem; }
 .command-center-card a { color:var(--cc-accent); font-size:.78rem; text-decoration:none; }
 .command-center-main { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:.85rem; align-items:stretch; }
-.command-center-metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.75rem; }
-.command-center-metric { display:flex; flex-direction:column; gap:.3rem; text-decoration:none; font-size:.8rem; }
-.command-center-metric:hover { border-color:var(--cc-accent); }
-.command-center-metric-icon { color:var(--cc-accent); width:fit-content; }
+.command-center-metrics { display:grid; grid-template-columns:repeat(8,minmax(180px,1fr)); gap:.5rem; min-width:0; overflow-x:auto; padding:2px 2px 5px; scrollbar-width:thin; }
+.command-center .command-center-metric { display:flex; flex-direction:column; gap:.35rem; padding:.65rem; min-height:152px; background:#1C2C42; background-image:none; border-color:transparent; color:#e6edf5; text-decoration:none; font-size:.75rem; }
+.command-center a.command-center-metric:hover,.command-center a.command-center-metric:focus-visible { border-color:#69d6dd; }
+.command-center-metric-icon { display:grid; place-items:center; width:32px; height:32px; flex:0 0 32px; border-radius:50%; background:#69d6dd18; color:#69d6dd; }
+.command-kpi-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.25rem; color:#bfd0e2; font-weight:600; min-height:32px; }
+.command-kpi-main { display:grid; gap:.15rem; flex:1; min-width:0; }
+.command-kpi-value { display:flex; align-items:baseline; gap:.25rem; min-width:0; }
+.command-kpi-value > small { flex-shrink:0; }
+.command-center-metrics:focus-visible { outline:2px solid var(--cc-accent); outline-offset:2px; }
+.command-center-metric .command-center-number { color:#fff; font-size:1.6rem; min-width:0; }
+.command-center-metric small { color:#bfd0e2; font-size:.65rem; line-height:1.25; }
+.command-kpi-sub { min-height:1em; }
+.command-kpi-distribution { height:3px; display:flex; border-radius:2px; overflow:hidden; }
+.command-kpi-distribution span[data-priority="0"] { background:#4ade80; }
+.command-kpi-distribution span[data-priority="1"] { background:#fbbf24; }
+.command-kpi-distribution span[data-priority="2"] { background:#f87171; }
+.command-kpi-details { border-top:1px solid #ffffff20; padding-top:.35rem; display:flex; justify-content:space-between; gap:.35rem; }
+.command-kpi-details > div { display:grid; gap:.1rem; min-width:0; }
+.command-kpi-details[data-single="true"] > div { width:100%; display:flex; align-items:center; justify-content:space-between; }
+.command-kpi-details strong { color:#69d6dd; font-size:.83rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.command-center-metric [data-tone="good"] { color:#86efac; }
+.command-center-metric [data-tone="warning"] { color:#fcd34d; }
+.command-center-metric [data-tone="poor"] { color:#fca5a5; }
+.command-center-metric .command-kpi-extra { color:#9bafc7; font-size:.6rem; min-height:1em; }
+.command-center-metric .command-kpi-freshness { color:#9bafc7; font-size:.6rem; }
+.command-center-metric .command-kpi-freshness[data-tone="warning"] { color:#fcd34d; }
+.command-kpi-placeholder { display:block; width:42px; max-width:100%; height:1em; border-radius:3px; background:#ffffff20; }
+.command-kpi-details .command-kpi-placeholder { width:25px; }
 .command-center-number { display:block; font-size:clamp(1.25rem,2.3vw,1.8rem); line-height:1.2; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .command-center-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:.5rem; flex-wrap:wrap; }
 .command-center-heading p { margin:.2rem 0; }
@@ -50,9 +78,8 @@
 .command-center-links a:hover { color:var(--cc-accent); }
 .command-center a:focus-visible,.command-center button:focus-visible { outline:2px solid var(--cc-accent); outline-offset:3px; }
 .command-center-error { border:1px solid var(--cc-border); border-radius:.6rem; padding:.65rem; color:var(--cc-text); margin:0; }
-@media(max-width:1400px) { .command-center-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:1023px) { .command-center-main { grid-template-columns:1fr; } .command-center-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:639px) { .command-center-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .command-center-grid,.command-center-insights { grid-template-columns:1fr; } .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } .command-center-chart { gap:.25rem; } .command-center-quality > div { padding:.35rem; } }
+@media(max-width:639px) { .command-center-grid,.command-center-insights { grid-template-columns:1fr; } .command-center-hero,.command-center-card { padding:.8rem; } .command-center-links a { min-height:44px; } .command-center-chart { gap:.25rem; } .command-center-quality > div { padding:.35rem; } }
 
 /* TASK-005.03: compact Midnight Cyan header, isolated from dashboard cards. */
 .command-center .command-live-header { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; min-width:0; gap:.45rem; padding:.75rem 1.1rem; color:#e6edf5; background:#1C2C42; background-image:none; }

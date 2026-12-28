@@ -1,3 +1,7 @@
+/* File Location: shivanyams/src/app/admin/AdminCommandCenter.tsx
+ * References: existing Portal layout; SDK UI 1.2.0 / Auth 1.1.0 (read-only).
+ * Cleanup Status: Not Reviewed; existing dashboard modules retained; one app-local KPI row extracted.
+ */
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
@@ -10,16 +14,10 @@ import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificat
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import AdminLiveHeader from "./AdminLiveHeader";
+import AdminKpiRow, { type CommandSummary } from "./AdminKpiRow";
 import "./command-center.css";
 
-type Summary = {
-  checked_at: string;
-  inventory: { total: number; published: number; drafts: number };
-  periods: Record<"today" | "yesterday" | "7" | "30", { views: number; visitors: number }>;
-  daily: { day: string; views: number }[];
-  active_last_5_minutes: number;
-  audit: { checked_at: string | null; version: string | number; compared: number; priorities: Record<string, number> } | null;
-};
+type Summary = CommandSummary;
 const number = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-IN") : "—";
 const timestamp = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value)) + " IST" : "—";
 const periodLabels = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
@@ -114,21 +112,11 @@ export default function AdminCommandCenter() {
     const href = count && filter ? item.href + "?status=" + filter : item.href;
     return <Link key={item.label} href={href} prefetch={false}><span>{item.label}</span><AdminNotificationCount count={count} label="pending items"/><span aria-hidden="true">›</span></Link>;
   }
-  const metrics = [
-    { label: "Published posts", value: summary?.inventory.published, note: `${number(summary?.inventory.total)} total · ${number(summary?.inventory.drafts)} drafts`, href: "/admin/posts", icon: GridIcon },
-    { label: "Visitors today", value: summary?.periods.today.visitors, note: "Resolved public identities", href: "/admin/statistics?section=audience&period=today", icon: UsersIcon },
-    { label: "Views today", value: summary?.periods.today.views, note: "Public website views", href: "/admin/statistics?section=traffic&period=today", icon: StocksIcon },
-    { label: "Active last 5 min", value: summary?.active_last_5_minutes, note: "Recorded activity, not live presence", href: "/admin/statistics?section=overview&period=24h", icon: GlobeIcon },
-    { label: "Pending actions", value: pending, note: "Across management modules", href: "#command-actions", icon: MessagesIcon },
-  ];
   const maxViews = Math.max(1, ...(summary?.daily.map(row => row.views) ?? []));
   return <main className="admin-page"><div className="admin-shell command-center">
     <AdminLiveHeader key={account} account={account}/>
     {error && <p className="command-center-error" role="status">{error}{summary ? " Showing last successful snapshot." : ""}</p>}
-    <div className="command-center-metrics" aria-label="Key metrics" aria-busy={refreshing}>
-      {metrics.map(metric => <Link key={metric.label} href={metric.href} prefetch={false} className="command-center-card command-center-metric"><span className="command-center-metric-icon"><metric.icon size={20}/></span><span>{metric.label}</span><strong className="command-center-number">{number(metric.value)}</strong><small>{metric.note}</small></Link>)}
-      <section className="command-center-card command-center-metric"><span className="command-center-metric-icon"><BadgeIcon size={20}/></span><span>Revenue today</span><strong className="command-center-number">—</strong><small>AdSense not connected</small></section>
-    </div>
+    <AdminKpiRow summary={summary} refreshing={refreshing} error={Boolean(error)}/>
     <div className="command-center-main">
       <section className="command-center-card command-center-traffic">
         <div className="command-center-heading"><div><h2>Traffic intelligence</h2><p>Public website activity · IST</p></div><Link href="/admin/statistics?section=traffic&period=7" prefetch={false}>Full statistics →</Link></div>

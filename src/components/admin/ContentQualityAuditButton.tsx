@@ -194,15 +194,32 @@ export function ContentAuditEditorPanel({category,document,revision,postId,onCor
     }
     void check();return()=>controller.abort();
   },[category,snapshot]);
-  const count=result?.row?.issues?.split(" | ").filter(Boolean).length??0;
+  const row=result?.row;
+  const count=new Set((row?.issues??"").split(" | ").map(value=>value.trim()).filter(Boolean)).size;
+  const score=typeof row?.audit_score==="number"&&Number.isFinite(row.audit_score)?Math.max(0,Math.min(100,row.audit_score)):null;
+  const tone=row?.priority==="High"?"poor":row?.priority==="Review"?"warning":row?.priority==="No flags"?"good":"neutral";
   return <section className="post-editor-quality-panel" aria-label="Content quality audit">
-    <header><div><h2>Content Quality Audit</h2><p>Check the working document, then correct flagged fields before publishing or submitting.</p></div>
-      <button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>{setError("");setBusy(true);setSnapshot({document,revision});}}>Recheck content</button></header>
-    {busy&&<p role="status" className="seo-audit-note">Checking working document…</p>}
+    <header><div><h2>Content Quality Audit</h2><p>Review content quality before publishing or submitting.</p></div>
+      <button type="button" className="admin-secondary-button quality-recheck" aria-busy={busy} disabled={busy} onClick={()=>{setError("");setBusy(true);setSnapshot({document,revision});}}><RefreshGlyph spinning={busy}/>{busy?"Checking…":"Recheck content"}</button></header>
     {error&&<p role="alert" className="admin-error">{error}</p>}
     {stale&&<p className="quality-stale-note" role="status">Content has changed since the last check. Recheck to see updated findings.</p>}
-    {result?.row&&<details className="quality-editor-disclosure"><summary><strong>Current document · {count} editorial flags</strong><span>{result.row.priority}</span></summary><Findings result={result} snapshot={false} onCorrect={onCorrect}/></details>}
-    {postId!=null&&<details className="quality-editor-disclosure" onToggle={event=>{if(event.currentTarget.open)setPublished(true);}}><summary><strong>Last published audit</strong><span>Saved snapshot</span></summary>{published&&<PublishedContentFindings key={postId} postId={postId} onCorrect={onCorrect}/>}</details>}
-    <p className="seo-audit-note">Automated checks are advisory. Complete the manual verification checklist in the report; this does not certify Google approval.</p>
+    <div className="quality-score-summary" data-tone={tone} aria-busy={busy}>
+      <svg className="quality-score-ring" viewBox="0 0 100 100" role="img" aria-label={score===null?"Audit score unavailable":"Audit score "+score+" out of 100"}>
+        <circle className="quality-ring-track" cx="50" cy="50" r="42" fill="none" strokeWidth="6"/>
+        {score!==null&&<circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" pathLength="100" strokeDasharray={score+" 100"} transform="rotate(-90 50 50)"/>}
+        <text x="50" y="49" textAnchor="middle" fontSize="28" fontWeight="700" fill="currentColor">{score??"—"}</text>
+        <text className="quality-ring-caption" x="50" y="66" textAnchor="middle" fontSize="11">out of 100</text>
+      </svg>
+      <div className="quality-score-copy"><strong>{busy?"Checking content…":error?"Audit unavailable":row?.priority==="High"?"High priority":row?.priority==="Review"?"Review recommended":row?.priority==="No flags"?"No editorial flags":"Not checked"}</strong><b>{row?.priority==="High"||row?.priority==="Review"?"Content improvements required":row?.priority==="No flags"?"No scoring flags reported":"Current working document"}</b><small>{stale?"Previous check · document changed":"Current working document"}</small><small>Cross-post comparison not performed</small>{result?.checked_at&&<small>Checked: {new Date(result.checked_at).toLocaleString()}</small>}</div>
+    </div>
+    <div className="quality-summary-metrics">
+      <div><small>Editorial flags</small><strong data-tone={tone}>{row?count:"—"}</strong></div>
+      <div><small>Audit score</small><strong data-tone={tone}>{score===null?"—":score+" / 100"}</strong></div>
+      <div><small>Published audit</small><strong>{postId==null?"—":"Open report"}</strong></div>
+    </div>
+    {row&&<details className="quality-editor-disclosure"><summary><strong>Current document</strong><span>{count} editorial flags · {row.priority}</span></summary><Findings result={result!} snapshot={false} onCorrect={onCorrect}/></details>}
+    {postId!=null&&<details className="quality-editor-disclosure" onToggle={event=>{if(event.currentTarget.open)setPublished(true);}}><summary><strong>Last published audit</strong><span>Open saved report</span></summary>{published&&<PublishedContentFindings key={postId} postId={postId} onCorrect={onCorrect}/>}</details>}
+    {postId==null&&<p className="quality-published-empty">No published audit available for this new document.</p>}
+    <p className="quality-advisory">Automated checks are advisory. Complete the manual verification checklist in the report; this does not certify Google approval.</p>
   </section>;
 }

@@ -133,3 +133,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## SDK audit confirmation (28 Dec 2026)
 
 - Replaced the browser confirmation for catalogue recheck with existing shivanya-ui ConfirmDialog rendered inside the native audit dialog (top-layer containment). Cancel/Escape dismiss confirmation; confirm starts existing authorized recheck. No SDK changes. Browser/build verification pending.
+
+## Owner-approved editor content quality summary (28 Dec 2026)
+
+- Added actual backend audit score ring, distinct editorial finding count, priority colors, checked timestamp, document-only scope, stale status, and responsive summary cards to post editor. Reuses RefreshGlyph, preserves lazy saved report and correction links; does not assume saved report availability for a post ID. Scoped light/dark CSS and 12px layout rhythm. No backend or SDK changes. Browser/build verification pending.

@@ -25,14 +25,14 @@ export function SeoScore({ score, onOpen, label="SEO", priority, stale=false, ch
   if (typeof score !== "number" || !Number.isFinite(score)) return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"Open "+label+" audit"} onClick={onOpen}>Audit</button>:<span aria-label={label+" score unavailable"}>—</span>;
   const value = Math.max(0, Math.min(100, score));
   const tone = priority==="High"?"poor":priority==="Review"?"warning":priority==="No flags"?"good":value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
-  const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · "+(label==="SEO"?"saved English weighted SEO checklist · provisional":(documentOnly?"Document-only audit · cross-post comparison pending · ":"last published content audit · ")+(priority??"advisory")+(checkedAt?" · "+new Date(checkedAt).toLocaleString("en-IN"):"")+(stale?" · Post changed since audit; refresh full audit":" · Saved snapshot"))}>
+  const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · "+(label==="SEO"?"saved English weighted SEO checklist · provisional":(documentOnly?"Document-only audit · cross-post comparison pending · ":"last published content audit · ")+(priority??"advisory")+(checkedAt?" · "+new Date(checkedAt).toLocaleString("en-IN"):"")+(documentOnly?"":stale?" · Post changed since audit; refresh full audit":" · Saved snapshot"))}>
     <svg viewBox="0 0 42 42" width="48" height="48" role="img" aria-label={label+" score " + value + " out of 100"}>
       <circle cx="21" cy="21" r="17" stroke="currentColor" className="admin-table-seo-track" strokeWidth="2.7" fill="none"/>
       <circle cx="21" cy="21" r="17" stroke="currentColor" strokeWidth="2.7" fill="none" pathLength="100" strokeDasharray={value + " 100"} strokeLinecap="round" transform="rotate(-90 21 21)"/>
       <text x="21" y="25.8" textAnchor="middle" fontSize="14" fontWeight="700" fill="currentColor">{value}</text>
     </svg>
   </span>;
-  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"+(stale?", stale snapshot":"")} onClick={onOpen}>{ring}{(stale||documentOnly)&&<small className="admin-audit-stale-label" style={{display:"block",fontSize:10,color:"var(--shivanya-color-text-secondary,#64748b)"}}>{documentOnly?"Local only":"Recheck"}</small>}</button>:ring;
+  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"+(documentOnly?", document-only audit":stale?", stale snapshot":"")} onClick={onOpen}>{ring}{stale&&!documentOnly&&<small className="admin-audit-stale-label" style={{display:"block",fontSize:10,color:"var(--shivanya-color-text-secondary,#64748b)"}}>Recheck</small>}</button>:ring;
 }
 
 type TableRow = {

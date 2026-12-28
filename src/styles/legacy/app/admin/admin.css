@@ -4939,7 +4939,7 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-card h4{padding-bottom:12px}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-extra>div{padding:12px;border:1px solid var(--individual-audit-border)}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics dd{font-size:15px;line-height:1.35}
-.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;align-content:start}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>:first-child{grid-row:auto}
 .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>.cae-tags{grid-column:1/-1}
 @media(max-width:700px){

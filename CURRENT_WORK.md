@@ -161,3 +161,7 @@ Only one implementation task active. After release, freeze routine code changes 
 ## Preview toolbar audit scores and responsive actions (28 Dec 2026)
 
 - Admin and Staff preview toolbars now display rectangular clickable SEO/Audit scores after Back, with icons for existing conditional edit/history/publish/review/export actions. Mobile two-column layout spans final odd action. Existing individual modals reused; historical, draft, pending and submission previews use read-only exact preview-document audits, not live revision evidence. Published previews use existing saved endpoints. New SEO POST shares existing authorization gate and document size limit. No SDK or database changes. Local build, API regression and browser verification pending.
+
+## Audit score label and findings layout (28 Dec 2026)
+
+- Removed visible Local only text beside document-only table score rings; preserved tooltip and accessible scope label and report limitations. Fixed unequal findings columns stretching short cards and their grid rows/buttons: natural content heights, top alignment, compact correction controls, 12px list spacing. No scoring or backend changes. Browser/build verification pending.

@@ -35,7 +35,7 @@
 }
 .content-audit-evidence .cae-findings > :first-child { grid-row: span 2; }
 .content-audit-evidence .cae-card {
-  display: grid; gap: 10px; min-width: 0; padding: 12px;
+  display: grid; align-content: start; align-items: start; gap: 12px; min-width: 0; padding: 12px;
   background: var(--cae-surface); border: 1px solid var(--cae-border); border-radius: 8px;
 }
 .content-audit-evidence .cae-card h4 {
@@ -144,12 +144,12 @@
 }
 
 /* Actionable content audit: exact correction context stays beside the finding. */
-.content-audit-evidence .cae-correction-list { display:grid;gap:8px;margin:0;padding:0;list-style:none; }
-.content-audit-evidence .cae-correction-list > li { display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--cae-border);border-radius:7px;background:var(--cae-soft); }
+.content-audit-evidence .cae-correction-list { display:grid;align-content:start;align-items:start;gap:12px;margin:0;padding:0;list-style:none; }
+.content-audit-evidence .cae-correction-list > li { display:grid;align-content:start;align-items:start;gap:8px;min-width:0;padding:10px;border:1px solid var(--cae-border);border-radius:7px;background:var(--cae-soft); }
 .content-audit-evidence .cae-correction-list strong { font-size:12px;line-height:1.5;font-weight:650;color:var(--cae-text);overflow-wrap:anywhere; }
 .content-audit-evidence .cae-correction-list small { font-size:11px;line-height:1.45;color:var(--cae-muted);font-weight:600; }
 .content-audit-evidence .cae-correction-list p { margin:0;font-size:12px;line-height:1.55;color:var(--cae-text); }
-.content-audit-evidence .cae-correction-list :is(a,button) { justify-self:start;min-height:32px;padding:6px 9px;font-size:11px;white-space:normal;text-align:left; }
+.content-audit-evidence .cae-correction-list :is(a,button) { justify-self:start;align-self:start;display:inline-flex;align-items:center;min-height:32px;height:auto;padding:6px 9px;font-size:11px;white-space:normal;text-align:left; }
 .content-audit-evidence .cae-manual summary { font-size:12px;font-weight:650;cursor:pointer;color:var(--cae-text); }
 .content-audit-evidence .cae-manual details[open] > summary { margin-bottom:8px; }
 .post-editor-page .post-editor-quality-panel {

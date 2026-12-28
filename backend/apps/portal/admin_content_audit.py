@@ -10,6 +10,7 @@ from django.db import connection, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
@@ -172,16 +173,26 @@ class ContentAuditScores(PrivateStaffView):
         posts = Post.objects.filter(pk__in={int(value) for value in raw}, category__is_active=True).filter(public_post_filter())
         if not admin:
             posts = posts.filter(category__slug__in=access[2])
-        ids = {str(pk) for pk in posts.values_list("pk", flat=True)}
+        updated = {str(pk): stamp for pk, stamp in posts.values_list("pk", "updated_at")}
+        ids = set(updated)
         if not ids:
             return Response({"scores": {}})
         measurement = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE)
-        scores = measurement.values_list("latest__scores", flat=True).first()
+        snapshot = measurement.values_list("latest__scores", "latest__checked_at").first()
+        scores, checked_at = snapshot if snapshot else (None, None)
         if scores is None:
             # Older snapshots did not have a compact index. Reuse their findings without re-auditing.
             report = saved_report() or {}
             scores = {str(row["post_id"]): content_audit_summary(row) for row in report.get("rows", []) if str(row["post_id"]) in ids}
-        return Response({"scores": {key: value for key, value in scores.items() if key in ids}})
+        try:
+            checked = parse_datetime(checked_at) if isinstance(checked_at, str) else None
+            if checked is not None and timezone.is_naive(checked):
+                checked = timezone.make_aware(checked)
+        except (TypeError, ValueError):
+            checked = None
+        return Response({"scores": {key: {**value, "checked_at": checked_at,
+            "stale": checked is None or bool(updated[key] and updated[key] > checked)}
+            for key, value in scores.items() if key in ids}})
 
 
 class ContentItemAudit(PrivateStaffView):

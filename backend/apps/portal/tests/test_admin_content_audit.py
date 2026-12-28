@@ -170,6 +170,26 @@ class AdminContentAuditTests(TestCase):
 
 
 
+    def test_table_score_snapshot_stale_after_edit_and_refreshes_after_audit(self):
+        self.admin()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        endpoint = reverse("content-audit-scores")
+        params = {"ids": str(self.post.pk)}
+        key = str(self.post.pk)
+        first = self.client.get(endpoint, params).data["scores"][key]
+        self.assertFalse(first["stale"])
+        self.post.title_en = "Updated guide"
+        self.post.save(update_fields=["title_en", "updated_at"])
+        stale = self.client.get(endpoint, params).data["scores"][key]
+        self.assertTrue(stale["stale"])
+        self.assertEqual(stale["score"], first["score"])
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        latest = self.client.get(endpoint, params).data["scores"][key]
+        self.assertFalse(latest["stale"])
+        self.assertNotEqual(latest["checked_at"], first["checked_at"])
+        detail = self.client.get(reverse("content-item-audit", args=["post", self.post.pk]))
+        self.assertEqual(latest["score"], detail.data["row"]["audit_score"])
+
     def test_content_scores_are_scoped_and_match_saved_modal(self):
         from apps.portal.content_audit_score import content_audit_score
 

@@ -1662,8 +1662,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           </div>
           <div className="admin-top-actions admin-posts-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
-            <ImportPostButton/>
             <ExportManagerButton/>
+            <ImportPostButton/>
             <Link href="/admin/add-post" className="admin-primary-button"><PlusIcon size={16}/><span>Add New Post</span></Link>
           </div>
         </header>
@@ -1965,7 +1965,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (
             <div className="admin-table-wrap">
-              <PostManagementTable rows={visiblePosts.map(post => {
+              <PostManagementTable refreshKey={refreshKey} rows={visiblePosts.map(post => {
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
                   key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,

@@ -1,6 +1,7 @@
 "use client";
 import { ResponsiveNumber } from "./ResponsiveNumber";
 import { useEffect, useState } from "react";
+import { CONTENT_AUDIT_UPDATED } from "../../lib/admin-audit-actions";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { PostSeoAuditModal, type SeoAuditTarget } from "./PostSeoAuditModal";
@@ -15,18 +16,18 @@ export function PostTableColumns() {
     <thead><tr>{HEADINGS.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead></>;
 }
 
-export function SeoScore({ score, onOpen, label="SEO", priority }: { score?: number | null; onOpen?: () => void; label?: "SEO"|"Content audit"; priority?: string }) {
+export function SeoScore({ score, onOpen, label="SEO", priority, stale=false, checkedAt }: { score?: number | null; onOpen?: () => void; label?: "SEO"|"Content audit"; priority?: string; stale?:boolean; checkedAt?:string|null }) {
   if (typeof score !== "number" || !Number.isFinite(score)) return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"Open "+label+" audit"} onClick={onOpen}>Audit</button>:<span aria-label={label+" score unavailable"}>—</span>;
   const value = Math.max(0, Math.min(100, score));
   const tone = priority==="High"?"poor":priority==="Review"?"warning":priority==="No flags"?"good":value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
-  const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · "+(label==="SEO"?"saved English weighted SEO checklist · provisional":"last published content audit · "+(priority??"advisory")+" · may be outdated")}>
+  const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · "+(label==="SEO"?"saved English weighted SEO checklist · provisional":"last published content audit · "+(priority??"advisory")+(checkedAt?" · "+new Date(checkedAt).toLocaleString("en-IN"):"")+(stale?" · Post changed since audit; refresh full audit":" · Saved snapshot"))}>
     <svg viewBox="0 0 42 42" width="48" height="48" role="img" aria-label={label+" score " + value + " out of 100"}>
       <circle cx="21" cy="21" r="17" stroke="currentColor" className="admin-table-seo-track" strokeWidth="2.7" fill="none"/>
       <circle cx="21" cy="21" r="17" stroke="currentColor" strokeWidth="2.7" fill="none" pathLength="100" strokeDasharray={value + " 100"} strokeLinecap="round" transform="rotate(-90 21 21)"/>
       <text x="21" y="25.8" textAnchor="middle" fontSize="14" fontWeight="700" fill="currentColor">{value}</text>
     </svg>
   </span>;
-  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"} onClick={onOpen}>{ring}</button>:ring;
+  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"+(stale?", stale snapshot":"")} onClick={onOpen}>{ring}{stale&&<small className="admin-audit-stale-label" style={{display:"block",fontSize:10,color:"var(--shivanya-color-text-secondary,#64748b)"}}>Recheck</small>}</button>:ring;
 }
 
 type TableRow = {
@@ -41,29 +42,39 @@ function ManagementDate({ value }: { value: ReactNode }) {
   return match ? <><span>{match[1]}</span><span>{match[2]}</span></> : <>{value}</>;
 }
 
-export function PostManagementTable({ rows }: { rows: TableRow[] }) {
+type SavedScore={score:number|null;priority:string;stale?:boolean;checked_at?:string|null};
+export function PostManagementTable({ rows,refreshKey=0 }: { rows: TableRow[];refreshKey?:number }) {
   const [audit,setAudit]=useState<{target:SeoAuditTarget;tab:"improve"|"content"}|null>(null);
   const ids=Array.from(new Set(rows.flatMap(row=>row.auditTarget?.kind==="post"?[row.auditTarget.id]:[]))).sort((a,b)=>a-b).join(",");
-  const [scoreResult,setScoreResult]=useState<{ids:string;scores:Record<string,{score:number|null;priority:string}>}|null>(null);
-  const scores=scoreResult?.ids===ids?scoreResult.scores:{};
+  const [auditRevision,setAuditRevision]=useState(0);
+  const [scoreResult,setScoreResult]=useState<{key:string;scores:Record<string,SavedScore>}|null>(null);
+  const requestKey=ids+":"+refreshKey+":"+auditRevision;
+  const scores=scoreResult?.key===requestKey?scoreResult.scores:{};
+  useEffect(()=>{
+    const refresh=()=>setAuditRevision(value=>value+1);
+    const onStorage=(event:StorageEvent)=>{if(event.key===CONTENT_AUDIT_UPDATED)refresh();};
+    const onVisible=()=>{if(document.visibilityState==="visible")refresh();};
+    window.addEventListener(CONTENT_AUDIT_UPDATED,refresh);window.addEventListener("storage",onStorage);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",onVisible);
+    return()=>{window.removeEventListener(CONTENT_AUDIT_UPDATED,refresh);window.removeEventListener("storage",onStorage);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisible);};
+  },[]);
   useEffect(()=>{
     if(!ids)return;
     const controller=new AbortController();
     async function load(){
       try{
         const list=ids.split(",");
-        const result:Record<string,{score:number|null;priority:string}>={};
+        const result:Record<string,SavedScore>={};
         for(let start=0;start<list.length;start+=50){
           const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/scores/?ids="+list.slice(start,start+50).join(",")),{signal:controller.signal,cache:"no-store"});
           if(!response.ok)throw new Error("Content audit scores unavailable.");
           const data=await response.json();
           Object.assign(result,data.scores??{});
         }
-        if(!controller.signal.aborted)setScoreResult({ids,scores:result});
-      }catch{if(!controller.signal.aborted)setScoreResult({ids,scores:{}});}
+        if(!controller.signal.aborted)setScoreResult({key:requestKey,scores:result});
+      }catch{if(!controller.signal.aborted)setScoreResult({key:requestKey,scores:{}});}
     }
     void load();return()=>controller.abort();
-  },[ids]);
+  },[ids,requestKey]);
   return <><table className="admin-post-table admin-post-table-stable admin-management-table" aria-label="Post management">
     <PostTableColumns/>
     <tbody>{rows.map(row => <tr key={row.key}>
@@ -72,9 +83,9 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
       <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small className="admin-post-revision-author">Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
       <td className="admin-management-date"><ManagementDate value={row.published}/></td><td className="admin-management-date"><ManagementDate value={row.updated}/></td><td><div className="admin-row-actions">{row.actions}</div></td>
       <td><SeoScore score={row.seo} onOpen={row.auditTarget?()=>setAudit({target:row.auditTarget!,tab:"improve"}):undefined}/></td>
-      <td><SeoScore label="Content audit" score={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.score:null} priority={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.priority:undefined} onOpen={row.auditTarget?()=>setAudit({target:row.auditTarget!,tab:"content"}):undefined}/></td>
+      <td><SeoScore label="Content audit" score={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.score:null} priority={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.priority:undefined} stale={row.auditTarget?.kind==="post"&&scores[String(row.auditTarget.id)]?.stale===true} checkedAt={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.checked_at:undefined} onOpen={row.auditTarget?()=>setAudit({target:row.auditTarget!,tab:"content"}):undefined}/></td>
     </tr>)}</tbody>
-  </table>{audit&&<PostSeoAuditModal key={audit.target.kind+audit.target.id+audit.tab} target={audit.target} initialTab={audit.tab} onClose={()=>setAudit(null)}/>}</>;
+  </table>{audit&&<PostSeoAuditModal key={audit.target.kind+audit.target.id+audit.tab} target={audit.target} initialTab={audit.tab} onClose={()=>{setAudit(null);setAuditRevision(value=>value+1);}}/>}</>;
 }
 
 type SkeletonColumn = "post" | "views" | "category" | "author" | "status" | "activity" | "date" | "actions" | "score";

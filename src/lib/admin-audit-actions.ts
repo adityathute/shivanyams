@@ -1,6 +1,7 @@
 import { authenticatedFetch } from "./authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 
+export const CONTENT_AUDIT_UPDATED="shivanyams:content-audit-updated";
 export type AuditSummary = { checked_at:string; version:number; compared:number; priorities:Record<string,number> };
 type AuditReport = { checked_at:string; audit_version:number; compared_published_posts:number; priorities:Record<string,number>; rows:unknown[]; tags:unknown[] };
 
@@ -40,6 +41,10 @@ export async function runContentAudit<T=AuditReport>(signal:AbortSignal,onProgre
     !Number.isSafeInteger(result.compared_published_posts)||result.compared_published_posts<0||
     !Number.isSafeInteger(result.audit_version)||!result.priorities||typeof result.priorities!=="object"||
     Object.values(result.priorities).some(n=>!Number.isSafeInteger(n)||n<0))throw new Error("Invalid audit report.");
+  if(typeof window!=="undefined"){
+    window.dispatchEvent(new Event(CONTENT_AUDIT_UPDATED));
+    try{window.localStorage.setItem(CONTENT_AUDIT_UPDATED,result.checked_at);}catch{/* Same-tab refresh remains available. */}
+  }
   onProgress?.({processed:result.compared_published_posts,total:result.compared_published_posts,phase:"complete"});
   return result as unknown as T;
   }finally{

@@ -225,7 +225,7 @@ function Workspace({ accountId }: { accountId: string }) {
             {exportError && <div className="admin-error" role="alert">{exportError}</div>}
             {tableLoading ? <PostTableSkeleton staff pageSize={pageSize} actions={4}/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label={scope === "mine" ? "My posts" : "All permitted posts"} tabIndex={0}>
-                <PostManagementTable rows={tableData.rows.map(row => {
+                <PostManagementTable refreshKey={revision} rows={tableData.rows.map(row => {
                   const proposal = row.row_kind === "submission";
                   return {
                     key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,

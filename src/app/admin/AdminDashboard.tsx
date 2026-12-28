@@ -44,6 +44,10 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   CheckIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  UploadIcon,
+  DeleteIcon,
 } from "shivanya-ui";
 import { AdminBarChart } from "../../components/admin/AdminBarChart";
 import {
@@ -337,9 +341,6 @@ function AdminSelectionSkeleton() {
     <div className="admin-mobile-selection"><div className="admin-mobile-selection-control"><span className="admin-post-placeholder admin-post-placeholder-check"/><span className="admin-post-placeholder admin-selection-placeholder-count"/><span className="admin-post-placeholder admin-skeleton-selection-arrow"/></div></div>
     <div className="admin-selection-control admin-desktop-selection"><span className="admin-post-placeholder admin-post-placeholder-check"/><span className="admin-post-placeholder admin-skeleton-selection-arrow"/></div>
     <span className="admin-desktop-selection-count"><span className="admin-post-placeholder admin-selection-placeholder-count"/></span>
-    <div className="admin-selection-actions">
-      {["Export CSV","Export JSON","Activate","Deactivate","Publish selected","Delete selected"].map((label,index)=><button key={label} type="button" disabled tabIndex={-1} className="admin-refresh-button">{index<2&&<DownloadIcon size={16}/>} {label}</button>)}
-    </div>
   </div>;
 }
 
@@ -1930,7 +1931,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <button type="button" className="admin-bulk-notice-close" aria-label="Dismiss bulk action message" onClick={() => setBulkNotice(null)}><CloseIcon size={16} /></button>
           </div>}
           {postsLoading ? <AdminSelectionSkeleton /> : (
-            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selectedMatching.length > 0}>
+            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selectedMatching.length > 2}>
               <div className="admin-mobile-selection" onKeyDown={event => {
                 if (event.key === "Escape" && mobileSelectionOpen) {
                   event.preventDefault();
@@ -1968,14 +1969,14 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               </div>
               <span className="admin-desktop-selection-count" aria-live="polite">{selectedMatching.length} selected</span>
               {selectedMatching.length > 0 && <button type="button" className="admin-selection-clear admin-desktop-selection-clear" aria-label="Clear selection" title="Clear selection" disabled={selectionLocked} onClick={() => setSelectedIds(new Set())}><CloseIcon size={14} /></button>}
-              <div className="admin-selection-actions">
+              {selectedMatching.length > 2 && <div className="admin-selection-actions">
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={exportCsv}><DownloadIcon size={16} /> Export CSV</button>
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => void exportJson(selectedMatching)}><DownloadIcon size={16} /> {exportingJson ? "Exporting…" : "Export JSON"}</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !publishSelectionCount} onClick={() => openBulkLifecycle("publish")}>Publish selected</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => openBulkLifecycle("delete")}>Delete selected</button>
-              </div>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}><CheckCircleIcon size={16} aria-hidden="true" /> Activate</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}><XCircleIcon size={16} aria-hidden="true" /> Deactivate</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !publishSelectionCount} onClick={() => openBulkLifecycle("publish")}><UploadIcon size={16} aria-hidden="true" /> Publish selected</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => openBulkLifecycle("delete")}><DeleteIcon size={16} aria-hidden="true" /> Delete selected</button>
+              </div>}
             </div>
           )}
           {postsLoading ? (

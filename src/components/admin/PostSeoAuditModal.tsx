@@ -11,7 +11,7 @@ import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { SeoAuditChecks, SeoAuditSummary, type SeoAuditRow } from "./SeoAuditPanel";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 
-export type SeoAuditTarget={kind:"post"|"submission";id:number;title:string;score?:number|null;editHref?:string};
+export type SeoAuditTarget={kind:"post"|"submission";id:number;title:string;score?:number|null;editHref?:string;preview?:{category:string;document:object;version:string;status:string}};
 type SeoValue=string|string[];
 type Preview={score:number|null;rows:SeoAuditRow[];effective_title:string;effective_description:string;can_save:boolean;reason:string};
 const normalizeChanges=(changes:Record<string,SeoValue>)=>Object.fromEntries(Object.entries(changes).map(([field,value])=>[field,Array.isArray(value)?value.map(tag=>tag.trim()).filter(Boolean):value.trim()]));
@@ -50,7 +50,7 @@ function SeoDialog({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
     async function load(){
       setBusy(true);setError("");
       try{
-        const response=await authenticatedFetch(getPortalApiUrl("seo/audit/"+target.kind+"/"+target.id+"/?language="+language),{signal:controller.signal,cache:"no-store"});
+        const response=await authenticatedFetch(getPortalApiUrl("seo/audit/"+target.kind+"/"+target.id+"/?language="+language),{signal:controller.signal,cache:"no-store",...(target.preview?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(target.preview)}:{})});
         if(!response.ok)throw new Error("Unable to load saved audit ("+response.status+").");
         const value:Report=await response.json();
         if(!controller.signal.aborted)setReport(value);
@@ -58,7 +58,7 @@ function SeoDialog({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
       finally{if(!controller.signal.aborted)setBusy(false);}
     }
     void load();return()=>controller.abort();
-  },[target.kind,target.id,language,revision]);
+  },[target.kind,target.id,target.preview,language,revision]);
   async function save(){
     if(!report||saving||!Object.keys(changes).length||!currentPreview?.can_save)return;
     setSaving(true);setSaveError("");
@@ -104,7 +104,7 @@ function SeoDialog({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
     <div className="seo-audit-modal-layout">
       <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS SEO ANALYSIS</span><h2 id="post-seo-audit-title">Post SEO Audit</h2></div><ModalCloseButton label="Close SEO audit" disabled={saving} onClick={close}/></header>
       <div className="seo-audit-modal-body">
-        <div className="seo-audit-post-meta"><div><small>Post title · Read-only</small><h3 className="seo-audit-post-title">{report?.title||target.title}</h3>{report&&<><small>/{report.slug}</small>{report.checked_at&&<small>Checked: {new Date(report.checked_at).toLocaleString()}</small>}<span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></>}</div>{report&&(report.languages.length>1?<div className="seo-language-control"><Select size="sm" fullWidth value={language} aria-label="Audit language" disabled={busy||saving||Object.keys(changes).length>0} onChange={event=>setLanguage(event.target.value)} options={report.languages.map(value=>({value,label:({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]??value}))}/></div>:<span className="seo-language-static">English</span>)}</div>
+        <div className="seo-audit-post-meta"><div><small>{target.preview?"Preview document · Read-only":"Post title · Read-only"}</small><h3 className="seo-audit-post-title">{report?.title||target.title}</h3>{report&&<><small>/{report.slug}</small>{report.checked_at&&<small>Checked: {new Date(report.checked_at).toLocaleString()}</small>}<span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></>}</div>{report&&(report.languages.length>1?<div className="seo-language-control"><Select size="sm" fullWidth value={language} aria-label="Audit language" disabled={busy||saving||Object.keys(changes).length>0} onChange={event=>setLanguage(event.target.value)} options={report.languages.map(value=>({value,label:({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]??value}))}/></div>:<span className="seo-language-static">English</span>)}</div>
         {busy?<AdminLoadingSkeleton/>:error?<p className="admin-error" role="alert">{error}</p>:report&&<>
           {language==="en"&&target.score!=null&&target.score!==report.score&&<p className="seo-audit-note">Saved audit score has changed since the table loaded. Refresh the table for the latest score.</p>}
           <div className="seo-audit-tabs seo-workspace-tabs" aria-label="SEO workspace">{(["overview","improve","all"] as const).map(value=><button key={value} type="button" aria-pressed={tab===value} onClick={()=>setTab(value)}>{value==="overview"?"Overview":value==="improve"?"Improvements":"All checks"}</button>)}</div>{tab==="overview"&&<SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>}

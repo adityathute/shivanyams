@@ -4280,3 +4280,24 @@
   .portal-post-editorial-line { column-gap: 4px; }
   .portal-post-card-footer .portal-post-engagement-actions.is-report > .portal-action-report { padding-left: 4px; font-size: 11px; }
 }
+
+/* Authorized preview toolbar: rectangular scores and balanced mobile actions. */
+.portal-post-detail .portal-preview-banner{gap:12px}
+.portal-preview-actions{gap:12px}
+.portal-preview-actions>.portal-preview-button{gap:6px;min-height:36px}
+.portal-preview-actions>.portal-preview-button svg{flex-shrink:0}
+.portal-preview-actions>.portal-preview-score[data-tone="good"]{--preview-score:#15803d}
+.portal-preview-actions>.portal-preview-score[data-tone="warning"]{--preview-score:#b45309}
+.portal-preview-actions>.portal-preview-score[data-tone="poor"]{--preview-score:#dc2626}
+.portal-preview-actions>.portal-preview-score[data-tone="neutral"]{--preview-score:#64748b}
+[data-theme="dark"] .portal-preview-actions>.portal-preview-score[data-tone="good"]{--preview-score:#86efac}
+[data-theme="dark"] .portal-preview-actions>.portal-preview-score[data-tone="warning"]{--preview-score:#fcd34d}
+[data-theme="dark"] .portal-preview-actions>.portal-preview-score[data-tone="poor"]{--preview-score:#fca5a5}
+.portal-preview-actions>.portal-preview-score :is(svg,strong){color:var(--preview-score)}
+.portal-preview-actions>.portal-preview-score:hover{border-color:var(--preview-score)}
+@media(max-width:700px){
+ .portal-post-detail .portal-preview-banner .portal-preview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:12px;flex:1 1 100%;margin:0}
+ .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button{grid-column:auto;width:100%;min-height:44px;min-width:0;padding:8px;font-size:12px;white-space:normal}
+ .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button:nth-last-child(1 of .portal-preview-button):nth-child(odd of .portal-preview-button){grid-column:1/-1}
+ .portal-preview-actions>.portal-preview-error{grid-column:1/-1}
+}

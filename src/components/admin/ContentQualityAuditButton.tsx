@@ -76,13 +76,13 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
   useEffect(()=>{
     const controller=new AbortController();
     void (async()=>{try{
-      const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/item/"+target.kind+"/"+target.id+"/"),{cache:"no-store",signal:controller.signal});
+      const response=await authenticatedFetch(getPortalApiUrl(target.preview?"seo/content-audit/document/":"seo/content-audit/item/"+target.kind+"/"+target.id+"/"),{cache:"no-store",signal:controller.signal,...(target.preview?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:target.preview.category,document:target.preview.document})}:{})});
       if(!response.ok)throw new Error("Content audit unavailable ("+response.status+").");
       const value:Result=await response.json();if(!controller.signal.aborted)setResult(value);
     }catch(err){if(!controller.signal.aborted){setResult(null);setError(err instanceof Error?err.message:"Audit unavailable.");}}
     finally{if(!controller.signal.aborted)setBusy(false);}})();
     return()=>controller.abort();
-  },[target.kind,target.id,revision]);
+  },[target.kind,target.id,target.preview,revision]);
   function reload(){setBusy(true);setError("");setRevision(v=>v+1);}
   async function refreshCatalogue(){
     if(running.current||!result?.can_refresh_catalogue)return;

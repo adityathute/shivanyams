@@ -1,4 +1,6 @@
 """Read-only saved-content audit with the same rules as table scores."""
+import json
+
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -56,3 +58,27 @@ class PostSeoAudit(PrivateStaffView):
                          "seo_values": {field: data.get(field, [] if field == "meta_keywords" else "") for field in FIELDS},
                          "current_values": {field: data.get(field, "") for field in ("title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "featured_image_url", "slug")}, "base_token": token(item) if editable else "", "admin": admin, "title": title, "slug": slug, "status": status, "version": version,
                          "category": category, "languages": ["en", "mr", "hi"] if category == "guides" else ["en"]})
+
+    def post(self, request, kind, item_id):
+        # Reuse the saved target permission gate; preview data is advisory only.
+        saved = self.get(request, kind, item_id).data
+        value = request.data
+        if not isinstance(value, dict) or set(value) != {"category", "document", "version", "status"}:
+            raise ValidationError("Invalid preview audit request.")
+        document = value["document"]
+        if value["category"] != saved["category"] or not isinstance(document, dict):
+            raise ValidationError("Invalid preview document.")
+        if any(not isinstance(value[key], str) or len(value[key]) > 100 for key in ("version", "status")):
+            raise ValidationError("Invalid preview metadata.")
+        if len(json.dumps(document, ensure_ascii=False).encode("utf-8")) > 2 * 1024 * 1024:
+            raise ValidationError("Document exceeds individual audit limit.")
+        try:
+            result = audit_document(saved["category"], document, request.query_params.get("language", "en"))
+        except (TypeError, ValueError, AttributeError, KeyError, OverflowError, RecursionError):
+            raise ValidationError("The preview document could not be audited.")
+        return Response({**saved, **result, "checked_at": timezone.now().isoformat(),
+                         "title": document.get("title_en") or saved["title"], "slug": document.get("slug") or saved["slug"],
+                         "version": value["version"].removeprefix("v"), "status": value["status"],
+                         "editable_fields": [], "base_token": "",
+                         "seo_values": {field: document.get(field, [] if field == "meta_keywords" else "") for field in FIELDS},
+                         "current_values": {field: document.get(field, "") for field in saved["current_values"]}})

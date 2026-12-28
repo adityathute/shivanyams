@@ -3,7 +3,7 @@
 import { ModalCloseButton } from "./ModalCloseButton";
 import { useState } from "react";
 import Link from "next/link";
-import { ConfirmDialog } from "shivanya-ui";
+import { ConfirmDialog, HistoryIcon } from "shivanya-ui";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { formatAuthorName } from "../../lib/format-author-name";
@@ -44,7 +44,7 @@ export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}
   const a=rows.find(row=>String(row.id)===left)?.payload;
   const b=rows.find(row=>String(row.id)===right)?.payload;
   const fields=a&&b?[...new Set([...Object.keys(a),...Object.keys(b)])].filter(key=>JSON.stringify(a[key])!==JSON.stringify(b[key])):[];
-  return <><button className="portal-preview-button" type="button" onClick={()=>void load()}>Version History</button>
+  return <><button className="portal-preview-button" type="button" onClick={()=>void load()}><HistoryIcon size={16} decorative/>Version History</button>
     {open&&<div className="revision-history-overlay" role="presentation"><section className="revision-history-panel" role="dialog" aria-modal="true" aria-label="Version history">
       <header className="revision-history-header"><h2>Version History</h2><ModalCloseButton onClick={()=>setOpen(false)}/></header>
       <input aria-label="Filter version history" placeholder="Filter by version, author or action" value={query} onChange={event=>setQuery(event.target.value)}/>

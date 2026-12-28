@@ -59,9 +59,9 @@
 .command-traffic-foot { display:flex; justify-content:space-between; align-items:start; gap:.7rem; flex-wrap:wrap; }
 .command-traffic-foot small { flex:1; min-width:240px; }
 @container (max-width:590px) {
-  /* Retain the single strip: exactly two complete tiles per mobile viewport. */
-  .command-traffic-tiles { scroll-snap-type:x proximity; }
-  .command-traffic-tiles .command-traffic-tile { flex:0 0 calc((100% - 16px) / 2); min-width:0; scroll-snap-align:start; }
+  /* Mobile: two cards per row, all eight visible in four rows. */
+  .command-traffic-tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; scroll-snap-type:none; }
+  .command-traffic-tiles .command-traffic-tile { min-width:0; scroll-snap-align:none; }
   .command-traffic-chart-panel { padding:10px; }
   .command-traffic-heading { gap:8px; }
   .command-traffic .command-traffic-heading .shivanya-select-field,

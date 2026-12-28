@@ -292,3 +292,12 @@ test("Content audit shares category colors, sort arrows and export icons",()=>{
  assert.match(management,/<PostSortHeader key=\{label\}/);
  assert.match(layout,/<DownloadIcon size=\{14\}/);
 });
+
+test("Content Hub filter icons match in live and loading controls",()=>{
+ const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
+ const skeleton=read("../../components/admin/ContentHubSkeleton.tsx");
+ for(const source of [hub,skeleton]){
+   assert.match(source,/<HubFilterIcon kind="review"\/>/);
+   assert.match(source,/<HubFilterIcon kind="notice"\/>/);
+ }
+});

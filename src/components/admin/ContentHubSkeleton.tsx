@@ -10,6 +10,9 @@ export const REVIEW_STATUS_OPTIONS = [
 export const NOTICE_TYPE_OPTIONS = [
   {value:"all",label:"All notice types"},{value:"amendment",label:"Possible amendments"},{value:"changed",label:"Changed titles"},
 ];
+export function HubFilterIcon({kind}:{kind:"review"|"notice"}){
+  return kind==="review"?<svg className="notification-filter-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 12 2 2 4-4M9 17h6"/></svg>:<svg className="notification-filter-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg>;
+}
 export const NOTIFICATION_TABS = [
   { id: "inbox", label: "Notification Inbox" },
   { id: "sources", label: "Source Monitoring" },
@@ -42,7 +45,7 @@ export function ContentHubSkeleton({staff=false}:{staff?:boolean}={}){
   <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div><div className="admin-top-actions" aria-hidden="true"><span className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16}/><span className="management-back-full">{staff?"Manage Site":"Back to dashboard"}</span><span className="management-back-short">Back</span></span>{staff&&<span className="admin-secondary-button management-icon-refresh"><RefreshGlyph size={16}/></span>}</div></header>
   <section className="admin-post-panel"><div className={"admin-panel-heading"+(!staff?" notification-collection-heading":"")}><div><h2>{staff?"Collection overview":"Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div>{!staff&&<span className="admin-secondary-button notification-collection-refresh" aria-hidden="true"><RefreshGlyph size={16}/></span>}</div><HubCollectionSkeletonBody staff={staff}/></section>
   <section className="admin-post-panel notification-tab-panel"><div className="notification-tabs" aria-hidden="true">{NOTIFICATION_TABS.map((item,i)=><button key={item.id} type="button" disabled aria-selected={i===0}><span>{item.label}</span><HubCountSkeleton/></button>)}</div>
-   <div className="admin-panel-heading notification-inbox-heading"><div className="notification-inbox-heading-copy"><h2>Notification inbox</h2><HubInboxSummarySkeleton/></div><div className="notification-inbox-filters"><Select size="sm" fullWidth disabled aria-label="Review status" value="pending" options={REVIEW_STATUS_OPTIONS}/><Select size="sm" fullWidth disabled aria-label="Notice type" value="all" options={NOTICE_TYPE_OPTIONS}/></div></div>
+   <div className="admin-panel-heading notification-inbox-heading"><div className="notification-inbox-heading-copy"><h2>Notification inbox</h2><HubInboxSummarySkeleton/></div><div className="notification-inbox-filters"><div className="notification-filter-with-icon"><HubFilterIcon kind="review"/><Select size="sm" fullWidth disabled aria-label="Review status" value="pending" options={REVIEW_STATUS_OPTIONS}/></div><div className="notification-filter-with-icon"><HubFilterIcon kind="notice"/><Select size="sm" fullWidth disabled aria-label="Notice type" value="all" options={NOTICE_TYPE_OPTIONS}/></div></div></div>
    <HubRowsSkeleton staff={staff}/><HubPaginationSkeleton/>
   </section>
  </div></main>;

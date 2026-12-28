@@ -576,3 +576,9 @@
 .notification-admin .notification-inbox-filters select.shivanya-select {appearance:none;padding-inline-end:30px;}
 .notification-admin .notification-inbox-filters .shivanya-select-arrow {right:12px;}
 .notification-admin .notification-inbox-filters select.shivanya-select:disabled {opacity:1;}
+
+/* Leading filter icons share the live/skeleton control geometry. */
+.notification-admin .notification-filter-with-icon {position:relative;min-width:0;}
+.notification-admin .notification-filter-icon {position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--admin-muted,#64748b);z-index:1;}
+.notification-admin .notification-inbox-filters .notification-filter-with-icon select.shivanya-select {padding-inline-start:31px;}
+@media(max-width:480px){.notification-admin .notification-filter-icon{inset-inline-start:7px;width:13px;height:13px}.notification-admin .notification-inbox-filters .notification-filter-with-icon select.shivanya-select{padding-inline-start:24px;padding-inline-end:23px}.notification-admin .notification-inbox-filters .notification-filter-with-icon .shivanya-select-arrow{right:8px}}

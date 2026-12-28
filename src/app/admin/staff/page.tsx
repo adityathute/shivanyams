@@ -15,6 +15,7 @@ import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/staff/staff.css";
+import "@/components/admin/ManagementSegmentedTabs.css";
 
 type Grants = { is_active: boolean; permissions: string[]; categories: string[]; role: string };
 type RolePreset = { value: string; label: string; permissions: string[]; allowed_permissions?: string[] };
@@ -220,8 +221,8 @@ export default function StaffPage() {
         <p className="staff-access-note">Configured staff can prepare private submissions with their assigned grants. Approval and publishing remain administrator-only. Configured active does not confirm current Auth account availability.</p>
         {notice && <p className="staff-notice" role="status">{notice}</p>}
         <section className="admin-post-panel staff-content-panel">
-          <nav className="staff-tabs" aria-label="Staff management sections">
-            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span>{item}</span></button>)}
+          <nav className="staff-tabs management-segmented-tabs" aria-label="Staff management sections">
+            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span className="segment-label-full">{item}</span><span className="segment-label-short">{item==="Post creators"?"Creators":item}</span></button>)}
           </nav>
           {tab === "Staff" && <>
             <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>

@@ -5,7 +5,7 @@
  */
 "use client";
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
-import { ContentHubSkeleton, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, HubFilterIcon, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
+import { ContentHubSkeleton, HubTabLabel, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, HubFilterIcon, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
@@ -195,7 +195,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
         </section>
 
         <section className="admin-post-panel notification-tab-panel">
-          <div className="notification-tabs" role="tablist" aria-label="Content notification views">
+          <div className="notification-tabs management-segmented-tabs" role="tablist" aria-label="Content notification views">
             {NOTIFICATION_TABS.map((item, index) => (
               <button
                 key={item.id}
@@ -217,7 +217,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
                 }}
               >
-                <span>{item.label}</span>
+                <HubTabLabel id={item.id} label={item.label}/>
                 {item.id === "inbox" && inbox && <AdminNotificationCount count={inbox.counts.pending} label="pending candidates"/>}
                 {item.id === "sources" && inbox && <small>{inbox.source_monitoring.sources.length}</small>}
                 {item.id === "results" && control && <small>{control.reports.length}</small>}

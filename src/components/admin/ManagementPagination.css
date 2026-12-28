@@ -66,3 +66,14 @@ div.management-pagination-nav > .management-page-position {min-width:5ch;text-al
   :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) :is(.admin-table-footer,.seo-ranking-pagination) :is(.management-page-size,.seo-ranking-page-size,.management-fixed-page-size) {grid-column:1/-1;}
   div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) {gap:2px;font-size:10px;padding-inline:2px;}
 }
+
+/* Keep navigation-only footers aligned and prevent narrower legacy rules clipping labels. */
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) .admin-table-footer:has(.management-pagination-nav):not(:has(.management-page-size,.management-fixed-page-size,.seo-ranking-page-size)) {grid-template-columns:minmax(0,1fr) auto;}
+:is(.admin-page,.statistics-workspace,.seo-dashboard-layout) .admin-table-footer:not(:has(.management-page-size,.management-fixed-page-size,.seo-ranking-page-size)) .management-pagination-nav {grid-column:2;}
+@media(max-width:700px){
+  :is(.admin-page,.statistics-workspace,.seo-dashboard-layout) .admin-table-footer:not(:has(.management-page-size,.management-fixed-page-size,.seo-ranking-page-size)) .management-pagination-nav {grid-column:1/-1;justify-self:stretch;}
+  div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) > span {overflow:hidden;text-overflow:ellipsis;}
+}
+@media(max-width:330px){
+  div.management-pagination-nav > button.management-page-button:not(.management-page-boundary) > span {display:none;}
+}

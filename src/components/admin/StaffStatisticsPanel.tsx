@@ -35,7 +35,7 @@ const total = (values: Counts) => Object.values(values).reduce((sum, value) => s
 
 function Pagination<T>({ data, onPage }: { data: Page<T>; onPage: (page: number) => void }) {
   const last = Math.max(1, Math.ceil(data.total / data.page_size));
-  return <div className="admin-table-footer"><span>{data.total} records</span><div className="admin-pagination">
+  return <div className="admin-table-footer"><span>{data.total?(data.page-1)*data.page_size+1:0}–{Math.min(data.page*data.page_size,data.total)} of {data.total} results</span><div className="admin-pagination"><span className="management-fixed-page-size">Rows per page: {data.page_size}</span>
     <ManagementPaginationNav page={data.page} pages={last} onPage={onPage}/>
   </div></div>;
 }

@@ -13,7 +13,7 @@ import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, Avatar, CloseIcon, IconButton, MailIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
-import { adminFetch, formatCompactNumber } from "../admin-utils";
+import { adminFetch } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/comments/comments.css";
 import "./../../../styles/legacy/app/admin/contact-messages/contact-messages.css";

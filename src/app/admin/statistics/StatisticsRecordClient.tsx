@@ -192,7 +192,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
         {loading ? <RecordMobileSkeleton columns={columns} count={Math.min(request.limit,6)}/> : !rows.length && <p className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
       </div>
       <div className="admin-table-footer statistics-pagination">
-        <span>{loading?"— results":total==null?"Results unavailable":(rows.length?((auth?(request.page-1)*request.limit:request.offset)+1):0)+"–"+Math.min(total,(auth?(request.page-1)*request.limit:request.offset)+rows.length)+" of "+total+" results"}</span>
+        <span>{loading?"— results":total==null?"Results unavailable":(rows.length?((auth?(request.page-1)*request.limit:request.offset)+1):0)+"–"+(rows.length?Math.min(total,(auth?(request.page-1)*request.limit:request.offset)+rows.length):0)+" of "+total+" results"}</span>
         <div className="admin-pagination">
           <ManagementPageSize value={request.limit} options={auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]} disabled={loading} onChange={limit=>changeRequest({offset:0,page:1,limit})}/>
           <ManagementPaginationNav page={auth?request.page:Math.floor(request.offset/request.limit)+1} pages={total==null?undefined:Math.max(1,Math.ceil(total/request.limit))} disabled={loading} canPrevious={previous} canNext={next} onPage={page=>changeRequest({page:auth?page:request.page,offset:auth?request.offset:(page-1)*request.limit})} onPrevious={()=>move(-1)} onNext={()=>move(1)}/>

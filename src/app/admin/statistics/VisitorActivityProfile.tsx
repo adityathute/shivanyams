@@ -59,7 +59,7 @@ export function VisitorActivityProfile({visitor,period,cutoff}:{visitor:string;p
     {!current?<tr><td colSpan={columns.length}><StatisticsSkeleton kind="rows" count={5}/></td></tr>:!report?.results.length&&<tr><td colSpan={columns.length} className="statistics-empty">{current.error??(report?.available===false?"Account-linked activity is unavailable for anonymous visitors.":"No recorded activity in this period.")}</td></tr>}
     </tbody></table></div>
     {current?.error&&<button type="button" className="admin-secondary-button" onClick={()=>setRetry(n=>n+1)}>Retry</button>}
-    {report&&(offset>0||report.next_offset!=null)&&<div className="statistics-breakdown-pagination"><span>{offset+1}–{offset+report.results.length} of {report.total?.toLocaleString("en-IN")}</span><ManagementPaginationNav page={Math.floor(offset/15)+1} pages={report.total==null?undefined:Math.max(1,Math.ceil(report.total/15))} canNext={report.next_offset!=null} onPage={page=>setOffset((page-1)*15)} onNext={()=>setOffset(report.next_offset??offset)}/></div>}
+    {report&&(offset>0||report.next_offset!=null)&&<div className="statistics-breakdown-pagination"><span>{report.results.length?offset+1:0}–{report.results.length?offset+report.results.length:0}{report.total==null?"":" of "+report.total} results</span><ManagementPaginationNav page={Math.floor(offset/15)+1} pages={report.total==null?undefined:Math.max(1,Math.ceil(report.total/15))} canNext={report.next_offset!=null} onPage={page=>setOffset((page-1)*15)} onNext={()=>setOffset(report.next_offset??offset)}/></div>}
     <p className="admin-statistics-note">{report?.definition??"Activity is loaded only when this section is opened."}</p>
   </div>;
 }

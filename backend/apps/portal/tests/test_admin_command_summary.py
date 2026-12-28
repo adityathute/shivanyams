@@ -13,12 +13,13 @@ from apps.portal.admin_command_summary import AUDIENCE_CACHE_KEY, CACHE_KEY, SEA
 from apps.portal.admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import AchievementState, Category, ExcludedTrafficEvent, Post, PostView, PostVisitor, SeoMeasurement, StaffSubmission, WebsiteView, WebsiteVisitor
+from apps.portal.seo_metrics import COMMAND_COVERAGE_CACHE_KEY
 from apps.portal.visitor_analytics import account_key, browser_key
 
 
 class AdminCommandSummaryTests(APITestCase):
     def setUp(self):
-        for key in (CACHE_KEY, AUDIENCE_CACHE_KEY, SEARCH_CACHE_KEY):
+        for key in (CACHE_KEY, AUDIENCE_CACHE_KEY, SEARCH_CACHE_KEY, COMMAND_COVERAGE_CACHE_KEY):
             cache.delete(key)
             self.addCleanup(cache.delete, key)
         self.now = datetime(2026, 12, 27, 14, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -132,3 +133,20 @@ class AdminCommandSummaryTests(APITestCase):
             data = self.client.get(self.url).data
         self.assertEqual(data["periods"]["yesterday"], {"views": 2, "visitors": 2})
         self.assertEqual(data["yesterday_same_time"], {"views": 1, "visitors": 1})
+
+    def test_saved_manual_indexing_counts_are_in_summary(self):
+        self.admin()
+        origin = "https://www.example.com"
+        prop = "sc-domain:example.com"
+        SeoMeasurement.objects.create(origin=origin, service="index-coverage", latest={
+            "available": True, "source": "manual-gsc", "scope": "all-known-pages",
+            "property": prop, "report_date": "2026-12-23", "indexed": 300,
+            "not_indexed": 50, "retrieved_at": self.now.isoformat(),
+        })
+        config = {"SEO_METRICS_SITE_URL": origin, "GOOGLE_SEARCH_CONSOLE_PROPERTY": prop}
+        with patch("apps.portal.seo_metrics.setting", side_effect=lambda name: config.get(name, "")):
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["google_coverage"]["indexed"], 300)
+        self.assertEqual(response.data["google_coverage"]["not_indexed"], 50)
+        self.assertIsNone(response.data["google_search"])

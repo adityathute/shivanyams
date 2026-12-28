@@ -17,13 +17,13 @@ from .admin_content_audit import REPORT_ORIGIN, REPORT_SERVICE
 from .models import AchievementState, NewsletterSubscription, Post, PostView, SeoMeasurement, StaffSubmission, WebsiteView
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
-from .seo_metrics import COMMAND_SEARCH_CACHE_KEY, number, safe_origin
+from .seo_metrics import COMMAND_SEARCH_CACHE_KEY, cached_coverage, number, safe_origin
 from .staff_dashboard import PrivateStaffView
 from .statistics_scope import edited_posts, period_bounds
 from .visitor_analytics import VisitorAnalytics
 from .vps_health import read_snapshot
 
-CACHE_KEY = "portal:admin-command-summary:v4"
+CACHE_KEY = "portal:admin-command-summary:v5"
 AUDIENCE_CACHE_KEY = "portal:admin-command-audience:v1"
 SEARCH_CACHE_KEY = COMMAND_SEARCH_CACHE_KEY
 CACHE_SECONDS = 60
@@ -133,6 +133,7 @@ def command_summary(now):
         "post_views_today": PostView.objects.filter(viewed_at__gte=midnight, viewed_at__lt=now).count(),
         "audience": audience_snapshot(now, identities, week_keys),
         "google_search": search_snapshot(),
+        "google_coverage": cached_coverage(),
         "vps_health": read_snapshot(settings.PORTAL_VPS_HEALTH_FILE, now),
         "active_last_5_minutes": identities.event_identity_count(WebsiteView.objects.filter(
             viewed_at__gte=now - timedelta(minutes=5), viewed_at__lt=now,

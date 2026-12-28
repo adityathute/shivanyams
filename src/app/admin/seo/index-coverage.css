@@ -1,0 +1,8 @@
+/* File Location: shivanyams/src/app/admin/seo/index-coverage.css
+ * References: existing SEO card and admin form styles.
+ * Cleanup Status: Not Reviewed; scope limited to the manual indexing form.
+ */
+.seo-index-coverage-form { display:grid; gap:.6rem; }
+.seo-index-coverage-form label { display:grid; gap:.25rem; min-width:0; font-size:.8rem; }
+.seo-index-coverage-form input { min-width:0; width:100%; box-sizing:border-box; padding:.45rem; border:1px solid var(--shivanya-color-border,#dbe3ef); border-radius:.4rem; background:var(--shivanya-color-surface,#fff); color:var(--shivanya-color-text,#172b4d); font:inherit; }
+.seo-index-coverage-form button { justify-self:start; }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
+import "./index-coverage.css";
 
 type Service = "search-pages" | "search-console" | "inspection" | "crux" | "pagespeed" | "pagespeed-desktop";
 type PageMetrics = {clicks:number;impressions:number;ctr:number;position:number};
@@ -86,8 +88,53 @@ function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:bo
     </>}
   </article>;
 }
+type Coverage = { property: string; report_date: string; indexed: number; not_indexed: number; retrieved_at: string };
+type CoverageState = { property: string | null; report: Coverage | null; reason: string };
+
+function IndexCoverage({state,onSaved}:{state?:CoverageState;onSaved:(state:CoverageState)=>void}){
+  const [reportDate,setReportDate]=useState("");
+  const [indexed,setIndexed]=useState("");
+  const [notIndexed,setNotIndexed]=useState("");
+  const [saving,setSaving]=useState(false);
+  const [message,setMessage]=useState("");
+  const [failed,setFailed]=useState(false);
+  const report=state?.report;
+  async function save(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!state?.property||saving)return;
+    if(!reportDate||!/^\d+$/.test(indexed)||!/^\d+$/.test(notIndexed)){
+      setFailed(true);setMessage("Enter the report date and both exact counts.");return;
+    }
+    setSaving(true);setMessage("");setFailed(false);
+    try{
+      const response=await adminFetch(endpoint("index-coverage"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({property:state.property,report_date:reportDate,indexed:Number(indexed),not_indexed:Number(notIndexed)}),cache:"no-store"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(typeof result.detail==="string"?result.detail:Array.isArray(result)?result.join(" "):"Unable to save the indexing report.");
+      onSaved(result as CoverageState);
+      setMessage("Report saved. Command Center updates after its cached summary refreshes.");
+      setReportDate("");setIndexed("");setNotIndexed("");
+    }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:"Unable to save the indexing report.");}
+    finally{setSaving(false);}
+  }
+  return <article className="seo-external-card">
+    <div className="seo-metric-card-heading"><h3>Google page indexing</h3><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open report ↗</a></div>
+    <p>Manual snapshot · All known pages · {state?.property??"Property not configured"}</p>
+    {report?<><div className="seo-metric-tiles"><Metric label="Indexed" value={report.indexed}/><Metric label="Not indexed" value={report.not_indexed}/></div><p>Report date: {report.report_date} · Entered {dateTime(report.retrieved_at)}</p></>:<p>No saved indexing report.</p>}
+    <p>Use the exact totals from the same Search Console property and report date. Do not use sitemap-only or issue-detail totals. Not indexed includes legitimate exclusions.</p>
+    {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
+    <form className="seo-index-coverage-form" onSubmit={save}>
+      <label>Report date<input type="date" required value={reportDate} onChange={event=>setReportDate(event.target.value)} disabled={!state?.property||saving}/></label>
+      <label>Indexed<input type="number" min="0" max="2147483647" step="1" required value={indexed} onChange={event=>setIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
+      <label>Not indexed<input type="number" min="0" max="2147483647" step="1" required value={notIndexed} onChange={event=>setNotIndexed(event.target.value)} disabled={!state?.property||saving}/></label>
+      <button type="submit" className="admin-secondary-button" disabled={!state?.property||saving}>{saving?"Saving…":"Save report"}</button>
+    </form>
+    {message&&<p role={failed?"alert":"status"} className={failed?"admin-error":undefined}>{message}</p>}
+  </article>;
+}
+
 export function ExternalSeoMetrics(){
   const [data,setData]=useState<Partial<Record<Service,Measurement>>>({});
+  const [coverage,setCoverage]=useState<CoverageState>();
   const [busy,setBusy]=useState<Partial<Record<Service,boolean>>>({});
   const [errors,setErrors]=useState<Partial<Record<Service,string>>>({});
   const [summaryError,setSummaryError]=useState("");
@@ -109,9 +156,9 @@ export function ExternalSeoMetrics(){
     async function initialize(){
       try{const response=await adminFetch(endpoint("summary"),{signal:controller.signal,cache:"no-store"});
         if(!response.ok)throw new Error("Saved reports could not be loaded.");
-        const result:Record<Service,Measurement>=await response.json();
+        const result:Record<Service,Measurement>&{"index-coverage"?:CoverageState}=await response.json();
         if(controller.signal.aborted)return;
-        setData(result);setSummaryError("");
+        setData(result);setCoverage(result["index-coverage"]);setSummaryError("");
         // Sequential requests avoid running two Lighthouse tests concurrently on a small server.
         for(const service of services){if(controller.signal.aborted)break;if(result[service.id]?.due)await load(service.id,false);}
       }catch(err){if(!controller.signal.aborted)setSummaryError(err instanceof Error?err.message:"Reports unavailable.");}
@@ -137,9 +184,9 @@ export function ExternalSeoMetrics(){
         {state?.configured&&!value&&!state.reason&&<p role="status">{busy[service.id]?"Collecting measurement…":"No saved report yet."}</p>}
         {state&&<footer className="seo-metric-footer"><small>{value?"Last retrieved: "+dateTime(value.retrieved_at):"Last attempt: "+dateTime(state.attempted_at)}</small>{state.next_refresh&&<small>Next eligible refresh: {dateTime(state.next_refresh)}</small>}<small>{value?"Persistent saved report · ":""}{busy[service.id]?"Refreshing":state.due?"Refresh due":"Daily refresh policy"}</small></footer>}
       </article>;
-    })}</div>
+    })}<IndexCoverage state={coverage} onSaved={setCoverage}/></div>
     <SearchPageReport state={data["search-pages"]} busy={!!busy["search-pages"]} error={errors["search-pages"]} refresh={()=>void load("search-pages",true)}/>
     <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></div>
-    <p className="seo-metric-limitations">Measurements are read-only. Lab scores are not real-user measurements or Google ranking scores. Sitewide indexing totals, backlinks and GA4 organic visitors require separate verified data sources.</p>
+    <p className="seo-metric-limitations">External measurements are read-only; indexing totals are entered manually. Lab scores are not real-user measurements or Google ranking scores. Sitewide indexing totals are manually entered from Google Search Console. Backlinks and GA4 organic visitors require separate verified data sources.</p>
   </section>;
 }

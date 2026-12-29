@@ -1,24 +1,36 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
+import { count, type Row, type Snapshot } from "./terminal-types";
+import { createDemo, speeds, type DemoSpeed } from "./terminal-demo";
+import { TerminalPageDetails } from "./TerminalPageDetails";
 import "./live-terminal.css";
 
-type Row={id:string;time:string;page:string;path:string|null;traffic:string;agent:string;verification:string;ip:string|null;referrer:string|null;user_views:number|null;total_views:number|null};
-type Snapshot={revision:string;checked_at:string;rate:number;unchanged:boolean;rows?:Row[]};
 const format=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
-const number=new Intl.NumberFormat("en-IN");
-const count=(n:number|null)=>n===null?"?":number.format(n);
+const dateTime=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
 const trafficLabels:Record<string,string>={public:"Public",registered:"Registered",admin:"Admin",staff:"Staff",search_bot:"Search bot",ai_bot:"AI bot",other_bot:"Other bot",unknown:"Unknown"};
 function time(value:string){return format.format(new Date(value));}
+function Brand(){return <strong className="lt-brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6m-3-16-4 20"/></svg> SHIVANYAMS</strong>;}
 function Traffic({row}:{row:Row}){return <span data-traffic={row.traffic} title={[trafficLabels[row.traffic]??"Unknown",row.agent,row.verification].filter(Boolean).join(" · ")}>{row.agent||trafficLabels[row.traffic]||"Unknown"}</span>;}
-
-export function LiveTerminalLoading(){return <main className="live-terminal"><header><strong>&gt;_ SHIVANYAMS :: LIVE</strong><span>CONNECTING</span></header><p className="live-terminal-wait" role="status">Authenticating stream<span className="live-terminal-cursor">▌</span></p></main>;}
-function Stream({account}:{account:string}){
+export function LiveTerminalLoading(){return <main className="live-terminal"><header><Brand/><span>CONNECTING</span></header><p className="live-terminal-wait" role="status">Authenticating stream<span className="live-terminal-cursor">▌</span></p></main>;}
+function Stream({account,demo}:{account:string;demo:boolean}){
  const router=useRouter(), viewport=useRef<HTMLDivElement>(null), tableHead=useRef<HTMLTableSectionElement>(null);
- const [rows,setRows]=useState<Row[]>([]),[capacity,setCapacity]=useState(15),[state,setState]=useState("CONNECTING"),[rate,setRate]=useState(0),[fresh,setFresh]=useState<Set<string>>(new Set());
+ const [rows,setRows]=useState<Row[]>([]),[capacity,setCapacity]=useState(15),[state,setState]=useState("CONNECTING"),[rate,setRate]=useState(0),[total,setTotal]=useState<number|null>(null),[fresh,setFresh]=useState(""),[duration,setDuration]=useState(350);
+ const [speed,setSpeed]=useState<DemoSpeed>("slow"),[selected,setSelected]=useState<Row|null>(null);
+ const simulator=useRef<ReturnType<typeof createDemo>|null>(null),speedRef=useRef(speed);
+ const previousPositions=useRef<Map<string,number>>(new Map());
+ useLayoutEffect(()=>{
+  const positions=previousPositions.current;previousPositions.current=new Map();
+  if(!positions.size||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  viewport.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-event-id]").forEach(row=>{
+   const old=positions.get(row.dataset.eventId??"");if(old===undefined)return;
+   const delta=old-row.getBoundingClientRect().top;if(delta&&row.animate)row.animate([{transform:"translateY("+delta+"px)"},{transform:"translateY(0)"}],{duration,easing:"cubic-bezier(.2,.8,.2,1)"});
+  });
+ },[rows,duration]);
+ useEffect(()=>{speedRef.current=speed;},[speed]);
  useEffect(()=>{
   const el=viewport.current,head=tableHead.current;if(!el||!head)return;
   const measure=()=>{const line=parseFloat(getComputedStyle(el).getPropertyValue("--terminal-row-height"))||32;setCapacity(Math.max(1,Math.min(100,Math.floor((el.clientHeight-head.offsetHeight-2)/line))));};
@@ -26,7 +38,38 @@ function Stream({account}:{account:string}){
   return()=>observer.disconnect();
  },[]);
  useEffect(()=>{
-  const controller=new AbortController();let timer:number|undefined, running=false, revision="", ids=new Set<string>(), failures=0;
+  const controller=new AbortController();let pollTimer:number|undefined,revealTimer:number|undefined,demoTimer:number|undefined,running=false,revision="",ids=new Set<string>(),failures=0;
+  let queue:Row[]=[],snapshot:Row[]=[],displayedTotal=0,targetTotal=0,initialized=false;
+  const reveal=()=>{
+   if(controller.signal.aborted||document.hidden||!queue.length){revealTimer=undefined;return;}
+   const row=queue.shift()!;
+   const delay=Math.max(35,Math.min(650,Math.floor(3500/Math.max(1,queue.length+1))));
+   const motion=demo?Math.min(300,Math.floor(850/Math.max(.25,speeds[speedRef.current]))):Math.min(300,delay);
+   previousPositions.current=new Map(Array.from(viewport.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-event-id]")??[]).map(el=>[el.dataset.eventId??"",el.getBoundingClientRect().top]));
+   setDuration(motion);setFresh(row.id);
+   const current={...row,total_views:row.event_page_views??row.total_views,user_views:row.event_user_views??row.user_views};
+   displayedTotal++;setTotal(displayedTotal);
+   setRows(old=>[current,...old.filter(item=>item.id!==row.id)].slice(0,100));
+   if(viewport.current)viewport.current.scrollTop=0;
+   if(queue.length)revealTimer=window.setTimeout(reveal,delay);
+   else{
+    revealTimer=undefined;
+    if(!demo){displayedTotal=targetTotal;setTotal(targetTotal);setRows(snapshot);}
+   }
+  };
+  const startReveal=()=>{if(revealTimer===undefined&&queue.length&&!document.hidden)revealTimer=window.setTimeout(reveal,0);};
+  const accept=(data:Snapshot)=>{
+   setRate(data.rate);setState(demo?"DEMO":"LIVE");
+   if(data.unchanged||!data.rows||typeof data.total!=="number")return;
+   snapshot=data.rows;targetTotal=data.total;
+   if(!initialized){initialized=true;displayedTotal=targetTotal;setTotal(targetTotal);setRows(snapshot);ids=new Set(snapshot.map(r=>r.id));return;}
+   const incoming=snapshot.filter(row=>!ids.has(row.id)).reverse();
+   ids=new Set(snapshot.map(r=>r.id));queue=[...queue,...incoming].slice(-100);
+   // A bounded snapshot can omit events at extreme rates. Reconcile the baseline
+   // rather than inventing rows; every available queued event advances by one.
+   displayedTotal=targetTotal-queue.length;setTotal(displayedTotal);
+   if(queue.length)startReveal();else setRows(snapshot);
+  };
   const poll=async()=>{
    if(running||controller.signal.aborted||document.hidden)return;
    running=true;
@@ -34,47 +77,55 @@ function Stream({account}:{account:string}){
     const url=getPortalApiUrl("admin/live-terminal/")+(revision?"?since="+encodeURIComponent(revision):"");
     const response=await authenticatedFetch(url,{signal:controller.signal,cache:"no-store"});
     if(controller.signal.aborted)return;
-    if(response.status===401||response.status===403){setRows([]);setState("ACCESS DENIED");controller.abort();router.replace("/");return;}
+    if(response.status===401||response.status===403){setRows([]);setSelected(null);setState("ACCESS DENIED");controller.abort();router.replace("/");return;}
     if(!response.ok)throw Error("stream");
     const data=await response.json() as Snapshot;
     if(controller.signal.aborted)return;
-    if(typeof data.revision!=="string"||!Number.isFinite(data.rate)||(!data.unchanged&&!Array.isArray(data.rows)))throw Error("invalid stream");
-    if(!data.unchanged&&data.rows){
-      const incoming=data.rows.filter(row=>!ids.has(row.id));
-      setFresh(new Set(revision?incoming.map(row=>row.id):[]));
-      ids=new Set(data.rows.map(row=>row.id));setRows(data.rows);
-      if(viewport.current)viewport.current.scrollTop=0;
-    }
-    revision=data.revision;setRate(data.rate);failures=0;setState("LIVE");
+    if(typeof data.revision!=="string"||!Number.isFinite(data.rate)||(!data.unchanged&&(!Array.isArray(data.rows)||!Number.isFinite(data.total))))throw Error("invalid stream");
+    accept(data);revision=data.revision;failures=0;
    }catch{if(!controller.signal.aborted){failures++;setState("RECONNECTING");}}
-   finally{running=false;if(!controller.signal.aborted){window.clearTimeout(timer);timer=window.setTimeout(poll,failures?Math.min(30000,5000*failures):5000);}}
+   finally{running=false;if(!controller.signal.aborted)pollTimer=window.setTimeout(poll,failures?Math.min(30000,5000*failures):5000);}
   };
-  const resume=()=>{if(!document.hidden){window.clearTimeout(timer);void poll();}};
-  void poll();document.addEventListener("visibilitychange",resume);
-  return()=>{controller.abort();window.clearTimeout(timer);document.removeEventListener("visibilitychange",resume);};
- },[account,router]);
- const visible=rows.slice(0,capacity), heavy=rate>=5;
- return <main className="live-terminal" aria-label="Administrator live traffic terminal">
-  <header><strong>&gt;_ SHIVANYAMS :: LIVE</strong><span className="live-terminal-status" data-state={state}><i/> {state}</span></header>
-  <div className="live-terminal-info"><span>stream --latest={capacity} <b>{rate.toFixed(2)} views/s</b></span><span>LAST VIEW: <b>{rows[0]?time(rows[0].time)+" IST":"—"}</b></span></div>
+  const runDemo=()=>{
+   if(controller.signal.aborted)return;
+   const pace=speeds[speedRef.current];setRate(pace);
+   if(pace&&!document.hidden&&simulator.current){
+    const row=simulator.current.next();queue.push(row);startReveal();
+   }
+   demoTimer=window.setTimeout(runDemo,pace?Math.max(40,1000/pace):150);
+  };
+  const resume=()=>{if(!document.hidden){startReveal();if(!demo){window.clearTimeout(pollTimer);void poll();}}};
+  if(demo){
+   simulator.current=createDemo();const sample=Array.from({length:30},()=>simulator.current!.next()).reverse();
+   displayedTotal=simulator.current.total();setRows(sample);setTotal(displayedTotal);setState("DEMO");runDemo();
+  }else void poll();
+  document.addEventListener("visibilitychange",resume);
+  return()=>{controller.abort();window.clearTimeout(pollTimer);window.clearTimeout(revealTimer);window.clearTimeout(demoTimer);document.removeEventListener("visibilitychange",resume);};
+ },[account,demo,router]);
+ const visible=rows.slice(0,capacity);
+ return <main className="live-terminal" aria-label="Administrator live traffic terminal" style={{"--lt-motion":duration+"ms"} as CSSProperties}>
+  <header><Brand/><span className="live-terminal-status" data-state={state}><i/> {state}</span></header>
+  <div className="live-terminal-info"><span><b>{rate.toFixed(2)}</b> views/s</span><span>TOTAL VIEWS: <b>{count(total)}</b></span><span>LAST VIEW: <b>{rows[0]?dateTime.format(new Date(rows[0].time))+" IST":"-"}</b></span></div>
+  {demo&&<div className="lt-demo-controls"><span>LOCAL SIMULATION · NO ANALYTICS WRITES</span>{(["idle","slow","fast","heavy"] as const).map(mode=><button type="button" key={mode} aria-pressed={speed===mode} onClick={()=>setSpeed(mode)}>{mode}</button>)}</div>}
   <div className="live-terminal-viewport" ref={viewport}>
-   <table><colgroup><col className="lt-time"/><col className="lt-page"/><col className="lt-traffic"/><col className="lt-ip"/><col className="lt-ref"/><col className="lt-count"/></colgroup>
-   <thead ref={tableHead}><tr>{["TIME IST","PAGE / POST","TRAFFIC","IP ADDRESS","REFERRER","VIEWS"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-   <tbody>{visible.map(row=><tr key={row.id} className={fresh.has(row.id)?heavy?"lt-batch":"lt-incoming":undefined}>
-    <td title={new Date(row.time).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}>{time(row.time)}</td>
-    <td className="lt-name" title={row.page+(row.path?" · "+row.path:"")} tabIndex={0}>{row.page}</td>
-    <td><Traffic row={row}/></td><td title={row.ip??"IP not retained"}>{row.ip??"?"}</td><td title={row.referrer??"Referrer not retained"}>{row.referrer??"?"}</td>
-    <td className="lt-views" title="Current recorded visitor views / destination views; ? = unavailable"><span>{count(row.user_views)}</span><i>/</i>{count(row.total_views)}</td>
+   <table><colgroup><col className="lt-time"/><col className="lt-page"/><col className="lt-traffic"/><col className="lt-ip"/><col className="lt-ref"/><col className="lt-count"/><col className="lt-count"/></colgroup>
+   <thead ref={tableHead}><tr>{["TIME IST","PAGE / POST","TRAFFIC","IP ADDRESS","REFERRER","PAGE VIEWS","USER VIEWS"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+   <tbody>{visible.map(row=><tr key={row.id} data-event-id={row.id} data-public={row.traffic==="public"||row.traffic==="registered"} className={fresh===row.id?"lt-incoming":undefined} onClick={()=>setSelected(row)}>
+    <td title={dateTime.format(new Date(row.time))+" IST"}>{time(row.time)}</td>
+    <td className="lt-name"><button type="button" title={row.page+(row.path?" · "+row.path:"")} onClick={event=>{event.stopPropagation();setSelected(row);}}>{row.page}</button></td>
+    <td><Traffic row={row}/></td><td title={row.ip??"IP not retained"}>{row.ip??"-"}</td><td title={row.referrer??"Referrer not retained"}>{row.referrer??"-"}</td>
+    <td className="lt-page-views">{count(row.total_views)}</td><td className="lt-user-views">{count(row.user_views)}</td>
    </tr>)}</tbody></table>
    {!visible.length&&<p className="live-terminal-wait">{state==="RECONNECTING"?"Stream unavailable; retrying":"Waiting for recorded traffic"}<span className="live-terminal-cursor">▌</span></p>}
   </div>
-  <footer><span><span className="live-terminal-cursor">▌</span> {state==="LIVE"?"Listening for recorded events":state.toLowerCase()}</span><span>{visible.length}/{capacity} ROWS · DESC · ? UNKNOWN</span></footer>
+  <footer><span><span className="live-terminal-cursor">▌</span> {demo?"Simulated traffic":state==="LIVE"?"Listening for recorded events":state.toLowerCase()}</span><span>{visible.length} Rows</span></footer>
+  {selected&&<TerminalPageDetails key={selected.id} row={selected} onClose={()=>setSelected(null)} demoDetails={demo?simulator.current?.details(selected):undefined}/>}
  </main>;
 }
-export default function LiveTerminal(){
+export default function LiveTerminal({demo=false}:{demo?:boolean}){
  const {user,loading}=useAuth();const router=useRouter();const admin=user?.roles?.includes("admin")===true;
  const account=admin&&user?.id!=null?String(user.id):null;
  useEffect(()=>{if(!loading&&!account)router.replace("/");},[loading,account,router]);
  if(loading||!account)return <LiveTerminalLoading/>;
- return <Stream key={account} account={account}/>;
+ return <Stream key={account+(demo?":demo":"")} account={account} demo={demo&&process.env.NODE_ENV==="development"}/>;
 }

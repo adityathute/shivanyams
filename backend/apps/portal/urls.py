@@ -32,7 +32,7 @@ from .admin_content_audit import (
     StaffContentAudit,
 )
 from .admin_live_views import AdminLiveWebsiteViews
-from .admin_live_terminal import AdminLiveTerminal
+from .admin_live_terminal import AdminLiveTerminal, AdminLiveTerminalPage
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .admin_vps_health import AdminVpsHealth
 from .adsense_readiness import AdsenseReadiness
@@ -255,6 +255,7 @@ urlpatterns = [
     path("admin/vps-health/", AdminVpsHealth.as_view(), name="admin-vps-health"),
     path("admin/live-website-views/", AdminLiveWebsiteViews.as_view(), name="admin-live-website-views"),
     path("admin/live-terminal/", AdminLiveTerminal.as_view(), name="admin-live-terminal"),
+    path("admin/live-terminal/page/", AdminLiveTerminalPage.as_view(), name="admin-live-terminal-page"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("seo/corrections/<int:post_id>/preview/", SeoCorrectionPreview.as_view(), name="seo-correction-preview"),
     path("seo/corrections/<int:post_id>/create/", SeoCorrectionCreate.as_view(), name="seo-correction-create"),

@@ -342,7 +342,7 @@ function PortalShell({ children }: { children: ReactNode }) {
 
   // Admin navigation is separate from public traffic and never retries as a guest.
   useEffect(() => {
-    const adminRoute = pathname !== "/admin/live" && (pathname === "/admin" || pathname?.startsWith("/admin/"));
+    const adminRoute = pathname !== "/admin/live" && !pathname?.startsWith("/admin/live/") && (pathname === "/admin" || pathname?.startsWith("/admin/"));
     if (!adminRoute || !user) {
       lastAdminPath.current = null;
       return;
@@ -419,7 +419,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   const allowGa4 = allowPublicAccountAnalytics(loading, isAuthenticated, user?.roles?.includes("admin") === true, staffAccountId, staffCheckKey, staffAccess);
 
   // Dedicated terminal intentionally omits the normal site navigation and shell.
-  if (pathname === "/admin/live") return <>{children}</>;
+  if (pathname === "/admin/live" || (process.env.NODE_ENV === "development" && pathname === "/admin/live/demo")) return <>{children}</>;
 
   return (
     <>

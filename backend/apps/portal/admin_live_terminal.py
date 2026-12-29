@@ -6,7 +6,7 @@ from datetime import timedelta
 from urllib.parse import unquote, urlsplit
 
 from django.core.cache import cache
-from django.db.models import Count, Max
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework.response import Response
 
@@ -14,7 +14,7 @@ from .models import ExcludedTrafficEvent, Post, WebsiteView
 from .permissions import IsPortalAdmin
 from .staff_dashboard import PrivateStaffView
 from .statistics_scope import tag_rows
-from .visitor_analytics import account_key
+from .visitor_analytics import account_key, browser_key
 
 LIMIT = 100
 SOURCES = ("website", "custom_admin", "custom_staff", "admin_panel")
@@ -31,12 +31,13 @@ PAGES = {"/": "Homepage", "/tags": "Tags", "/saved": "Saved Posts",
          "/unsubscribe": "Unsubscribe", **{"/" + key: "All " + label + ("s" if key != "results" else "s")
                                         for key, label in CATEGORIES.items()}}
 PAGES["/admit-cards"] = "All Admit Cards"
+PAGES.update({"/admin/staff/review": "Admin — Staff Review", "/admin/staff/statistics": "Admin — Staff Statistics", "/admin/seo/content-audit": "Admin — Content Quality Audit", "/admin/seo/adsense-readiness": "Admin — AdSense Readiness", "/admin/seo/review": "Admin — SEO Review", "/staff/seo/content-audit": "Staff — Content Quality Audit", "/staff/seo/adsense-readiness": "Staff — AdSense Readiness", "/staff/seo/corrections": "Staff — SEO Corrections", "/ledger/accounts": "Ledger — Accounts", "/ledger/setup": "Ledger — Setup", "/ledger/transactions": "Ledger — Transactions"})
 ADMIN_NAMES = {"staff": "Staff Management", "posts": "Manage Posts", "seo": "SEO",
-               "achievements": "Achievements", "other": "Other Workspace Page",
+               "achievements": "Achievements", "other": "Unrecorded Section",
                "statistics": "Statistics", "vps-health": "VPS Health",
                "add-post": "Add New Post", "edit-post": "Edit Post"}
 STAFF_NAMES = {"editor": "Editor", "submissions": "My Submissions", "content-hub": "Content Hub",
-               "other": "Other Workspace Page", "seo": "SEO"}
+               "other": "Unrecorded Section", "seo": "SEO"}
 
 
 def slug_key(value):
@@ -74,9 +75,13 @@ def display_names(paths):
         elif canonical in PAGES:
             names[raw] = PAGES[canonical]
         elif len(p) == 2 and p[0] in CATEGORIES:
-            names[raw] = CATEGORIES[p[0]] + " — " + (posts.get(tuple(p)) or p[1].replace("-", " ").title())
+            names[raw] = CATEGORIES[p[0]] + " — " + (" ".join((posts.get(tuple(p)) or p[1].replace("-", " ").title()).split()))
         elif len(p) == 2 and p[0] == "tags":
             names[raw] = "Tag — " + tags.get(p[1], p[1].replace("-", " ").title())
+        elif len(p) == 2 and p[0] == "examination":
+            names[raw] = "Examination — " + p[1].replace("-", " ").title()
+        elif len(p) == 4 and p[:2] == ["jobs", "related"]:
+            names[raw] = "Jobs — " + p[3].replace("-", " ").title()
         elif p[0] in ("admin", "staff") and len(p) > 1:
             labels = ADMIN_NAMES if p[0] == "admin" else STAFF_NAMES
             names[raw] = p[0].title() + " — " + labels.get(p[1], p[1].replace("-", " ").title())
@@ -87,7 +92,7 @@ def display_names(paths):
 
 def referrer_label(value):
     if not value:
-        return "Direct / unknown"
+        return None
     try:
         host = (urlsplit(value).hostname or "").lower()
     except ValueError:
@@ -100,6 +105,12 @@ def referrer_label(value):
         return "WhatsApp"
     if host in ("google.com", "google.co.in", "www.google.com", "www.google.co.in"):
         return "Google"
+    if host == "facebook.com" or host.endswith(".facebook.com"):
+        return "Facebook"
+    if host in ("youtube.com", "www.youtube.com", "youtu.be"):
+        return "YouTube"
+    if host in ("bing.com", "www.bing.com"):
+        return "Bing"
     return host[:150]
 
 
@@ -108,13 +119,63 @@ def grouped(query, field, values):
                 .values_list(field).annotate(total=Count("pk"))) if values else {}
 
 
+def navigation_queries(now):
+    web = WebsiteView.objects.filter(viewed_at__lte=now).exclude(
+        Q(path="/admin/live") | Q(path__startswith="/admin/live/"))
+    excluded = ExcludedTrafficEvent.objects.filter(source__in=SOURCES, viewed_at__lte=now).exclude(
+        Q(path="/admin/live") | Q(path__startswith="/admin/live/"))
+    return web, excluded
+
+
+def visitor_identity(raw, auth):
+    if auth:
+        return account_key(auth)
+    if not raw:
+        return None
+    return raw if raw.startswith(("anon-client:", "user:")) else browser_key(raw)
+
+
+class AdminLiveTerminalPage(PrivateStaffView):
+    permission_classes = (IsPortalAdmin,)
+
+    def get(self, request):
+        path = request.query_params.get("path", "")
+        if not path or len(path) > 1000 or not (path.startswith("/") or path.startswith("admin:")):
+            return Response({"detail": "Recorded destination required."}, status=400)
+        web, excluded = navigation_queries(timezone.now())
+        web, excluded = web.filter(path=path), excluded.filter(path=path)
+        web_count, other_count = web.count(), excluded.count()
+        if not web_count and not other_count:
+            return Response({"detail": "Recorded destination not found."}, status=404)
+        identities = {visitor_identity(raw, auth) for raw, auth in
+                      web.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct().iterator(chunk_size=1000)}
+        registered = {account_key(auth) for auth in
+                      web.exclude(auth_user_id="").order_by().values_list("auth_user_id", flat=True).distinct().iterator(chunk_size=1000)}
+        other_keys = set(excluded.exclude(identity_key="").order_by().values_list("identity_key", flat=True).distinct())
+        identities.update(other_keys)
+        registered.update(key for key in other_keys if key.startswith("user:"))
+        identities.discard(None)
+        refs = {}
+        for raw, count in web.exclude(referrer_url="").order_by().values_list("referrer_url").annotate(total=Count("pk")).iterator(chunk_size=1000):
+            label = referrer_label(raw)
+            if label:
+                refs[label] = refs.get(label, 0) + count
+        known_ips = web.exclude(ip_address__isnull=True).order_by().values("ip_address").distinct().count()
+        safe_url = clean_path(path) if path.startswith("/") and not path.startswith("//") and path not in ("/admin/other", "/staff/other") else None
+        return Response({"page": display_names({path})[path], "path": safe_url,
+                         "total_views": web_count + other_count, "unique_ips": known_ips if web_count else None,
+                         "unique_visitors": len(identities) if identities else None,
+                         "registered_visitors": len(registered) if web_count or identities else None,
+                         "referrers": [{"name": name, "views": count} for name, count in
+                                       sorted(refs.items(), key=lambda pair: (-pair[1], pair[0]))[:5]]})
+
+
 class AdminLiveTerminal(PrivateStaffView):
     permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
         now = timezone.now()
-        web = WebsiteView.objects.exclude(path="/admin/live")
-        excluded = ExcludedTrafficEvent.objects.filter(source__in=SOURCES).exclude(path="/admin/live")
+        web, excluded = navigation_queries(now)
         # Two indexed newest-row lookups; no historical aggregates on an unchanged stream.
         head_web = web.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
         head_excluded = excluded.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
@@ -125,6 +186,7 @@ class AdminLiveTerminal(PrivateStaffView):
         if request.query_params.get("since") == revision:
             return Response({**meta, "unchanged": True})
 
+        meta["total"] = web.count() + excluded.count()
         public_rows = list(web.order_by("-viewed_at", "-pk").values(
             "pk", "viewed_at", "path", "visitor_id", "auth_user_id", "ip_address", "referrer_url")[:LIMIT])
         other_rows = list(excluded.order_by("-viewed_at", "-pk").values(
@@ -146,22 +208,33 @@ class AdminLiveTerminal(PrivateStaffView):
         # Current account records use a hashed account key; never match people by IP.
         excluded_web_totals = grouped(web, "visitor__visitor_id", identities)
         rows = []
+        later_paths, later_visitors = {}, {}
         for row, other in merged:
             path = row["path"]
             if other:
                 identity = row["identity_key"]
                 count = (excluded_id_totals.get(identity, 0) + excluded_web_totals.get(identity, 0)) if identity else None
+                group = identity or None
                 traffic = row["kind"]
                 agent, verification = row["agent"], row["verification"]
             else:
                 auth = row["auth_user_id"]
                 count = (account_totals.get(auth, 0) + excluded_id_totals.get(account_key(auth), 0)) if auth else visitor_totals.get(row["visitor_id"], 0)
+                group = account_key(auth) if auth else "visitor:" + str(row["visitor_id"])
                 traffic = "registered" if auth else "public"
                 agent, verification = "", ""
+            page_total = (web_totals.get(path, 0) + excluded_totals.get(path, 0)) if path else None
+            event_page_total = max(1, page_total - later_paths.get(path, 0)) if page_total is not None else None
+            event_user_total = max(1, count - later_visitors.get(group, 0)) if count is not None else None
+            if path:
+                later_paths[path] = later_paths.get(path, 0) + 1
+            if group:
+                later_visitors[group] = later_visitors.get(group, 0) + 1
             rows.append({"id": ("x:" if other else "w:") + str(row["pk"]), "time": row["viewed_at"],
-                         "page": names.get(path, "Unrecorded destination"), "path": clean_path(path) if path else None,
+                         "page": names.get(path, "Unrecorded destination"), "path": path or None,
                          "traffic": traffic, "agent": agent, "verification": verification,
                          "ip": None if other else row["ip_address"],
                          "referrer": None if other else referrer_label(row["referrer_url"]),
-                         "user_views": count, "total_views": (web_totals.get(path, 0) + excluded_totals.get(path, 0)) if path else None})
+                         "user_views": count, "total_views": page_total,
+                         "event_page_views": event_page_total, "event_user_views": event_user_total})
         return Response({**meta, "rows": rows, "unchanged": False})

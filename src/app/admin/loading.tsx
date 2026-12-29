@@ -31,7 +31,7 @@ export default function AdminRouteLoading() {
   if (route === "/admin/add-post") return <PostEditorSkeleton creating />;
   if (route.startsWith("/admin/edit-post/")) return <PostEditorSkeleton isTools={route.split("/")[3] === "tools"} />;
   if (route.startsWith("/admin/preview/")) return <PreviewLoadingSkeleton/>;
-  if (route === "/admin/live") return <LiveTerminalLoading/>;
+  if (route === "/admin/live" || (process.env.NODE_ENV === "development" && route === "/admin/live/demo")) return <LiveTerminalLoading/>;
   if (route === "/admin") return <CommandCenterSkeleton/>;
   if (route === "/admin/posts") return <AdminInitialSkeleton/>;
   if (route === "/admin/achievements") return <AchievementLoadingSkeleton fullPage admin/>;

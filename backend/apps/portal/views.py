@@ -2604,6 +2604,8 @@ class TrackWebsiteView(APIView):
                 safe_path = "/admin"
                 if section:
                     safe_path += "/" + (section[0] if section[0] in allowed else "other")
+                if route in {"/admin/staff/review", "/admin/staff/statistics", "/admin/seo/content-audit", "/admin/seo/adsense-readiness", "/admin/seo/review"}:
+                    safe_path = route
                 ExcludedTrafficEvent.objects.create(
                     kind="admin", source="custom_admin",
                     identity_key=account_key(str(request.user.id)), path=safe_path,
@@ -2624,6 +2626,8 @@ class TrackWebsiteView(APIView):
                 safe_path = "/staff"
                 if section:
                     safe_path += "/" + (section[0] if section[0] in allowed else "other")
+                if route in {"/staff/seo/content-audit", "/staff/seo/adsense-readiness", "/staff/seo/corrections"}:
+                    safe_path = route
                 ExcludedTrafficEvent.objects.create(
                     kind="staff", source="custom_staff",
                     identity_key=account_key(str(request.user.id)), path=safe_path,

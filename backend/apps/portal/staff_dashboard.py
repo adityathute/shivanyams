@@ -61,6 +61,11 @@ class PrivateStaffView(APIView):
         return result
 
 
+def welcome_pending(staff):
+    """One fixed v1.4.0 celebration, independent of later version bumps."""
+    return staff.welcome_completed_at is None or staff.welcome_v140_completed_at is None
+
+
 class StaffAccess(PrivateStaffView):
     def get(self, request):
         access = current_staff(request)
@@ -69,7 +74,7 @@ class StaffAccess(PrivateStaffView):
         staff = access[0]
         return Response({
             "available": True,
-            "welcome_pending": staff.welcome_completed_at is None,
+            "welcome_pending": welcome_pending(staff),
             "display_name": staff.display_name,
             "role": staff.role,
             "permissions": access[1],
@@ -78,7 +83,7 @@ class StaffAccess(PrivateStaffView):
 
 
 class StaffWelcome(PrivateStaffView):
-    """Acknowledge onboarding for the authenticated staff member only."""
+    """Acknowledge onboarding and the v1.4.0 celebration for this account only."""
 
     @transaction.atomic
     def post(self, request):
@@ -90,9 +95,16 @@ class StaffWelcome(PrivateStaffView):
         staff = PortalStaff.objects.select_for_update().filter(pk=access[0].pk).first()
         if staff is None or current_staff(request) is None:
             raise PermissionDenied("Active staff access is required.")
+        completed_at = timezone.now()
+        fields = []
         if staff.welcome_completed_at is None:
-            staff.welcome_completed_at = timezone.now()
-            staff.save(update_fields=["welcome_completed_at"])
+            staff.welcome_completed_at = completed_at
+            fields.append("welcome_completed_at")
+        if staff.welcome_v140_completed_at is None:
+            staff.welcome_v140_completed_at = completed_at
+            fields.append("welcome_v140_completed_at")
+        if fields:
+            staff.save(update_fields=fields)
         return Response({"welcome_pending": False})
 
 
@@ -258,7 +270,7 @@ class StaffDashboard(PrivateStaffView):
         return Response({
             "scope": scope,
             "display_name": staff.display_name,
-            "welcome_pending": staff.welcome_completed_at is None,
+            "welcome_pending": welcome_pending(staff),
             "role": staff.role,
             "configured_permissions": permissions, "categories": categories,
             "feature_access_enabled": False, "submission_workflow_enabled": True, "counts": counts,

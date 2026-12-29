@@ -11,7 +11,7 @@ const autoCss=read("../../components/admin/ManagementAutoTable.css");
 test("staff statistics keeps approved sequence and all data columns",()=>{
   const order=["Contributions in selected period","<StaffContributionTimeline","Review performance","Current submission status","Category contributions","Individual staff reports","Contribution activity"];
   for(let i=1;i<order.length;i++)assert.ok(panel.indexOf(order[i])>panel.indexOf(order[i-1]));
-  for(const label of ["All time","Created in period","Now published","Actor ID"])assert.ok(panel.includes(label));
+  for(const label of ["All time","Created in period","Now published","Performed by"])assert.ok(panel.includes(label));
   assert.match(panel,/admin && identity === undefined/);
   assert.match(panel,/ManagementLocalTable/);
   assert.match(panel,/ManagementPaginationNav/);
@@ -27,7 +27,7 @@ test("loading sequence and shared compact layout match",()=>{
   const order=["Contributions in selected period","<StaffTimelineHeading","Review performance","Current submission status","Category contributions","Individual staff reports","Contribution activity"];
   for(let i=1;i<order.length;i++)assert.ok(personal.indexOf(order[i])>personal.indexOf(order[i-1]));
   assert.match(personal,/showContributors&&/);
-  assert.ok(personal.includes('...(admin?["Actor ID"]:[])'));
+  assert.ok(personal.includes('...(admin?["Performed by"]:[])'));
   assert.match(css,/staff-report-loading \{display:contents\}/);
   assert.match(css,/gap:12px/);
   assert.match(panel,/categoryConfig\[normalizeCategorySlug\(slug\)\]/);
@@ -69,4 +69,15 @@ test("staff reports reuse the SDK table with native intrinsic sizing and matchin
   assert.match(panel,/formatStaffName\(row.display_name\)/);
   assert.match(panel,/request_changes:"Changes Requested"/);
   assert.match(panel,/ACTION_COLORS\[row.action\]/);
+});
+
+test("staff reports display names without raw account IDs or avatars",()=>{
+  assert.match(panel,/Creator: \{formatStaffName\(row.creator_name/);
+  assert.match(panel,/formatStaffName\(row.actor_name/);
+  assert.match(panel,/Performed by/);
+  assert.doesNotMatch(panel,/\{row.actor_auth_id\}|Creator: \{row.submission__author_auth_id\}/);
+  assert.doesNotMatch(panel,/"Account " \+ (identity|row.author_auth_id)/);
+  assert.match(panel,/Unknown Account/);
+  assert.match(panel,/Historical Account/);
+  assert.doesNotMatch(panel,/<(?:img|Avatar)\b/);
 });

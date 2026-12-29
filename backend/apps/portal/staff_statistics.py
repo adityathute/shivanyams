@@ -20,6 +20,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from .admin_identity import author_names, verified_author_name
 from .advanced_statistics import geographic, measured_activity
 from .analytics_privacy import public_routes, safe_dimensions
 from .models import (
@@ -188,10 +189,7 @@ def report(request, queryset, *, admin, identity=None):
     }
     if admin:
         result["identity"] = identity
-        if identity is not None:
-            profile = PortalStaff.objects.filter(pk=identity).first()
-            result["display_name"] = profile.display_name if profile else ""
-        else:
+        if identity is None:
             contributor_page = page_number(request.query_params.get("contributors_page", "1"))
             contributor_size = management_page_size(request, key="contributors_page_size")
             # Keep authors with historical submissions even if their registry row is gone.
@@ -204,9 +202,27 @@ def report(request, queryset, *, admin, identity=None):
             profiles = PortalStaff.objects.in_bulk([row["author_auth_id"] for row in rows])
             for row in rows:
                 profile = profiles.get(row["author_auth_id"])
-                row["display_name"] = profile.display_name if profile else ""
                 row["configuration"] = ("configured_active" if profile.is_active else "inactive") if profile else "historical"
             result["contributors"] = {"page": contributor_page, "page_size": contributor_size, "total": grouped.count(), "rows": rows}
+        # Resolve only the accounts appearing on these authorized report pages.
+        # The existing resolver batches verified Auth snapshots and staff profiles.
+        account_ids = {event[key] for event in history
+                       for key in ("actor_auth_id", "submission__author_auth_id") if event[key]}
+        account_ids.update(row["author_auth_id"] for row in result.get("contributors", {}).get("rows", []))
+        if identity is not None:
+            account_ids.add(identity)
+        fallbacks = dict.fromkeys(account_ids, "Unknown Account")
+        current_id = str(request.user.id)
+        if current_id in fallbacks:
+            fallbacks[current_id] = verified_author_name(request.user, "Unknown Account")
+        names = author_names(fallbacks)
+        for event in history:
+            event["creator_name"] = names.get(event["submission__author_auth_id"], "Unknown Account")
+            event["actor_name"] = names.get(event["actor_auth_id"], "Unknown Account")
+        if identity is not None:
+            result["display_name"] = names.get(identity, "Unknown Account")
+        for row in result.get("contributors", {}).get("rows", []):
+            row["display_name"] = names.get(row["author_auth_id"], "Unknown Account")
     return Response(result)
 
 

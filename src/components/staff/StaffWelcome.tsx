@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { StaffWelcomeCelebration, WelcomeLaurel } from "./StaffWelcomeCelebration";
+import { StaffWelcomeCelebration, StaffWelcomeOutsideFireworks, WelcomeLaurel } from "./StaffWelcomeCelebration";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { adminFetch } from "../../app/admin/admin-utils";
 import "../../styles/legacy/app/staff/staff-welcome.css";
 
 export default function StaffWelcome({ name, onComplete, onAccessLost, preview=false, registration }: { name: string; onComplete: () => void; onAccessLost: () => void; preview?:boolean; registration?:{email:string;onManage:()=>void} }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const pending = useRef<AbortController | null>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -60,6 +61,8 @@ export default function StaffWelcome({ name, onComplete, onAccessLost, preview=f
 
   return <dialog ref={dialog} className={"staff-welcome-dialog"+(registration?" staff-welcome-registration":"")} aria-labelledby={titleId} aria-describedby={descriptionId}
     onCancel={event => { event.preventDefault(); if (!busy) void start(); }}>
+    {!registration&&<StaffWelcomeOutsideFireworks key={celebration} dialog={dialog} panel={panel}/>}
+    <div ref={panel} className="staff-welcome-panel">
     <div className="staff-welcome-waves" aria-hidden="true">
       <svg viewBox="0 0 560 100" preserveAspectRatio="none" focusable="false"><path d="M0 42Q75 5 161 53T338 60T560 25V100H0Z" fill="currentColor" opacity=".13"/><path d="M0 70Q91 38 181 76T372 67T560 47V100H0Z" fill="currentColor" opacity=".19"/><path d="M0 84Q85 59 173 91T379 78T560 75V100H0Z" fill="currentColor" opacity=".13"/></svg>
     </div>
@@ -76,6 +79,7 @@ export default function StaffWelcome({ name, onComplete, onAccessLost, preview=f
       {error && <p className="staff-welcome-error" role="alert">{error}</p>}
       <button type="button" autoFocus className="staff-welcome-start" disabled={busy} onClick={() => void start()}>{busy ? "Getting ready…" : <>Get Started <span aria-hidden="true">→</span></>}</button>
       <div className="staff-welcome-footer"><span>ONE TEAM · ONE VISION · SHIVANYAMS</span></div></>}
+    </div>
     </div>
   </dialog>;
 }

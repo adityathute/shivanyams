@@ -74,3 +74,19 @@ test("premium welcome has responsive vector fireworks and replay without changin
  assert.match(styles,/prefers-reduced-motion:reduce/);
  assert.match(styles,/\[data-theme=dark\]/);
 });
+
+test("outside fireworks stay in the native modal top layer while its panel scrolls",()=>{
+ const welcome=read("../../components/staff/StaffWelcome.tsx"),scene=read("../../components/staff/StaffWelcomeCelebration.tsx"),styles=read("../../styles/legacy/app/staff/staff-welcome.css");
+ assert.match(welcome,/<StaffWelcomeOutsideFireworks key=\{celebration\} dialog=\{dialog\} panel=\{panel\}/);
+ assert.match(welcome,/<div ref=\{panel\} className="staff-welcome-panel">/);
+ assert.match(scene,/function outsideBursts/);
+ assert.match(scene,/new ResizeObserver\(measure\)/);
+ assert.match(scene,/resize.disconnect\(\)/);
+ assert.match(styles,/\.staff-welcome-dialog\[open\]\{\s*position:fixed;inset:0/);
+ assert.match(styles,/\.staff-welcome-outside-fireworks\{[^}]*pointer-events:none/);
+ assert.match(styles,/\.staff-welcome-panel\{[\s\S]*?overflow:auto/);
+ assert.match(styles,/backdrop-filter:blur\(8px\)/);
+ assert.match(styles,/max-height:calc\(100dvh - 48px\)/);
+ assert.match(scene,/if\(upper>=12\)/);
+ assert.match(styles,/\.staff-welcome-outside-fireworks,\.staff-welcome-trail/);
+});

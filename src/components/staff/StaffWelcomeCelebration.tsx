@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type RefObject } from "react";
 
 const COLORS=["#f5ad32","#ac6bff","#38bdf8","#fb7185","#2dc9a2"];
 const BURSTS=[
@@ -14,7 +14,8 @@ const PIECES=Array.from({length:34},(_,i)=>{
 });
 function vars(values:Record<string,string|number>){return values as CSSProperties;}
 
-function Firework({burst}:{burst:typeof BURSTS[number]}){
+type Burst={x:number;y:number;delay:number;color:string;radius:number;trail:string};
+function Firework({burst}:{burst:Burst}){
   const {x,y,delay,color,radius,trail}=burst;
   return <g style={vars({"--launch-delay":delay+"s","--burst-delay":delay+.64+"s","--spark-color":color})}>
     <path className="staff-welcome-trail" d={trail} pathLength="1"/>
@@ -46,6 +47,74 @@ export function StaffWelcomeCelebration(){
       <div className="staff-welcome-icon"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" focusable="false"><path className="staff-welcome-check" d="M12 24l8 8 17-19" pathLength="1" stroke="white" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"/><path className="staff-welcome-emblem-stars" d="M10 7v8M6 11h8M38 32v8M34 36h8" stroke="#f1dcff" strokeWidth="2.5" strokeLinecap="round"/></svg></div>
     </div>
   </div>;
+}
+
+
+type Frame={width:number;height:number;left:number;top:number;right:number;bottom:number};
+function outsideBursts(f:Frame):Burst[]{
+  const {width:w,height:h,left:l,top:t,right:r,bottom:b}=f;
+  const bursts:Burst[]=[];
+  const add=(x:number,y:number,startX:number,startY:number,radius:number,delay:number,color:string)=>{
+    const safe=Math.min(radius,x-3,w-x-3,y-3,h-y-3);
+    if(safe<3)return;
+    const bendX=startX+(x-startX)*.34, bendY=startY+(y-startY)*.68;
+    bursts.push({x,y,delay,color,radius:safe,trail:`M${startX} ${startY}Q${bendX} ${bendY} ${x} ${y}`});
+  };
+  const side=Math.min(l,w-r), upper=t, lower=h-b;
+  if(side>=55){
+    const distance=Math.min(side*.56,150), radius=Math.min(side*.42,78);
+    for(const [index,y] of [t+(b-t)*.13,t+(b-t)*.55,t+(b-t)*.82].entries()){
+      add(l-distance,y,l+4,Math.min(b-4,y+70),radius,index*.52+.12,COLORS[index]);
+      add(r+distance,y,r-4,Math.min(b-4,y+70),radius,index*.52+.34,COLORS[(index+2)%COLORS.length]);
+    }
+  }
+  if(upper>=12){
+    const y=upper*.5,radius=Math.min(upper*.40,70);
+    for(const [index,fraction] of [.19,.81].entries()){
+      const x=l+(r-l)*fraction;
+      add(x,y,x+(index===0?25:-25),t+5,radius,.65+index*.22,COLORS[(index+1)%COLORS.length]);
+    }
+  }
+  if(side<55&&lower>=12){
+    const y=b+lower*.52,radius=Math.min(lower*.40,52);
+    for(const [index,fraction] of [.2,.8].entries()){
+      const x=l+(r-l)*fraction;
+      add(x,y,x+(index===0?20:-20),b-4,radius,1.1+index*.2,COLORS[(index+3)%COLORS.length]);
+    }
+  }
+  return bursts;
+}
+
+/** The effect belongs to the native dialog's top layer, outside its scrollable panel. */
+export function StaffWelcomeOutsideFireworks({dialog,panel}:{dialog:RefObject<HTMLDialogElement|null>;panel:RefObject<HTMLDivElement|null>}){
+  const [frame,setFrame]=useState<Frame|null>(null);
+  useEffect(()=>{
+    const host=dialog.current,card=panel.current;
+    if(!host||!card)return;
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    let raf=0;
+    const measure=()=>{
+      cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(()=>{
+        if(!host.open||motion.matches){setFrame(null);return;}
+        // Offset geometry is stable even while the panel entrance transform runs.
+        const width=host.clientWidth,height=host.clientHeight;
+        const left=card.offsetLeft,top=card.offsetTop;
+        const next={width,height,left,top,right:left+card.offsetWidth,bottom:top+card.offsetHeight};
+        if(width>0&&height>0)setFrame(old=>old&&Object.keys(next).every(key=>old[key as keyof Frame]===next[key as keyof Frame])?old:next);
+      });
+    };
+    const resize=new ResizeObserver(measure);
+    resize.observe(host);resize.observe(card);
+    window.addEventListener("resize",measure);
+    motion.addEventListener("change",measure);
+    measure();
+    return()=>{cancelAnimationFrame(raf);resize.disconnect();window.removeEventListener("resize",measure);motion.removeEventListener("change",measure);};
+  },[dialog,panel]);
+  if(!frame)return null;
+  return <svg className="staff-welcome-outside-fireworks" aria-hidden="true" focusable="false" viewBox={`0 0 ${frame.width} ${frame.height}`} preserveAspectRatio="none">
+    {outsideBursts(frame).map((burst,i)=><Firework key={i} burst={burst}/>)}
+  </svg>;
 }
 
 export function WelcomeLaurel({right=false}:{right?:boolean}){

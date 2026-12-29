@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 
 from apps.portal.management.commands.audit_published_content import audit_rows
-from apps.portal.source_quality import source_observations
+from apps.portal.source_quality import source_kind, source_observations
 
 
 class SourceQualityTests(SimpleTestCase):
@@ -19,6 +19,17 @@ class SourceQualityTests(SimpleTestCase):
         self.assertTrue(any("no government-domain candidate" in note for note in notes))
         self.assertFalse(any("no direct external" in note for note in notes))
         self.assertEqual(source_observations("guides", ["https://university.example/notice"]), [])
+
+    def test_explicit_institutional_candidates_are_not_generic_external_hosts(self):
+        for host in ("ibps.in", "www.sbi.co.in", "rbi.org.in", "nta.ac.in"):
+            with self.subTest(host=host):
+                link = "https://" + host + "/notice"
+                self.assertEqual(source_kind(link), "institutional-domain candidate")
+                self.assertEqual(source_observations("jobs", [link]), [])
+        for host in ("ibps.in.example.com", "fake-sbi.co.in", "unknown.ac.in"):
+            link = "https://" + host + "/notice"
+            self.assertEqual(source_kind(link), "external; authority unverified")
+            self.assertTrue(any("issuing authority" in note for note in source_observations("jobs", [link])))
 
     def test_homepage_and_http(self):
         notes = source_observations("jobs", ["http://example.gov.in/"])

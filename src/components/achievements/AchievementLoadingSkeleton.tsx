@@ -1,6 +1,6 @@
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
-import { ArrowLeftIcon, Table, ChevronDownIcon } from "shivanya-ui";
+import { ArrowLeftIcon, Table, ChevronDownIcon, ChartBarIcon, SettingsIcon } from "shivanya-ui";
 import { ManagementAutoTable } from "@/components/admin/ManagementAutoTable";
 import { ACHIEVEMENT_HISTORY_COLUMNS } from "./AchievementTimeline";
 import { RefreshGlyph } from "../admin/RefreshGlyph";
@@ -44,7 +44,7 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false, sh
           <div className="achievement-history-table"><ManagementAutoTable label="Loading achievement history" loading><Table.Head><Table.Row>{ACHIEVEMENT_HISTORY_COLUMNS.map(title=><Table.HeaderCell key={title}>{title}</Table.HeaderCell>)}</Table.Row></Table.Head><Table.Body>{Array.from({length:3},(_,i)=><Table.Row key={i}>{ACHIEVEMENT_HISTORY_COLUMNS.map((title,j)=><Table.Cell key={title}><Line size={j===0?"long":"short"}/></Table.Cell>)}</Table.Row>)}</Table.Body></ManagementAutoTable></div>
           <div className="admin-table-footer"><span>— results</span><div className="admin-pagination"><ManagementPageSize value={15} options={[10,15,25,30,50,100]} disabled onChange={()=>{}}/><ManagementPaginationNav disabled/></div></div>
         </section>
-        <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Milestone growth speed</h2><Line size="medium"/></div><button type="button" disabled className="admin-secondary-button achievement-expand">Show growth<ChevronDownIcon size={16}/></button></div></section>
+        <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2 className="achievement-section-title"><ChartBarIcon size={17}/> Milestone growth speed</h2><p>Progress rate and estimated milestones</p></div><button type="button" disabled className="admin-secondary-button achievement-expand">Show growth<ChevronDownIcon size={16}/></button></div></section>
         <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Achievement calendar</h2><Line size="medium"/></div><button type="button" disabled className="admin-secondary-button achievement-expand">Show calendar<ChevronDownIcon size={16}/></button></div></section>
       </div>
     </div>
@@ -64,7 +64,7 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false, sh
             {Array.from({ length: 3 }, (_, i) => <Line key={i} size="control" />)}
           </nav>}
           {content}
-          {admin && <section className="admin-post-panel admin-post-skeleton" aria-hidden="true"><div className="admin-panel-heading"><h2>Administrator settings and corrections</h2><button type="button" disabled className="admin-secondary-button">Manage achievements<ChevronDownIcon size={16}/></button></div></section>}
+          {admin && <section className="admin-post-panel admin-post-skeleton" aria-hidden="true"><div className="admin-panel-heading"><div><h2 className="achievement-section-title"><SettingsIcon size={17}/> Administrator settings and corrections</h2><p>Manage achievement rules and corrections</p></div><button type="button" disabled className="admin-secondary-button achievement-settings-toggle">Manage achievements<ChevronDownIcon size={16}/></button></div></section>}
         </div>
       </div>
     </main>

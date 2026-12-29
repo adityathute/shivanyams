@@ -36,3 +36,24 @@ test("calendar opens history on mobile and latest historical record is identifie
  assert.match(dashboard,/setMonth\(item.display_date.slice\(0,7\)\);setPage\(1\);setSelected\(null\);setHistoryChoice\(true\)/);
  assert.match(dashboard,/latest.historical\?"Latest historical milestone"/);
 });
+
+test("growth uses responsive comparison without losing dates or forecast evidence",()=>{
+ const growth=read("./AchievementGrowth.tsx");
+ assert.match(dashboard,/<AchievementGrowth rows=\{report.growth\} labels=\{labels\}/);
+ for(const field of ["previous.achieved_date","latest.achieved_date","days_between","rate_per_day","estimated_next_date","forecast_basis"])assert.ok(growth.includes(field));
+ assert.match(growth,/<ManagementAutoTable/);
+ assert.match(css,/achievement-growth-table\{display:none\}/);
+ assert.match(css,/achievement-growth-mobile\{display:grid/);
+});
+test("administrator settings tabs keep all mutations, validation and audit data",()=>{
+ const settings=read("./AchievementAdminSettings.tsx");
+ for(const tab of ["rules","corrections","audit"])assert.ok(settings.includes('tab==="'+tab+'"'));
+ assert.match(settings,/onSearch=\{\(\)=>void lookup\(\)\}/);
+ assert.match(settings,/record.valid\?"invalidate":"restore"/);
+ assert.match(settings,/reason.trim\(\).length<5/);
+ assert.match(settings,/correctionReason.trim\(\).length<5/);
+ assert.match(settings,/item.before.first/);
+ assert.match(settings,/item.after.first/);
+ assert.match(settings,/<ManagementAutoTable label="Achievement rule audit"/);
+ assert.match(skeleton,/achievement-settings-toggle/);
+});

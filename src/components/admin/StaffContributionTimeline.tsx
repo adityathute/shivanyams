@@ -53,7 +53,7 @@ export function StaffContributionTimeline({data}:{data:ContributionTimeline}) {
   const details=(row:Bucket)=>row.date+" IST · "+SERIES.map(s=>s.label+": "+count(row[s.key])).join(" · ");
   return <section className="admin-post-panel staff-contribution-timeline">
     <StaffTimelineHeading recentOnly={data.recent_only} mode={mode} onMode={setMode}/>
-    <div className="staff-timeline-totals">{SERIES.map(s=><div key={s.key}><span>{s.label}</span><strong><ResponsiveNumber value={rows.reduce((sum,row)=>sum+row[s.key],0)}/></strong></div>)}</div>
+    <div className="staff-timeline-totals">{SERIES.map(s=><div key={s.key}><span>{s.label}</span><strong data-kind={s.key}><ResponsiveNumber value={rows.reduce((sum,row)=>sum+row[s.key],0)}/></strong></div>)}</div>
     <div className="staff-timeline-legend" role="group" aria-label="Visible chart series">{SERIES.map(s=><button key={s.key} type="button" data-kind={s.key} aria-pressed={!hidden.includes(s.key)} onClick={()=>setHidden(old=>old.includes(s.key)?old.filter(key=>key!==s.key):[...old,s.key])}><i aria-hidden="true"/>{s.label}</button>)}</div>
     <div className="staff-timeline-chart" ref={chart}>
       {!rows.length?<p className="staff-timeline-empty">No recorded contributions in this period.</p>:<svg viewBox={`0 0 ${width} 186`} role="group" aria-label="Contribution counts by calendar period" onMouseLeave={()=>setSelected(null)}>

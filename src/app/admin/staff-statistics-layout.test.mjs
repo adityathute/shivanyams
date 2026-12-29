@@ -42,3 +42,16 @@ test("review performance fits seven desktop cards and report link has scoped hov
   assert.match(css,/\[data-theme=dark\] .*staff-view-report-button/);
   assert.match(css,/staff-view-report-button \{transition:none\}/);
 });
+
+test("staff statistics center and color all KPI values without shrinking animated numbers",()=>{
+  assert.equal((panel.match(/tone: "(?:blue|cyan|purple|indigo|green|orange|red|gray)"/g)||[]).length,17);
+  assert.match(panel,/strong data-color=\{item.tone\}/);
+  assert.match(chart,/strong data-kind=\{s.key\}/);
+  assert.match(css,/\[data-kind="submitted"\] \{ --series: #7c3aed; \}/);
+  assert.match(css,/font-size:inherit;color:inherit;font-weight:inherit/);
+  assert.match(css,/font-size:28px;font-weight:700/);
+  assert.match(css,/div>strong \{font-size:24px\}/);
+  assert.match(css,/staff-timeline-heading \{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(skeleton,/staff-stat-value-placeholder/);
+  assert.match(panel,/staff-stat-count/);
+});

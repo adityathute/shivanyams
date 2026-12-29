@@ -15,7 +15,7 @@
 .staff-statistics .admin-post-table :is(th,td):first-child { text-align: left; max-width: 300px; white-space: normal; overflow-wrap: anywhere; }
 .staff-statistics .admin-post-table td small { display: block; color: #64748b; margin-top: 4px; }
 .staff-statistics [data-kind="created"] { --series: #2563eb; }
-.staff-statistics [data-kind="submitted"] { --series: #94a3b8; }
+.staff-statistics [data-kind="submitted"] { --series: #7c3aed; }
 .staff-statistics [data-kind="published"] { --series: #16a34a; }
 @media (max-width: 800px) { .staff-statistics .staff-stat-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 620px) {
@@ -231,4 +231,48 @@
 @media(prefers-reduced-motion:reduce) {
  .staff-statistics .admin-post-table .staff-view-report-button {transition:none}
  .staff-statistics .admin-post-table .staff-view-report-button:active {transform:none}
+}
+
+/* Centered readable statistics; only values and series use the palette. */
+.staff-statistics :is(.staff-stat-metrics,.staff-timeline-totals)>div {
+ text-align:center;justify-items:center;align-content:center;grid-template-rows:minmax(2.5em,auto) auto;gap:4px;
+}
+.staff-statistics :is(.staff-stat-metrics,.staff-timeline-totals)>div>span {align-self:center;text-align:center}
+.staff-statistics :is(.staff-stat-metrics,.staff-timeline-totals)>div>strong {
+ display:block;min-width:0;width:100%;max-width:100%;font-size:28px;font-weight:700;line-height:1.2;text-align:center;
+}
+.staff-statistics :is(.staff-stat-metrics,.staff-timeline-totals) strong .admin-responsive-number,
+.staff-statistics :is(.staff-stat-metrics,.staff-timeline-totals) strong .admin-responsive-number span {
+ font-size:inherit;color:inherit;font-weight:inherit;line-height:inherit;
+}
+.staff-statistics .staff-timeline-totals strong[data-kind] {color:var(--series)}
+.staff-statistics .staff-stat-metrics strong[data-color=blue] {color:#2563eb}
+.staff-statistics .staff-stat-metrics strong[data-color=cyan] {color:#0891b2}
+.staff-statistics .staff-stat-metrics strong[data-color=purple] {color:#7c3aed}
+.staff-statistics .staff-stat-metrics strong[data-color=indigo] {color:#4f46e5}
+.staff-statistics .staff-stat-metrics strong[data-color=green] {color:#15803d}
+.staff-statistics .staff-stat-metrics strong[data-color=orange] {color:#b45309}
+.staff-statistics .staff-stat-metrics strong[data-color=red] {color:#dc2626}
+.staff-statistics .staff-stat-metrics strong[data-color=gray] {color:var(--shivanya-color-text-secondary,#64748b)}
+[data-theme=dark] .staff-statistics .staff-stat-metrics strong:is([data-color=blue],[data-color=indigo]) {color:#93c5fd}
+[data-theme=dark] .staff-statistics .staff-stat-metrics strong[data-color=cyan] {color:#67e8f9}
+[data-theme=dark] .staff-statistics .staff-stat-metrics strong[data-color=purple] {color:#d8b4fe}
+[data-theme=dark] .staff-statistics .staff-stat-metrics strong[data-color=green] {color:#86efac}
+[data-theme=dark] .staff-statistics .staff-stat-metrics strong[data-color=orange] {color:#fcd34d}
+[data-theme=dark] .staff-statistics .staff-stat-metrics strong[data-color=red] {color:#fca5a5}
+[data-theme=dark] .staff-statistics [data-kind="created"] {--series:#93c5fd}
+[data-theme=dark] .staff-statistics [data-kind="submitted"] {--series:#c4b5fd}
+[data-theme=dark] .staff-statistics [data-kind="published"] {--series:#86efac}
+.staff-statistics .admin-post-table .staff-stat-count {font-weight:650;font-variant-numeric:tabular-nums}
+.staff-statistics .staff-stat-value-placeholder .staff-loading-number {display:block;height:1em;max-width:100%;width:3ch;margin-inline:auto}
+.staff-statistics .admin-panel-heading.staff-timeline-heading {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;text-align:left}
+.staff-statistics .staff-timeline-heading>div:first-child {min-width:0;text-align:left}
+.staff-statistics .staff-timeline-heading h2 {justify-content:flex-start;text-align:left}
+.staff-statistics .staff-timeline-heading p {text-align:left}
+.staff-statistics .staff-timeline-heading .staff-timeline-modes.management-segmented-tabs {justify-self:end;align-self:start}
+@media(max-width:620px) {
+ .staff-statistics :is(.staff-stat-metrics,.staff-timeline-totals)>div>strong {font-size:24px}
+ .staff-statistics .staff-review-performance .staff-stat-metrics>div:last-child:nth-child(odd) {grid-column:1/-1}
+ .staff-statistics .staff-timeline-heading .staff-timeline-modes.management-segmented-tabs>button {min-width:30px;padding-inline:4px}
+ .staff-statistics .staff-timeline-heading h2 {font-size:13px}
 }

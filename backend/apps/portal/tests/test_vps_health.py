@@ -7,8 +7,10 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
+from subprocess import CompletedProcess
 
-from apps.portal.vps_health import cpu_percent, read_snapshot, write_snapshot
+from apps.portal.vps_health import cpu_percent, network_rates, docker_services, nginx_service, read_snapshot, write_snapshot
 
 
 class VpsHealthTests(TestCase):
@@ -70,3 +72,45 @@ class VpsHealthTests(TestCase):
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o640)
         write_snapshot(self.path, self.data | {"ram_percent": 80})
         self.assertEqual(read_snapshot(self.path, self.now)["status"], "Warning")
+
+    def test_optional_extended_metrics_and_service_state(self):
+        result = self.snapshot(cpu_cores=1, cpu_model="Example CPU",
+                               ram_used_bytes=1024, ram_total_bytes=2048,
+                               disk_used_bytes=4096, disk_total_bytes=8192,
+                               swap_used_bytes=0, swap_total_bytes=0,
+                               load_average=[0.1, 0.2, 0.3], network_rx_bps=1024,
+                               network_tx_bps=512, network_interface="eth0",
+                               services={"nginx": "healthy", "auth_web": "unhealthy", "secret": "healthy"})
+        self.assertEqual(result["status"], "Critical")
+        self.assertEqual(result["cpu_cores"], 1)
+        self.assertEqual(result["ram_used_bytes"], 1024)
+        self.assertEqual(result["services"], {"nginx": "healthy", "auth_web": "unhealthy"})
+        invalid = self.snapshot(ram_used_bytes=400, ram_total_bytes=100, cpu_cores=True,
+                                load_average=[1, 2], network_rx_bps=-1)
+        self.assertNotIn("ram_used_bytes", invalid)
+        self.assertNotIn("cpu_cores", invalid)
+        self.assertNotIn("network_rx_bps", invalid)
+        self.assertNotIn("load_average", invalid)
+
+    def test_network_rates_use_one_interface_and_counter_deltas(self):
+        self.assertEqual(network_rates(("eth0", 10, 20), ("eth0", 110, 60), 2),
+                         {"network_interface": "eth0", "network_rx_bps": 50.0, "network_tx_bps": 20.0})
+        self.assertEqual(network_rates(("eth0", 10, 20), ("eth1", 110, 60), 2), {})
+        self.assertEqual(network_rates(("eth0", 10, 20), ("eth0", 1, 60), 2), {})
+
+    def test_local_service_checks_are_bounded_and_allowlisted(self):
+        output = ("shivanyams\tapi\trunning\tUp 1 hour (healthy)\n"
+                  "shivanya-auth\tweb\texited\tExited (1)\n"
+                  "unrelated\tweb\trunning\tUp (healthy)\n")
+        with patch("apps.portal.vps_health.subprocess.run", return_value=CompletedProcess([], 0, output, "")) as run:
+            states = docker_services()
+            self.assertEqual(states["portal_api"], "healthy")
+            self.assertEqual(states["auth_web"], "unhealthy")
+            self.assertEqual(states["postgres"], "unknown")
+            self.assertNotIn("unrelated", states)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.kwargs["timeout"], 3)
+        for load, state, expected in (("loaded", "active", "healthy"), ("loaded", "failed", "unhealthy"),
+                                      ("not-found", "inactive", "unknown")):
+            with patch("apps.portal.vps_health.subprocess.run", return_value=CompletedProcess([], 0, f"LoadState={load}\\nActiveState={state}\\n".replace("\\n", "\n"), "")):
+                self.assertEqual(nginx_service(), expected)

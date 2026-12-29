@@ -54,12 +54,14 @@ been configured by this development change.
 
 ## Admin detail page
 
-The private `/admin/vps-health` page reads `admin/vps-health/` only on open
-and explicit refresh. This endpoint uses the same validated snapshot reader,
+The private `/admin/vps-health` page reads `admin/vps-health/` on open, manual refresh and every 60 seconds while visible. This endpoint uses the same validated snapshot reader,
 admin permission and private no-store policy. No file path, extra JSON fields,
-collector command, Docker access, or automatic detail polling is exposed.
+collector command, Docker access, or host command execution is exposed.
 Resource links from the Command Center go to their corresponding sections.
 Unconfigured, unavailable and stale states are explicit; no fabricated history.
 The host timer/mount still require separate TASK-006 readiness and TASK-007
 production approval. Additional focused API tests:
 `python manage.py test apps.portal.tests.test_admin_vps_health`.
+
+## Extended lightweight monitoring
+The optional schema-version-1 fields retain old reader compatibility and the 4096-byte bound. CPU logical count/model, 1/5/15-minute load, RAM/disk/swap used and total bytes, and default-route network byte rates share the existing one-second host sample. Disk total uses usable filesystem capacity (used plus available), matching usage percent. No extra sampling sleep or monitoring dependency. The optional host-only --service-health flag uses one bounded local Docker listing for fixed Portal API/web, Auth API/web and PostgreSQL services, plus bounded systemctl show for Nginx load/active state. It replaces the separate database probe when enabled; missing/ambiguous container results remain unknown. Service checks are local readiness, not external uptime. No Docker socket in the Portal API. The Admin summary and detail read the same validated file; detail refreshes once per visible minute and retains the last successful snapshot on request failure. Production activation requires approved timer/mount/permissions, real Linux measurement validation and overhead measurement; history, public probes and alerts remain future work.

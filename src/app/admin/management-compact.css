@@ -138,3 +138,17 @@
  .notification-admin .notification-summary .notification-summary-heading>.notification-finished{grid-column:1/-1;justify-self:center;margin:0;text-align:center;width:100%}
  .notification-admin .notification-summary .notification-summary-heading>.notification-finished .notification-bone{margin-inline:auto}
 }
+
+/* Staff registry's explicit two-column mobile actions override the generic
+   compact header flex layout, regardless of stylesheet import order. */
+@media(max-width:700px){
+ .management-route[data-workspace="admin"] .staff-registry-page .admin-topbar.management-compact-header>.admin-top-actions.staff-header-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:100%;min-width:0;margin:0;
+ }
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>:is(.staff-header-review,.staff-header-statistics,.staff-header-add){
+  width:100%;min-width:0;justify-content:center;align-items:center;white-space:normal;
+ }
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>.staff-header-review{grid-column:1;grid-row:1}
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>.staff-header-statistics{grid-column:2;grid-row:1}
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>.staff-header-add{grid-column:1/-1;grid-row:2}
+}

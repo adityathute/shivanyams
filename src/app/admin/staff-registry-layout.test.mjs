@@ -25,3 +25,11 @@ test("staff registry header, names and icon actions are scoped",()=>{
  assert.match(css,/staff-header-add\{grid-column:1\/-1;grid-row:2\}/);
  assert.match(css,/staff-registry-page .admin-secondary-button:is\(:hover,:focus-visible\)/);
 });
+
+test("staff registry mobile actions override the shared compact header flex cascade",()=>{
+ const compact=read("./management-compact.css");
+ assert.match(compact,/\.management-route\[data-workspace="admin"\] \.staff-registry-page \.admin-topbar\.management-compact-header>\.admin-top-actions\.staff-header-actions\{\s*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(compact,/staff-header-review\{grid-column:1;grid-row:1\}/);
+ assert.match(compact,/staff-header-statistics\{grid-column:2;grid-row:1\}/);
+ assert.match(compact,/staff-header-add\{grid-column:1\/-1;grid-row:2\}/);
+});

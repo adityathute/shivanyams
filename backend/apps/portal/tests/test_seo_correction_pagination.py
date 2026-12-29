@@ -45,13 +45,23 @@ class SeoCorrectionPaginationTests(APITestCase):
         self.assertEqual(len(legacy["rows"]), 100)
         self.assertNotIn("page", legacy)
 
-    def test_staff_queue_keeps_existing_scope_and_response(self):
+    def test_staff_queue_pagination_keeps_own_scope_and_legacy_response(self):
         self.client.force_authenticate(user=ExternalAuthUser("staff", {
             "roles": ["user"], "email_verified": True, "is_deletion_scheduled": False
         }))
         response = self.client.get(reverse("seo-correction-queue"), {"status": "approved", "page": 2})
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["total"], 12)
-        self.assertEqual(len(response.data["rows"]), 12)
-        self.assertNotIn("page", response.data)
-        self.assertTrue(all(row["author_auth_id"] == "staff" for row in response.data["rows"]))
+        self.assertEqual(len(response.data["rows"]), 2)
+        self.assertEqual(response.data["page"], 2)
+        self.assertEqual(response.data["page_size"], 10)
+        first = self.client.get(reverse("seo-correction-queue"), {"status": "approved", "page": 1}).data
+        rows = first["rows"] + response.data["rows"]
+        self.assertEqual(len(rows), 12)
+        self.assertTrue(all(row["author_auth_id"] == "staff" for row in rows))
+        expected = list(PostSeoCorrection.objects.filter(author_auth_id="staff", status="approved")
+                        .order_by("-created_at", "-pk").values_list("pk", flat=True))
+        self.assertEqual([row["id"] for row in rows], expected)
+        legacy = self.client.get(reverse("seo-correction-queue"), {"status": "approved"}).data
+        self.assertNotIn("page", legacy)
+        self.assertEqual([row["id"] for row in legacy["rows"]], expected)

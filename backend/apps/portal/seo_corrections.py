@@ -200,8 +200,8 @@ class SeoCorrectionQueue(PrivateStaffView):
         if status not in ("pending_review", "approved", "rejected"):
             raise ValidationError("Invalid status.")
         queryset = queryset.filter(status=status).order_by("-created_at", "-pk")
-        # The Admin queue opts in to fixed ten-row pages. Preserve the legacy
-        # response for existing callers and the Staff corrections view.
+        # Both admin and staff queues opt in to pagination; keep the legacy
+        # response for callers that do not supply a page.
         if "page" in request.query_params:
             try:
                 requested = int(request.query_params["page"])

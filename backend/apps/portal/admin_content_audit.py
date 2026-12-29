@@ -126,10 +126,11 @@ class AdminContentAudit(PrivateStaffView):
                 if run_id:
                     progress = AuditRunProgress(run_id)
                     progress.update(0, None, "preparing")
+                checked_at = timezone.now().isoformat()
                 rows, tags = build_published_audit(max_posts=MAX_POSTS, **({"progress": progress.update} if progress else {}))
                 payload = {
                     "audit_version": AUDIT_VERSION,
-                    "checked_at": timezone.now().isoformat(),
+                    "checked_at": checked_at,
                     "compared_published_posts": len(rows),
                     "priorities": dict(Counter(row["priority"] for row in rows)),
                     "rows": rows,
@@ -144,7 +145,7 @@ class AdminContentAudit(PrivateStaffView):
             if progress:
                 progress.update(len(rows), len(rows), "complete")
             from .content_verification import decorate_catalogue
-            return Response(decorate_catalogue(payload))
+            return Response(decorate_catalogue(saved_report()))
         except AuditCapacityError as exc:
             return Response({"detail": str(exc)}, status=422)
         finally:

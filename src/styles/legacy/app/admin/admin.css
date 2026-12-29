@@ -4294,6 +4294,37 @@ dialog.admin-post-import-dialog::backdrop {
 /* Shared post and website SEO audit design. */
 .seo-audit-score-button { display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;padding:2px;border-radius:50%;cursor:pointer;vertical-align:middle;color:inherit; }
 .seo-audit-score-button:hover { background:var(--shivanya-color-surface-hover,#eef2f7); }
+/* Keep the hover surface on the ring, not around the stale caption. */
+.admin-management-table .seo-audit-score-button {
+  display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:0; padding:0; border:0; border-radius:8px; background:transparent;
+  min-width:48px; box-shadow:none; vertical-align:middle;
+}
+.admin-management-table .seo-audit-score-button:hover,
+.admin-management-table .seo-audit-score-button:active {
+  background:transparent; box-shadow:none;
+}
+.admin-management-table .seo-audit-score-button .admin-table-seo {
+  border-radius:50%; transition:background-color 150ms ease;
+}
+.admin-management-table .seo-audit-score-button:hover .admin-table-seo {
+  background:color-mix(in srgb,currentColor 8%,transparent);
+}
+.admin-management-table .admin-audit-stale-label {
+  display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  font-size:10px; font-weight:500; line-height:12px; white-space:nowrap;
+  color:#b45309; margin:0; padding:0;
+}
+.admin-management-table .admin-audit-stale-label svg {
+  display:block; width:10px; height:10px; flex:none;
+}
+.admin-management-table .seo-audit-score-button:hover .admin-audit-stale-label {
+  text-decoration:underline; text-underline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .admin-management-table .seo-audit-score-button .admin-table-seo { transition:none; }
+}
+
 .seo-audit-score-button:focus-visible,.seo-audit-count:focus-visible,.seo-audit-tabs button:focus-visible { outline:2px solid #075be8;outline-offset:2px; }
 .seo-audit-dialog { width:min(900px,calc(100vw - 32px));max-width:none;max-height:90dvh;padding:0;border:1px solid var(--admin-border,#e0e5ec);border-radius:14px;background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text,#1b304d);box-shadow:0 24px 80px rgba(15,23,42,.24);overflow:hidden;margin:auto; }
 .seo-audit-dialog::backdrop { background:rgba(15,23,42,.55); backdrop-filter:blur(6px); }

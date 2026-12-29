@@ -1,0 +1,60 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.content_verification import eligible_exception
+from apps.portal.duplicate_content import AUDIT_VERSION
+from apps.portal.models import Category, ContentVerification, Post
+
+
+class ContentVerificationTests(APITestCase):
+    def setUp(self):
+        category = Category.objects.create(slug="jobs", name_en="Jobs")
+        self.post = Post.objects.create(category=category, slug="verification-job",
+                                       title_en="Verification job", status=Post.Status.PUBLISHED,
+                                       published_at=timezone.now())
+        self.finding = "Review application closing date; may be open-ended"
+        self.report = {"audit_version": AUDIT_VERSION,
+                       "checked_at": (timezone.now() + timedelta(seconds=1)).isoformat(),
+                       "rows": [{"post_id": self.post.pk, "issues": self.finding}]}
+        self.url = reverse("content-verification", args=[self.post.pk])
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+
+    def payload(self):
+        return {"revision": self.post.updated_at.isoformat(), "finding": self.finding,
+                "decision": "not_specified", "source_url": "https://example.gov.in/notice.pdf",
+                "reason": "The notice does not specify a final closing date."}
+
+    def test_exception_requires_evidence_and_exact_revision(self):
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report):
+            self.assertEqual(self.client.post(self.url, {**self.payload(), "source_url": ""}, format="json").status_code, 400)
+            self.assertEqual(self.client.post(self.url, {**self.payload(), "revision": "old"}, format="json").status_code, 400)
+            response = self.client.post(self.url, self.payload(), format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(response.data["state"], "current")
+            self.assertEqual(ContentVerification.objects.count(), 1)
+            self.post.title_en = "Edited"
+            self.post.save(update_fields=["title_en", "updated_at"])
+            response = self.client.get(self.url)
+            self.assertEqual(response.data["history"][0]["state"], "stale")
+
+    def test_latest_decision_controls_readiness_without_hiding_original_finding(self):
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report), patch("apps.portal.adsense_readiness.saved_report", return_value=self.report):
+            self.assertEqual(self.client.post(self.url, self.payload(), format="json").status_code, 201)
+            row = self.client.get(reverse("adsense-readiness")).data["posts"][0]
+            self.assertEqual(row["findings"][0]["issue"], self.finding)
+            self.assertEqual(row["findings"][0]["status"], "resolved_manually")
+            self.assertEqual(row["status"], "manual_review_required")
+            self.assertEqual(self.client.post(self.url, {**self.payload(), "decision": "correction_required"}, format="json").status_code, 201)
+            row = self.client.get(reverse("adsense-readiness")).data["posts"][0]
+            self.assertEqual(row["findings"][0]["status"], "review_required")
+
+    def test_non_admin_and_non_exception_findings(self):
+        self.assertFalse(eligible_exception("Missing title"))
+        self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, self.payload(), format="json").status_code, 403)

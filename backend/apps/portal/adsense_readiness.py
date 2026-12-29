@@ -8,7 +8,8 @@ from rest_framework.response import Response
 from .admin_content_audit import saved_report, staff_safe_row
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import MANUAL_EDITORIAL_CHECKS, editorial_severity
-from .models import Post
+from .models import ContentVerification, Post
+from .content_verification import resolves_finding
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -75,7 +76,7 @@ def website_checks():
     ]
 
 
-def post_readiness(row, freshness):
+def post_readiness(row, freshness, resolved=()):
     flags = (row or {}).get("issues") or ""
     flags = flags.split(" | ") if isinstance(flags, str) else flags
     findings = []
@@ -84,13 +85,13 @@ def post_readiness(row, freshness):
             continue
         priority = editorial_severity(flag)
         if priority is not None:
-            findings.append({"issue": flag, "priority": priority, "status": "review_required"})
+            findings.append({"issue": flag, "priority": priority, "status": "resolved_manually" if flag in resolved else "review_required"})
     advice = (row or {}).get("editorial_notes") or ""
     advice = advice.split(" | ") if isinstance(advice, str) else advice
     return {
         "advisory_observations": [note for note in advice if note],
         "status": "not_checked" if not row else "stale" if freshness == "stale"
-                  else "review_required" if findings else "manual_review_required",
+                  else "review_required" if any(item["status"] == "review_required" for item in findings) else "manual_review_required",
         "findings": findings,
         "manual_checks": list(MANUAL_EDITORIAL_CHECKS),
         "limitations": "Advisory saved evidence only; no Google approval prediction.",
@@ -110,14 +111,20 @@ class AdsenseReadiness(PrivateStaffView):
         snapshot = saved_report() or {}
         checked = parse_datetime(snapshot["checked_at"]) if snapshot.get("checked_at") else None
         rows = {row["post_id"]: row for row in snapshot.get("rows", [])}
+        # Latest decision wins, including a subsequent rejection of an exception.
+        latest = {}
+        for record in ContentVerification.objects.filter(post_id__in=posts.values("pk")).order_by("-id").iterator(chunk_size=500):
+            latest.setdefault(record.post_id, {}).setdefault(record.finding, record)
         results = []
         for post in posts.values("id", "slug", "title_en", "category__slug", "updated_at").order_by("id"):
             row = rows.get(post["id"])
             if row and not admin:
                 row = staff_safe_row(row)
             freshness = "stale" if row and (not checked or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
+            resolved = {finding for finding, record in latest.get(post["id"], {}).items()
+                        if freshness == "current" and resolves_finding(record, post["updated_at"])}
             results.append({"post_id": post["id"], "slug": post["slug"], "title": post["title_en"],
-                            "category": post["category__slug"], **post_readiness(row, freshness)})
+                            "category": post["category__slug"], **post_readiness(row, freshness, resolved)})
         return Response({"checked_at": snapshot.get("checked_at"), "audit_version": snapshot.get("audit_version"), "policies": POLICIES,
                          "website_checks": website_checks() if admin else [],
                          "summary": dict(Counter(row["status"] for row in results)),

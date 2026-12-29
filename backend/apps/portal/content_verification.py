@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from .admin_content_audit import saved_report, snapshot_stale
 from .duplicate_content import AUDIT_VERSION
+from .editorial_quality import editorial_severity
 from .models import ContentVerification, Post
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
@@ -39,7 +40,11 @@ def serialize_record(record, revision):
 
 def resolves_finding(record, revision):
     return (record.decision in RESOLVED and verification_state(record, revision) == "current"
-            and record.finding.startswith(RESOLVABLE_PREFIXES))
+            and eligible_exception(record.finding))
+
+
+def eligible_exception(finding):
+    return editorial_severity(finding) == "review" and finding.startswith(RESOLVABLE_PREFIXES)
 
 
 class ContentVerificationView(PrivateStaffView):
@@ -72,7 +77,7 @@ class ContentVerificationView(PrivateStaffView):
         source, reason = data["source_url"].strip(), data["reason"].strip()
         if finding not in finding_list(row) or decision not in DECISIONS or not reason or len(reason) > 2000:
             raise ValidationError("Select an existing finding, valid decision and reason (maximum 2000 characters).")
-        if decision in RESOLVED and not finding.startswith(RESOLVABLE_PREFIXES):
+        if decision in RESOLVED and not eligible_exception(finding):
             raise ValidationError("This finding requires correction, not a missing-information exception.")
         if decision in RESOLVED | {"verified"} and not source:
             raise ValidationError("Source evidence is required.")

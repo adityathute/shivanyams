@@ -47,6 +47,8 @@ def saved_report():
 
 
 def snapshot_stale(post, report):
+    if report.get("audit_version") != AUDIT_VERSION:
+        return True
     try:
         checked = parse_datetime(report.get("checked_at") or "")
         if checked and timezone.is_naive(checked):
@@ -226,7 +228,7 @@ class ContentAuditScores(PrivateStaffView):
         except (TypeError, ValueError):
             checked = None
         result = {key: {**value, "checked_at": checked_at,
-            "stale": checked is None or bool(updated[key] and updated[key] > checked)}
+            "stale": bool(value.get("stale")) or checked is None or bool(updated[key] and updated[key] > checked)}
             for key, value in scores.items() if key in ids}
         # A new post has no catalogue score. Give visible rows a provisional
         # document-only score without silently running a full catalogue audit.

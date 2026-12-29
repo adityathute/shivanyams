@@ -165,7 +165,7 @@ class PostExportManagerTests(APITestCase):
         docs = self.documents(self.part(plan.data["token"], admin=True))
         self.assertEqual(docs[0]["post"]["title_en"], "Public")
         self.assertFalse(docs[0]["_reports"]["content_audit"]["export_contains_pending_revision"])
-        self.assertEqual(docs[0]["_reports"]["content_audit"]["expected_audit_version"], 8)
+        self.assertEqual(docs[0]["_reports"]["content_audit"]["expected_audit_version"], 9)
 
     def test_quality_filters_and_revision_scope(self):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))

@@ -140,7 +140,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
       <AuditOverviewHeading busy={busy} disabled={restoring} onRefresh={()=>void run()}/>
       {error&&<p className="admin-error" role="alert">{error}{report?" Previous report retained; current evidence is not verified.":""}</p>}
       {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
-      {report&&(report.audit_version??3)<8&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the V8 editorial and quality findings.</p>}
+      {report&&(report.audit_version??3)<9&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the V9 editorial and quality findings.</p>}
       {report&&<><div className="audit-summary">
         <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}

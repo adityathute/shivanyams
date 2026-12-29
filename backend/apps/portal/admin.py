@@ -368,7 +368,46 @@ class ReadOnlyActivityAdmin(admin.ModelAdmin):
         return False
 
 
-class PostDetailAdmin(admin.ModelAdmin):
+class RelatedContentAdmin(admin.ModelAdmin):
+    """Refresh parent revisions for standalone Django admin content edits."""
+    content_parent_path = "post_id"
+
+    def parent_id(self, obj):
+        value = obj
+        for field in self.content_parent_path.split("."):
+            value = getattr(value, field, None)
+            if value is None:
+                break
+        return value
+
+    def save_model(self, request, obj, form, change):
+        from .content_index_signals import touch_content_revision
+        previous = self.model.objects.filter(pk=obj.pk).first() if change else None
+        super().save_model(request, obj, form, change)
+        touch_content_revision({pk for pk in (self.parent_id(obj), self.parent_id(previous)) if pk})
+
+    def save_related(self, request, form, formsets, change):
+        from .content_index_signals import touch_content_revision
+        super().save_related(request, form, formsets, change)
+        pk = self.parent_id(form.instance)
+        if pk:
+            touch_content_revision([pk])
+
+    def delete_model(self, request, obj):
+        from .content_index_signals import touch_content_revision
+        pk = self.parent_id(obj)
+        super().delete_model(request, obj)
+        if pk:
+            touch_content_revision([pk])
+
+    def delete_queryset(self, request, queryset):
+        from .content_index_signals import touch_content_revision
+        ids = set(queryset.values_list(self.content_parent_path.replace(".", "__"), flat=True))
+        super().delete_queryset(request, queryset)
+        touch_content_revision(ids)
+
+
+class PostDetailAdmin(RelatedContentAdmin):
     list_display = ("post", "created_at", "updated_at")
     search_fields = ("post__title_en", "post__slug")
     autocomplete_fields = ("post",)
@@ -568,7 +607,8 @@ class JobPostFeeInline(admin.TabularInline):
 
 
 @admin.register(JobPost)
-class JobPostAdmin(admin.ModelAdmin):
+class JobPostAdmin(RelatedContentAdmin):
+    content_parent_path = "job.post_id"
     list_display = (
         "post_number",
         "post_name_en",
@@ -605,7 +645,8 @@ class JobPostAdmin(admin.ModelAdmin):
     inlines = (JobPostEducationInline, JobPostFeeInline)
 
 @admin.register(JobVacancyBreakdown)
-class JobVacancyBreakdownAdmin(admin.ModelAdmin):
+class JobVacancyBreakdownAdmin(RelatedContentAdmin):
+    content_parent_path = "job.post_id"
     list_display = ("job", "category_name_en", "vacancies", "sort_order")
     search_fields = ("job__post__title_en", "category_name_en")
     autocomplete_fields = ("job",)
@@ -674,7 +715,7 @@ class ToolDetailsAdmin(PostDetailAdmin):
 
 
 @admin.register(PostLink)
-class PostLinkAdmin(admin.ModelAdmin):
+class PostLinkAdmin(RelatedContentAdmin):
     list_display = ("name_en", "post", "url", "sort_order", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name_en", "name_mr", "name_hi", "post__title_en", "url")
@@ -685,7 +726,7 @@ class PostLinkAdmin(admin.ModelAdmin):
 
 
 @admin.register(PostDate)
-class PostDateAdmin(admin.ModelAdmin):
+class PostDateAdmin(RelatedContentAdmin):
     list_display = (
         "label_en",
         "post",
@@ -812,7 +853,7 @@ class PostDateAdmin(admin.ModelAdmin):
 
 
 @admin.register(PostResource)
-class PostResourceAdmin(admin.ModelAdmin):
+class PostResourceAdmin(RelatedContentAdmin):
     list_display = (
         "title_en",
         "post",
@@ -830,7 +871,8 @@ class PostResourceAdmin(admin.ModelAdmin):
 
 
 @admin.register(PostRelation)
-class PostRelationAdmin(admin.ModelAdmin):
+class PostRelationAdmin(RelatedContentAdmin):
+    content_parent_path = "source_post_id"
     list_display = ("source_post", "relation_type", "target_post", "sort_order")
     list_filter = ("relation_type",)
     search_fields = (
@@ -1016,7 +1058,7 @@ class PostStatusHistoryAdmin(admin.ModelAdmin):
 
 # Additional content, moderation, analytics and inbox models.
 @admin.register(PostRequiredDocument)
-class PostRequiredDocumentAdmin(admin.ModelAdmin):
+class PostRequiredDocumentAdmin(RelatedContentAdmin):
     list_display = ("name_en", "post", "category", "requirement", "is_active", "sort_order")
     list_filter = ("category", "requirement", "is_active")
     search_fields = ("name_en", "name_mr", "name_hi", "post__title_en")
@@ -1026,7 +1068,7 @@ class PostRequiredDocumentAdmin(admin.ModelAdmin):
 
 
 @admin.register(PostPhotoRequirement)
-class PostPhotoRequirementAdmin(admin.ModelAdmin):
+class PostPhotoRequirementAdmin(RelatedContentAdmin):
     list_display = ("post", "photo_type", "photo_size", "photo_quantity", "is_active", "sort_order")
     list_filter = ("photo_type", "is_active")
     search_fields = ("post__title_en", "photo_size", "other_specifications")
@@ -1036,7 +1078,7 @@ class PostPhotoRequirementAdmin(admin.ModelAdmin):
 
 
 @admin.register(PostSignatureRequirement)
-class PostSignatureRequirementAdmin(admin.ModelAdmin):
+class PostSignatureRequirementAdmin(RelatedContentAdmin):
     list_display = ("post", "signature_type", "signature_format", "signature_size", "is_active", "sort_order")
     list_filter = ("signature_type", "is_active")
     search_fields = ("post__title_en", "signature_format", "signature_size", "other_specifications")

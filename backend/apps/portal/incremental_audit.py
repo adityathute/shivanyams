@@ -82,7 +82,3 @@ def score_summary(result):
     return {"score": content_audit_score(row), "priority": row["priority"],
             "checked_at": result["checked_at"], "scope": "indexed", "stale": False,
             "document_only": False}
-
-
-def prefer_indexed(full_current, result):
-    return bool(result and not full_current)

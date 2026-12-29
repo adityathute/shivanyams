@@ -75,3 +75,12 @@ class AdminLiveTerminalTests(APITestCase):
         before = ExcludedTrafficEvent.objects.count()
         self.client.post(reverse("track-website-view"), {"visitor_id": "demo-browser", "path": "/admin/live/demo"}, format="json")
         self.assertEqual(ExcludedTrafficEvent.objects.count(), before)
+
+    def test_terminal_and_demo_routes_are_not_tracked(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        before = ExcludedTrafficEvent.objects.count()
+        for path in ("/admin/live", "/admin/live/demo", "/admin/terminal"):
+            response = self.client.post(reverse("track-website-view"), {"visitor_id": "test-browser", "path": path}, format="json")
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.data["tracked"])
+        self.assertEqual(ExcludedTrafficEvent.objects.count(), before)

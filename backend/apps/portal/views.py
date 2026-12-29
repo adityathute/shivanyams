@@ -2589,7 +2589,7 @@ class TrackWebsiteView(APIView):
         if len(visitor_id) > 128:
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
         route = path.split("?", 1)[0].split("#", 1)[0].rstrip("/")
-        if route == "/admin/live" or route.startswith("/admin/live/"):
+        if route in ("/admin/live", "/admin/terminal") or route.startswith(("/admin/live/", "/admin/terminal/")):
             return Response({"tracked": False})
         if route == "/admin" or route.startswith("/admin/"):
             if IsPortalAdmin().has_permission(request, self):

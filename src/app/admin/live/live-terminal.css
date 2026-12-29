@@ -39,3 +39,5 @@
 .lt-dialog-body h3{margin:16px 0 5px;font-size:12px;color:#74ff9c}.lt-ref-row{display:grid;grid-template-columns:minmax(70px,1fr) minmax(50px,2fr) auto;gap:9px;align-items:center;padding:6px 0;border-bottom:1px solid #102b18}.lt-ref-row span{overflow-wrap:anywhere}.lt-ref-row i{height:4px;background:#0c2514;overflow:hidden}.lt-ref-row i b{display:block;height:100%;background:#21be52}.lt-ref-row strong{color:#87ffa8}
 @media(max-width:700px){.live-terminal-viewport{--terminal-row-height:30px}.live-terminal header,.live-terminal-info,.live-terminal footer,.lt-demo-controls{padding:8px}.live-terminal .lt-brand{font-size:12px}.live-terminal td{font-size:11px}.live-terminal table{min-width:890px}.live-terminal .lt-time{width:76px}.live-terminal .lt-traffic{width:105px}.live-terminal .lt-ip{width:130px}.live-terminal .lt-ref{width:100px}.live-terminal .lt-count{width:100px}.live-terminal footer{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.live-terminal *,.lt-dialog *{animation:none!important}}
+
+.lt-demo-controls .lt-demo-sampling{font-size:10px;color:#93ffae;letter-spacing:.2px}

@@ -1,7 +1,15 @@
 import type { Row, PageDetails } from "./terminal-types";
 
-export type DemoSpeed="idle"|"slow"|"fast"|"heavy";
-export const speeds:Record<DemoSpeed,number>={idle:0,slow:0.25,fast:3,heavy:12};
+export type DemoSpeed="idle"|"slow"|"fast"|"heavy"|"fullHeavy"|"peak";
+export const speeds:Record<DemoSpeed,number>={idle:0,slow:0.25,fast:3,heavy:12,fullHeavy:100,peak:10000};
+export const demoModes:readonly {id:DemoSpeed;label:string}[]=[{id:"idle",label:"Idle · 0/s"},{id:"slow",label:"Slow · 0.25/s"},{id:"fast",label:"Fast · 3/s"},{id:"heavy",label:"Heavy · 12/s"},{id:"fullHeavy",label:"Full Heavy · 100/s"},{id:"peak",label:"Peak · 10,000/s"}];
+
+// Elapsed visible time drives the count, not the number of timer callbacks.
+export function demoBudget(elapsedMs:number,pace:number,remainder:number){
+ const available=Math.max(0,elapsedMs)*pace/1000+remainder;
+ const events=Math.floor(available);
+ return {events,remainder:available-events};
+}
 const samples=[
  ["Homepage","/","public","Google"],["Guide — How to Download Aadhaar Card","/guides/aadhaar-card-download","public","Internal"],
  ["Admin — Achievements","/admin/achievements","admin",null],["Job — MPSC Recruitment 2026","/jobs/mpsc-recruitment-2026","registered","WhatsApp"],
@@ -24,9 +32,14 @@ export function createDemo(){
   const user_views=identity?users.get(identity)??1:null;
   return {id:"demo:"+id,time:new Date().toISOString(),page,path,traffic,agent:traffic==="search_bot"?"Googlebot":traffic==="ai_bot"?"OAI-SearchBot":"",verification:"simulated",ip,referrer,user_views,total_views:details.views,event_page_views:details.views,event_user_views:user_views};
  }
+ function advance(events:number):Row|null{
+  let latest:Row|null=null;
+  for(let i=0;i<events;i++)latest=next();
+  return latest;
+ }
  function details(row:Row):PageDetails{
   const data=pages.get(row.path??"");
   return {page:row.page,path:row.path,total_views:data?.views??0,unique_ips:data?.ips.size??0,unique_visitors:data?.visitors.size??0,registered_visitors:data?.registered.size??0,referrers:[...(data?.refs??new Map<string,number>())].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,views])=>({name,views}))};
  }
- return {next,details,total:()=>total};
+ return {next,advance,details,total:()=>total};
 }

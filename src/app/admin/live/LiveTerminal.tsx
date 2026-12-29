@@ -5,7 +5,7 @@ import { useAuth } from "shivanya-auth";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { count, type Row, type Snapshot } from "./terminal-types";
-import { createDemo, speeds, type DemoSpeed } from "./terminal-demo";
+import { createDemo, speeds, demoModes, demoBudget, type DemoSpeed } from "./terminal-demo";
 import { TerminalPageDetails } from "./TerminalPageDetails";
 import "./live-terminal.css";
 
@@ -86,15 +86,34 @@ function Stream({account,demo}:{account:string;demo:boolean}){
    }catch{if(!controller.signal.aborted){failures++;setState("RECONNECTING");}}
    finally{running=false;if(!controller.signal.aborted)pollTimer=window.setTimeout(poll,failures?Math.min(30000,5000*failures):5000);}
   };
+  let demoClock=performance.now(),demoRemainder=0,previousSpeed=speedRef.current;
   const runDemo=()=>{
    if(controller.signal.aborted)return;
-   const pace=speeds[speedRef.current];setRate(pace);
-   if(pace&&!document.hidden&&simulator.current){
-    const row=simulator.current.next();queue.push(row);startReveal();
+   const now=performance.now(),mode=speedRef.current,pace=speeds[mode];
+   const changed=mode!==previousSpeed;
+   const elapsed=changed||document.hidden?0:Math.min(now-demoClock,1000);
+   demoClock=now;previousSpeed=mode;
+   if(changed||document.hidden)demoRemainder=0;
+   setRate(pace);
+   if(!document.hidden&&pace&&simulator.current){
+    const budget=demoBudget(elapsed,pace,demoRemainder);
+    demoRemainder=budget.remainder;
+    const row=simulator.current.advance(budget.events);
+    if(row){
+     // Every generated view contributes to totals. At stress rates, render only
+     // the most recent event per display tick, never enqueue thousands of DOM rows.
+     const motion=pace>=100?25:Math.min(300,Math.floor(850/pace));
+     if(pace<100)previousPositions.current=new Map(Array.from(viewport.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-event-id]")??[]).map(el=>[el.dataset.eventId??"",el.getBoundingClientRect().top]));
+     else previousPositions.current=new Map();
+     displayedTotal=simulator.current.total();
+     setDuration(motion);setFresh(row.id);setTotal(displayedTotal);
+     setRows(old=>[row,...old].slice(0,100));
+     if(viewport.current)viewport.current.scrollTop=0;
+    }
    }
-   demoTimer=window.setTimeout(runDemo,pace?Math.max(40,1000/pace):150);
+   demoTimer=window.setTimeout(runDemo,pace>=100?40:50);
   };
-  const resume=()=>{if(!document.hidden){startReveal();if(!demo){window.clearTimeout(pollTimer);void poll();}}};
+  const resume=()=>{if(demo){demoClock=performance.now();demoRemainder=0;return;}if(!document.hidden){startReveal();window.clearTimeout(pollTimer);void poll();}};
   if(demo){
    simulator.current=createDemo();const sample=Array.from({length:30},()=>simulator.current!.next()).reverse();
    displayedTotal=simulator.current.total();setRows(sample);setTotal(displayedTotal);setState("DEMO");runDemo();
@@ -106,7 +125,7 @@ function Stream({account,demo}:{account:string;demo:boolean}){
  return <main className="live-terminal" aria-label="Administrator live traffic terminal" style={{"--lt-motion":duration+"ms"} as CSSProperties}>
   <header><Brand/><span className="live-terminal-status" data-state={state}><i/> {state}</span></header>
   <div className="live-terminal-info"><span><b>{rate.toFixed(2)}</b> views/s</span><span>TOTAL VIEWS: <b>{count(total)}</b></span><span>LAST VIEW: <b>{rows[0]?dateTime.format(new Date(rows[0].time))+" IST":"-"}</b></span></div>
-  {demo&&<div className="lt-demo-controls"><span>LOCAL SIMULATION · NO ANALYTICS WRITES</span>{(["idle","slow","fast","heavy"] as const).map(mode=><button type="button" key={mode} aria-pressed={speed===mode} onClick={()=>setSpeed(mode)}>{mode}</button>)}</div>}
+  {demo&&<div className="lt-demo-controls"><span>LOCAL SIMULATION · NO ANALYTICS WRITES</span>{demoModes.map(mode=><button type="button" key={mode.id} aria-pressed={speed===mode.id} onClick={()=>setSpeed(mode.id)}>{mode.label}</button>)}{speeds[speed]>=100&&<span className="lt-demo-sampling">STRESS MODE · SAMPLED ROWS / FULL SIMULATED COUNTS</span>}</div>}
   <div className="live-terminal-viewport" ref={viewport}>
    <table><colgroup><col className="lt-time"/><col className="lt-page"/><col className="lt-traffic"/><col className="lt-ip"/><col className="lt-ref"/><col className="lt-count"/><col className="lt-count"/></colgroup>
    <thead ref={tableHead}><tr>{["TIME IST","PAGE / POST","TRAFFIC","IP ADDRESS","REFERRER","PAGE VIEWS","USER VIEWS"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>

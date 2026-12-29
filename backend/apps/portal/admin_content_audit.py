@@ -185,7 +185,9 @@ class PublishedContentAuditDetail(PrivateStaffView):
             # Cross-post evidence may mention posts outside the staff member's scope.
             row = staff_safe_row(row)
         return Response({"checked_at": (report or {}).get("checked_at"), "row": row,
-                         "cross_post_details_restricted": not admin})
+                         "cross_post_details_restricted": not admin,
+                         "stale": snapshot_stale(post, report) if row and report else None,
+                         "compared_published_posts": (report or {}).get("compared_published_posts")})
 
 
 class ContentAuditScores(PrivateStaffView):

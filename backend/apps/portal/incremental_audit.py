@@ -4,7 +4,9 @@ from django.utils import timezone
 
 from .content_audit_score import content_audit_score
 from .content_index import INDEX_VERSION, compare_document, published, pending_index, obsolete_index
-from .duplicate_content import AUDIT_VERSION
+from .duplicate_content import AUDIT_VERSION, comparison_findings
+
+RESULT_VERSION = 2
 from .editorial_quality import editorial_priority
 from .models import ContentComparisonInvalidation, ContentIncrementalAudit
 
@@ -18,16 +20,20 @@ def calculate(post, pending=None):
     row = audit_rows([(post.pk, post.category.slug, data)])[0]
     comparison = compare_document(post.category.slug, data, post.pk)
     issues = [item for item in row["issues"].split(" | ") if item]
+    kinds = set()
     if comparison["exact_flags"]["narrative"]:
-        issues.append("Exact normalized narrative across posts; verify distinct facts and purpose")
+        kinds.add("exact narrative")
     if comparison["near_narrative_found"]:
-        issues.append("Similar multilingual narrative across posts; inspect matching posts")
-    if comparison["exact_flags"]["passage"]:
-        issues.append("Identical substantial passage across posts; review for generic or justified shared text")
+        kinds.add("near narrative")
+    issues.extend(comparison_findings(kinds, comparison["repeated_passages"],
+                                      comparison["shared_words"], comparison["shared_percentages"]))
+    row["repeated_passages"] = comparison["repeated_passages"]
+    for lang, percentage in comparison["shared_percentages"].items():
+        row["shared_narrative_pct_" + lang] = percentage
     row.update(issues=" | ".join(issues), priority=editorial_priority(issues))
     row["audit_score"] = content_audit_score(row)
-    return {"row": row, "checked_at": started.isoformat(), "indexed_comparison": comparison,
-            "snapshot": False, "limitations": "Bounded indexed score, not full catalogue evidence; concentrated shared narrative and other catalogue checks may differ."}
+    return {"result_version": RESULT_VERSION, "row": row, "checked_at": started.isoformat(), "indexed_comparison": comparison,
+            "snapshot": False, "limitations": "Bounded indexed score, not full catalogue evidence; bounded candidate selection and other catalogue checks may differ."}
 
 
 def refresh_post(post):
@@ -55,6 +61,8 @@ def refresh_post(post):
 def pending_posts():
     return published().filter(
         Q(contentincrementalaudit__isnull=True) |
+        Q(contentincrementalaudit__result__result_version__isnull=True) |
+        ~Q(contentincrementalaudit__result__result_version=RESULT_VERSION) |
         ~Q(contentincrementalaudit__result__indexed_comparison__coverage_complete=True) |
         ~Q(contentincrementalaudit__revision=F("updated_at")) |
         ~Q(contentincrementalaudit__index_version=INDEX_VERSION) |
@@ -74,7 +82,7 @@ def current_results(post_ids):
     ).filter(Q(post__contentcomparisoninvalidation__isnull=True) |
              Q(post__contentcomparisoninvalidation__changed_at__lte=F("checked_at")))
     return {record.post_id: record.result for record in records.iterator(chunk_size=100)
-            if record.result.get("row") and record.result.get("indexed_comparison", {}).get("coverage_complete")}
+            if record.result.get("result_version") == RESULT_VERSION and record.result.get("row") and record.result.get("indexed_comparison", {}).get("coverage_complete")}
 
 
 def score_summary(result):

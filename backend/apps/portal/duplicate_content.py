@@ -136,3 +136,17 @@ def duplicate_evidence(records, progress=None):
             record(left, right, language, "similar topic", score)
     return {post_id: sorted(values.values(), key=lambda row: (-row[0], -row[1], row[2], row[3]))[:MAX_EVIDENCE]
             for post_id, values in best.items()}
+
+
+def comparison_findings(kinds, repeated, shared_words, percentages):
+    """Shared scoring rules; candidate selection and coverage remain separate."""
+    findings = []
+    if "exact narrative" in kinds:
+        findings.append("Exact normalized narrative across posts; verify distinct facts and purpose")
+    if "near narrative" in kinds:
+        findings.append("Similar multilingual narrative across posts; inspect matching posts")
+    if repeated:
+        findings.append("Identical substantial passage across posts; review for generic or justified shared text")
+    if any(shared_words.get(lang, 0) >= 90 and percentages.get(lang, 0) >= 35 for lang in LANGUAGES):
+        findings.append("Review concentrated shared narrative; distinguish reusable official facts from generic template filler")
+    return findings

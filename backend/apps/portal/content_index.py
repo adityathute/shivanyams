@@ -38,7 +38,7 @@ def document_keys(category, data, signatures=None):
     keys = {}
     def put(kind, language, value):
         digest = sha256(f"{kind}:{language}:{value}".encode()).hexdigest()
-        keys[digest] = {"kind": kind, "language": language}
+        keys[digest] = {"kind": kind, "language": language, **({"words": len(value.split())} if kind == "passage" else {})}
     for language in LANGUAGES:
         parts = {text for text, _, _ in located_passages({
             "body_" + language: data.get("body_" + language, ""),
@@ -126,6 +126,8 @@ def compare_document(category, data, post_id=0):
         [:MAX_NEAR_CANDIDATES + 1])
     truncated = len(candidates) > MAX_NEAR_CANDIDATES
     candidate_ids = [item["post_id"] for item in candidates[:MAX_NEAR_CANDIDATES]]
+    exact_pairs = set(matches.filter(key__in=[key for key, item in keys.items() if item["kind"] == "narrative"]).values_list("post_id", "key"))
+    exact_languages = {(pk, keys[key]["language"]) for pk, key in exact_pairs}
     near = []
     from .management.commands.audit_published_content import audit_post_document
     for candidate in current.filter(pk__in=candidate_ids).select_related("category").iterator(chunk_size=16):
@@ -133,7 +135,7 @@ def compare_document(category, data, post_id=0):
         document_keys(candidate.category.slug, audit_post_document(candidate), other)
         for (language, kind), tokens in signatures.items():
             previous = other.get((language, kind), frozenset())
-            if not tokens or not previous:
+            if (candidate.pk, language) in exact_languages or not tokens or not previous:
                 continue
             if kind == "similar topic" and category != candidate.category.slug and category in WORKFLOW and candidate.category.slug in WORKFLOW:
                 continue
@@ -144,7 +146,18 @@ def compare_document(category, data, post_id=0):
     # Determine scoring presence independently of the bounded evidence sample.
     exact_flags = {kind: matches.filter(key__in=[key for key, item in keys.items() if item["kind"] == kind]).exists()
                    for kind in ("passage", "narrative")}
-    return {"scope": "indexed exact and bounded lexical similarity", "published_posts": total, "indexed_posts": indexed,
+    passage_keys = {key: item for key, item in keys.items() if item["kind"] == "passage"}
+    frequencies = dict(matches.filter(key__in=passage_keys).values("key").annotate(total=Count("post_id")).values_list("key", "total"))
+    totals = {lang: 0 for lang in LANGUAGES}
+    shared = dict(totals)
+    for key, item in passage_keys.items():
+        lang = item["language"]
+        totals[lang] += item["words"]
+        if frequencies.get(key, 0) >= 2:
+            shared[lang] += item["words"]
+    percentages = {lang: round(100 * shared[lang] / totals[lang]) if totals[lang] else 0 for lang in LANGUAGES}
+    return {"repeated_passages": len(frequencies), "shared_words": shared, "shared_percentages": percentages,
+            "scope": "indexed exact and bounded lexical similarity", "published_posts": total, "indexed_posts": indexed,
             "coverage_complete": indexed == total, "matched_posts": count, "matches": evidence,
             "evidence_limited": matches.count() > MAX_MATCH_EVIDENCE,
             "exact_flags": exact_flags, "near_narrative_found": any(item["kind"] == "near narrative" for item in near),

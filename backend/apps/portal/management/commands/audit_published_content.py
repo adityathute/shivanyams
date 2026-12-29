@@ -30,6 +30,7 @@ from apps.portal.content_value import practical_value_notes, value_notes
 from apps.portal.duplicate_content import (
     AUDIT_VERSION,
     duplicate_evidence,
+    comparison_findings,
     narrative_signature,
     substantial_passage,
     title_signature,
@@ -301,20 +302,15 @@ def audit_rows(records, catalog=None, on_scanned=None, on_stage=None):
         if row["duplicate_metadata"]:
             row["editorial_notes"].append("Shared title, summary or SEO metadata; review distinct search intent")
         kinds = {match[4] for match in matches}
-        if "exact narrative" in kinds:
-            row["issues"].append("Exact normalized narrative across posts; verify distinct facts and purpose")
-        if "near narrative" in kinds:
-            row["issues"].append("Similar multilingual narrative across posts; inspect matching posts")
         if "similar topic" in kinds:
             row["editorial_notes"].append("Similar topic titles; confirm distinct search intent; not a duplicate verdict")
-        if repeated[post_id]:
-            row["issues"].append("Identical substantial passage across posts; review for generic or justified shared text")
+        percentages = {}
         for lang in LANGUAGES:
             denominator = narrative_words[post_id][lang]
             numerator = shared_words[post_id][lang]
-            row["shared_narrative_pct_" + lang] = round(100 * numerator / denominator) if denominator else 0
-        if any(shared_words[post_id][lang] >= 90 and row["shared_narrative_pct_" + lang] >= 35 for lang in LANGUAGES):
-            row["issues"].append("Review concentrated shared narrative; distinguish reusable official facts from generic template filler")
+            percentages[lang] = round(100 * numerator / denominator) if denominator else 0
+            row["shared_narrative_pct_" + lang] = percentages[lang]
+        row["issues"].extend(comparison_findings(kinds, repeated[post_id], shared_words[post_id], percentages))
         issues = row["issues"]
         row["priority"] = editorial_priority(issues)
         row["audit_score"] = content_audit_score(row)

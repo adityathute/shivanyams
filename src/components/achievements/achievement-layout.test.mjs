@@ -74,3 +74,24 @@ test("achievement overview keeps semantic colors and mobile refresh glyphs",()=>
  assert.match(dashboard,/acknowledge\(\[celebration.id\]\)/);
  assert.match(dashboard,/acknowledge\(report.unread_ids\)/);
 });
+
+test("premium certificate uses the exact displayed trophy and shared medal tiers",()=>{
+ const medal=read("./achievement-medal.ts"),badge=read("./AchievementBadge.tsx"),exporter=read("./achievement-export.ts");
+ assert.match(badge,/achievementTier\(value\)/);
+ assert.match(exporter,/achievementTier\(record.threshold\)/);
+ for(const name of ["bronze","silver","gold","platinum","diamond","legendary"])assert.ok(medal.includes(name));
+ assert.match(exporter,/svg.cloneNode\(true\)/);
+ assert.match(exporter,/ctx.drawImage\(medal/);
+ assert.match(exporter,/canvas.width=2400;canvas.height=1600/);
+ assert.match(exporter,/record.achieved_date\?\?record.observed_at/);
+ assert.match(exporter,/record.measured_value/);
+ assert.match(exporter,/Exact elapsed time unavailable/);
+ assert.match(exporter,/titleLines\(ctx,title,1000\)/);
+ assert.match(exporter,/Record #/);
+ const dialog=dashboard.slice(dashboard.indexOf('<dialog ref={detailDialog}'));
+ assert.doesNotMatch(dialog,/>Close<\/button>/);
+ assert.match(dialog,/<ModalCloseButton/);
+ assert.match(dialog,/achievement-certificate-download/);
+ assert.match(dashboard,/await downloadCertificate\(record,labels\[record.metric\]\?\?record.metric,scope,svg\)/);
+ assert.match(css,/achievement-detail-elapsed\{grid-column:1\/-1/);
+});

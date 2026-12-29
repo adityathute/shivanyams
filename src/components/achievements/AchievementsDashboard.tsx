@@ -8,6 +8,7 @@ import { AdminNotificationCount, useAdminNotificationCounts } from "../admin/Adm
 import { ArrowLeftIcon, Select, ChevronDownIcon, ChevronRightIcon, DownloadIcon, ChartBarIcon, HistoryIcon, GlobeIcon, UsersIcon, UserIcon, ShieldCheckIcon, BellIcon, SparklesIcon } from "shivanya-ui";
 import { getAchievements, refreshWebsiteAchievements, acknowledgeAchievements, exportAllAchievements } from "./achievements-api";
 import { AchievementBadge } from "./AchievementBadge";
+import { achievementTier, achievementTierLabel } from "./achievement-medal";
 import { AchievementProgress } from "./AchievementProgress";
 import { AchievementGrowth } from "./AchievementGrowth";
 import { AchievementTimeline } from "./AchievementTimeline";
@@ -49,6 +50,17 @@ export function AchievementsDashboard({accountId,admin,scopes=["website","team",
   const [result,setResult]=useState<{key:string;report?:Report;error?:string}|null>(null);
   const [selected,setSelected]=useState<Milestone|null>(null);
   const detailDialog=useRef<HTMLDialogElement>(null);
+  const [certificateBusy,setCertificateBusy]=useState(false);
+  const certificatePending=useRef(false);
+  const [certificateError,setCertificateError]=useState<{id:number;message:string}|null>(null);
+  async function saveCertificate(){
+    if(!selected||certificatePending.current)return;
+    const record=selected;
+    certificatePending.current=true;setCertificateBusy(true);setCertificateError(null);
+    try{const svg=detailDialog.current?.querySelector<SVGSVGElement>(".achievement-detail-highlight .achievement-medal svg");if(!svg)throw new Error("Achievement trophy is unavailable.");await downloadCertificate(record,labels[record.metric]??record.metric,scope,svg);}
+    catch(error){setCertificateError({id:record.id,message:error instanceof Error?error.message:"Certificate unavailable."});}
+    finally{certificatePending.current=false;setCertificateBusy(false);}
+  }
   useEffect(()=>{const dialog=detailDialog.current;if(!dialog)return;if(selected&&!dialog.open)dialog.showModal();else if(!selected&&dialog.open)dialog.close();},[selected]);
   const [refreshing,setRefreshing]=useState(false);
   const [refreshError,setRefreshError]=useState("");
@@ -120,6 +132,6 @@ export function AchievementsDashboard({accountId,admin,scopes=["website","team",
       <p className="achievement-note">All dates use Asia/Kolkata. Historical dates are shown only when retained evidence supports them. Records are permanent; current totals can decrease. Forecasts are explicitly labeled estimates; milestone dates are never fabricated.</p>
     </>}
     {admin&&<AchievementAdminSettings onChange={()=>{setSelected(null);setRevision(value=>value+1);}}/>}
-    <dialog ref={detailDialog} className="achievement-detail-dialog" aria-labelledby="achievement-detail-title" onClose={()=>setSelected(null)} onCancel={()=>setSelected(null)}>{selected&&<><header><h2 id="achievement-detail-title">Achievement details</h2><ModalCloseButton onClick={()=>setSelected(null)}/></header><div className="achievement-detail-body"><div className="achievement-detail-highlight"><AchievementBadge value={selected.threshold}/><div><small>Record #{selected.id} · {selected.historical?"Historical":"Unlocked"}</small><h3>{fmt(selected.threshold)} · {labels[selected.metric]??selected.metric}</h3></div></div><dl><div><dt>Measured total</dt><dd>{fmt(selected.measured_value)}</dd></div><div><dt>Retained crossing date</dt><dd>{day(selected.achieved_date)}</dd></div><div><dt>First observed</dt><dd>{day(selected.observed_at)}</dd></div><div><dt>Tracking start</dt><dd>{day(selected.tracking_start)}</dd></div><div><dt>Elapsed calendar days</dt><dd>{fmt(selected.elapsed_days)}</dd></div></dl><div className="achievement-detail-evidence"><strong>Measurement evidence</strong><p>{selected.evidence}</p></div>{refreshError&&<p role="alert" className="admin-error">{refreshError}</p>}</div><footer><button type="button" className="admin-secondary-button" onClick={()=>setSelected(null)}>Close</button><button type="button" className="admin-primary-button" onClick={()=>{try{downloadCertificate(selected,labels[selected.metric]??selected.metric,scope);}catch(error){setRefreshError(error instanceof Error?error.message:"Certificate unavailable.");}}}>Download certificate</button></footer></>}</dialog>
+    <dialog ref={detailDialog} className="achievement-detail-dialog" aria-labelledby="achievement-detail-title" onClose={()=>setSelected(null)} onCancel={()=>setSelected(null)}>{selected&&<><header><h2 id="achievement-detail-title">Achievement details</h2><ModalCloseButton onClick={()=>setSelected(null)}/></header><div className="achievement-detail-body"><div className="achievement-detail-highlight achievement-detail-tier" data-tier={achievementTier(selected.threshold)}><AchievementBadge value={selected.threshold}/><div><small className="achievement-detail-tier-label">{achievementTierLabel(selected.threshold)} Achievement</small><strong className="achievement-detail-threshold">{fmt(selected.threshold)}</strong><h3>{labels[selected.metric]??selected.metric}</h3><small className="achievement-detail-record"><ShieldCheckIcon size={13}/>{selected.historical?"Historical":"Unlocked"} · Record #{selected.id}</small></div></div><dl><div><dt>Measured total</dt><dd data-tone="blue">{fmt(selected.measured_value)}</dd></div><div><dt>First observed</dt><dd data-tone="green">{day(selected.observed_at)}</dd></div><div><dt>Retained crossing date</dt><dd data-tone={selected.achieved_date?undefined:"gray"}>{day(selected.achieved_date)}</dd></div><div><dt>Tracking start</dt><dd data-tone={selected.tracking_start?undefined:"gray"}>{day(selected.tracking_start)}</dd></div><div className="achievement-detail-elapsed"><dt>Elapsed calendar days</dt><dd data-tone={selected.elapsed_days===null?"gray":undefined}>{fmt(selected.elapsed_days)}</dd></div></dl><div className="achievement-detail-evidence"><strong><ShieldCheckIcon size={15}/> Measurement evidence</strong><p>{selected.evidence}</p></div>{certificateError?.id===selected.id&&<p role="alert" className="admin-error">{certificateError.message}</p>}</div><footer><button type="button" className="admin-primary-button achievement-certificate-download" disabled={certificateBusy} aria-busy={certificateBusy} onClick={()=>void saveCertificate()}>{certificateBusy?<RefreshGlyph size={16} spinning/>:<DownloadIcon size={16}/>}<span>{certificateBusy?"Preparing certificate…":"Download certificate"}</span></button></footer></>}</dialog>
   </div>;
 }

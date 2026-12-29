@@ -502,3 +502,35 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
  .achievement-compact-dashboard .achievement-action-full{display:none}
  .achievement-compact-dashboard .achievement-action-short{display:inline}
 }
+
+/* Premium achievement detail and certificate action; shared medal artwork. */
+.achievement-compact-dashboard .achievement-detail-tier{--medal-accent:#955023;--medal-light:#f5d7b2;--medal-surface:#fff7ef;display:flex;gap:14px;padding:12px;border:1px solid var(--medal-light);background:var(--medal-surface);border-radius:12px;margin-bottom:12px}
+.achievement-compact-dashboard .achievement-detail-tier[data-tier=silver]{--medal-accent:#637387;--medal-light:#c4cfdb;--medal-surface:#f4f7fb}
+.achievement-compact-dashboard .achievement-detail-tier[data-tier=gold]{--medal-accent:#91630b;--medal-light:#ffcf57;--medal-surface:#fff9e8}
+.achievement-compact-dashboard .achievement-detail-tier[data-tier=platinum]{--medal-accent:#326773;--medal-light:#bcece8;--medal-surface:#effafa}
+.achievement-compact-dashboard .achievement-detail-tier[data-tier=diamond]{--medal-accent:#3653a7;--medal-light:#a7d9ff;--medal-surface:#eff6ff}
+.achievement-compact-dashboard .achievement-detail-tier[data-tier=legendary]{--medal-accent:#793bb6;--medal-light:#d9b5ff;--medal-surface:#f8efff}
+.achievement-compact-dashboard .achievement-detail-tier .achievement-medal svg{width:80px;height:90px;animation:achievement-detail-medal-in .5s cubic-bezier(.2,.8,.35,1.2) both}
+@keyframes achievement-detail-medal-in{from{opacity:.3;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.achievement-compact-dashboard .achievement-detail-tier>div{display:grid;gap:4px}
+.achievement-compact-dashboard .achievement-detail-tier-label{font-size:10px;text-transform:uppercase;letter-spacing:.65px;color:var(--medal-accent);font-weight:750}
+.achievement-compact-dashboard .achievement-detail-threshold{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--medal-accent)}
+.achievement-compact-dashboard .achievement-detail-tier h3{margin:0;font-size:14px;line-height:1.35}
+.achievement-compact-dashboard .achievement-detail-record{display:flex;gap:5px;align-items:center;color:var(--medal-accent)}
+.achievement-compact-dashboard .achievement-detail-body dt{color:var(--achievement-muted)}
+.achievement-compact-dashboard .achievement-detail-elapsed{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.achievement-compact-dashboard .achievement-detail-elapsed dd{margin:0;text-align:right}
+.achievement-compact-dashboard .achievement-detail-evidence{border-color:var(--achievement-border)}
+.achievement-compact-dashboard .achievement-detail-evidence strong{display:flex;align-items:center;gap:6px}
+.achievement-compact-dashboard .achievement-detail-evidence strong svg{color:var(--achievement-green)}
+.achievement-compact-dashboard .achievement-detail-dialog footer,.achievement-compact-dashboard .achievement-detail-dialog header{border-color:var(--achievement-border)}
+.achievement-compact-dashboard .achievement-certificate-download{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.achievement-compact-dashboard .achievement-certificate-download:disabled{cursor:wait;opacity:.65}
+[data-theme=dark] .achievement-compact-dashboard .achievement-detail-tier{--medal-accent:#f5d7b2;--medal-light:#72583e;--medal-surface:#362b25}
+[data-theme=dark] .achievement-compact-dashboard .achievement-detail-tier[data-tier=silver]{--medal-accent:#e2e8f0;--medal-light:#586579;--medal-surface:#263243}
+[data-theme=dark] .achievement-compact-dashboard .achievement-detail-tier[data-tier=gold]{--medal-accent:#ffdc80;--medal-light:#80672a;--medal-surface:#392f1d}
+[data-theme=dark] .achievement-compact-dashboard .achievement-detail-tier[data-tier=platinum]{--medal-accent:#bcece8;--medal-light:#478b95;--medal-surface:#203b42}
+[data-theme=dark] .achievement-compact-dashboard .achievement-detail-tier[data-tier=diamond]{--medal-accent:#a7d9ff;--medal-light:#496bd1;--medal-surface:#263454}
+[data-theme=dark] .achievement-compact-dashboard .achievement-detail-tier[data-tier=legendary]{--medal-accent:#d9b5ff;--medal-light:#793bb6;--medal-surface:#3b2853}
+@media(max-width:620px){.achievement-compact-dashboard .achievement-detail-tier{padding:10px;gap:10px}.achievement-compact-dashboard .achievement-detail-tier .achievement-medal svg{width:64px;height:72px}.achievement-compact-dashboard .achievement-detail-threshold{font-size:24px}.achievement-compact-dashboard .achievement-certificate-download{width:100%;min-height:42px}}
+@media(prefers-reduced-motion:reduce){.achievement-compact-dashboard .achievement-detail-tier .achievement-medal svg{animation:none}}

@@ -2,7 +2,7 @@
 from hashlib import sha256
 
 from django.db import transaction
-from django.db.models import F, Count
+from django.db.models import F, Count, Q
 from django.utils import timezone
 
 from .duplicate_content import LANGUAGES, WORKFLOW, narrative_signature, substantial_passage, title_signature
@@ -17,6 +17,18 @@ MAX_NEAR_CANDIDATES = 128
 
 def published():
     return Post.objects.filter(public_post_filter(), category__is_active=True)
+
+
+def pending_index():
+    return published().filter(
+        Q(contentindexrevision__isnull=True) |
+        ~Q(contentindexrevision__revision=F("updated_at")) |
+        ~Q(contentindexrevision__audit_version=INDEX_VERSION)
+    ).order_by("pk")
+
+
+def obsolete_index():
+    return ContentIndexRevision.objects.exclude(post_id__in=published().values("pk")).order_by("post_id")
 
 
 def document_keys(category, data, signatures=None):

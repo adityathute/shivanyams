@@ -1,0 +1,7 @@
+# Incremental content audit maintenance
+
+Run from the Django backend with its configured environment:
+
+`python manage.py maintain_content_audit --index-limit 25 --audit-limit 5`
+
+This PostgreSQL-only bounded pass reconciles obsolete and stale published fingerprints before recalculating affected or missing individual evidence. A session advisory lock prevents overlapping instances of this command. It does not run the full catalogue audit, change published content, or deploy anything. Schedule externally only after local resource and regression testing and owner approval. Start with a 15-minute cadence and measure execution time and DB load; reduce the batch size if necessary. Bulk changes must update the post revision timestamp; related-only mutations that bypass revision updates still need explicit invalidation. The independent manual commands are not covered by this maintenance lock. No automatic scheduler is installed by this change.

@@ -3,7 +3,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from .content_audit_score import content_audit_score
-from .content_index import INDEX_VERSION, compare_document, published
+from .content_index import INDEX_VERSION, compare_document, published, pending_index, obsolete_index
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import editorial_priority
 from .models import ContentComparisonInvalidation, ContentIncrementalAudit
@@ -55,6 +55,7 @@ def refresh_post(post):
 def pending_posts():
     return published().filter(
         Q(contentincrementalaudit__isnull=True) |
+        ~Q(contentincrementalaudit__result__indexed_comparison__coverage_complete=True) |
         ~Q(contentincrementalaudit__revision=F("updated_at")) |
         ~Q(contentincrementalaudit__index_version=INDEX_VERSION) |
         ~Q(contentincrementalaudit__audit_version=AUDIT_VERSION) |
@@ -64,11 +65,14 @@ def pending_posts():
 
 def current_results(post_ids):
     """Batch read only revision-current, non-invalidated bounded evidence."""
+    if pending_index().exists() or obsolete_index().exists():
+        return {}
     records = ContentIncrementalAudit.objects.filter(
         post_id__in=post_ids, revision=F("post__updated_at"),
         index_version=INDEX_VERSION, audit_version=AUDIT_VERSION,
     ).filter(post_id__in=published().values("pk")
-    ).exclude(post__contentcomparisoninvalidation__changed_at__gt=F("checked_at"))
+    ).filter(Q(post__contentcomparisoninvalidation__isnull=True) |
+             Q(post__contentcomparisoninvalidation__changed_at__lte=F("checked_at")))
     return {record.post_id: record.result for record in records.iterator(chunk_size=100)
             if record.result.get("row") and record.result.get("indexed_comparison", {}).get("coverage_complete")}
 

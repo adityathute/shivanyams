@@ -71,7 +71,7 @@ test("achievement overview keeps semantic colors and mobile refresh glyphs",()=>
  assert.match(dashboard,/achievement-celebration-copy/);
  assert.match(dashboard,/achievement-celebration-actions/);
  assert.match(css,/achievement-celebration-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- assert.match(dashboard,/acknowledge\(\[celebration.id\]\)/);
+ assert.match(dashboard,/acknowledge\(\[celebrating.record.id\]\)/);
  assert.match(dashboard,/acknowledge\(report.unread_ids\)/);
 });
 
@@ -94,4 +94,23 @@ test("premium certificate uses the exact displayed trophy and shared medal tiers
  assert.match(dialog,/achievement-certificate-download/);
  assert.match(dashboard,/await downloadCertificate\(record,labels\[record.metric\]\?\?record.metric,scope,svg\)/);
  assert.match(css,/achievement-detail-elapsed\{grid-column:1\/-1/);
+});
+
+test("overview has one scope-specific action and keeps mobile text",()=>{
+ assert.match(dashboard,/admin&&scope==="website"\?<button className="admin-primary-button achievement-refresh-website"[\s\S]*?:<button className="admin-secondary-button achievement-reload"/);
+ assert.match(skeleton,/showWebsiteRefresh\?<button[^>]*achievement-refresh-website[\s\S]*?:<button[^>]*achievement-reload/);
+ assert.doesNotMatch(css,/achievement-refresh-label\{display:none/);
+ assert.match(css,/achievement-refresh-label\{display:inline/);
+});
+test("celebrate opens earned trophy fireworks and acknowledges only on dismissal",()=>{
+ const dialog=read("./AchievementCelebrationDialog.tsx"),scene=read("../staff/StaffWelcomeCelebration.tsx");
+ assert.match(dashboard,/setCelebrating\(\{record:celebration,title:/);
+ assert.match(dashboard,/if\(await acknowledge\(\[celebrating.record.id\]\)\)setCelebrating\(null\)/);
+ assert.match(dashboard,/acknowledge\(report.unread_ids\)/);
+ assert.match(dialog,/<StaffWelcomeOutsideFireworks dialog=\{dialog\} panel=\{panel\}/);
+ assert.match(dialog,/<AchievementBadge value=\{record.threshold\}/);
+ assert.match(dialog,/<ModalCloseButton label="Dismiss achievement"/);
+ assert.match(dialog,/event.preventDefault\(\);dismiss\(\)/);
+ assert.match(dialog,/error&&<p className="staff-welcome-error"/);
+ assert.match(scene,/emblem\?\?<div className="staff-welcome-icon"/);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useState, type CSSProperties, type RefObject, type ReactNode } from "react";
 
 const COLORS=["#f5ad32","#ac6bff","#38bdf8","#fb7185","#2dc9a2"];
 const BURSTS=[
@@ -34,7 +34,7 @@ function Firework({burst}:{burst:Burst}){
 }
 
 /** Decorative vector fireworks; no image, canvas, timer or network request. */
-export function StaffWelcomeCelebration(){
+export function StaffWelcomeCelebration({emblem}:{emblem?:ReactNode}={}){
   return <div className="staff-welcome-stage" aria-hidden="true">
     <div className="staff-welcome-glow"/>
     <svg className="staff-welcome-fireworks" viewBox="0 0 520 180" preserveAspectRatio="xMidYMid meet" focusable="false">
@@ -44,7 +44,7 @@ export function StaffWelcomeCelebration(){
     </svg>
     <div className="staff-welcome-emblem">
       <span className="staff-welcome-halo"/>
-      <div className="staff-welcome-icon"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" focusable="false"><path className="staff-welcome-check" d="M12 24l8 8 17-19" pathLength="1" stroke="white" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"/><path className="staff-welcome-emblem-stars" d="M10 7v8M6 11h8M38 32v8M34 36h8" stroke="#f1dcff" strokeWidth="2.5" strokeLinecap="round"/></svg></div>
+      {emblem??<div className="staff-welcome-icon"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" focusable="false"><path className="staff-welcome-check" d="M12 24l8 8 17-19" pathLength="1" stroke="white" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"/><path className="staff-welcome-emblem-stars" d="M10 7v8M6 11h8M38 32v8M34 36h8" stroke="#f1dcff" strokeWidth="2.5" strokeLinecap="round"/></svg></div>}
     </div>
   </div>;
 }

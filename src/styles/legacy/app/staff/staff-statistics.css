@@ -212,3 +212,23 @@
  .staff-statistics .staff-timeline-legend {gap:2px 4px}
  .staff-statistics .staff-timeline-chart {margin:0 8px}
 }
+
+/* Review performance: all seven metrics in one wide-screen row. */
+@media (min-width:1101px) {
+ .staff-statistics .staff-review-performance .staff-stat-metrics {grid-template-columns:repeat(7,minmax(0,1fr))}
+}
+.staff-statistics .admin-post-table .staff-view-report-button {
+ transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.staff-statistics .admin-post-table .staff-view-report-button:is(:hover,:focus-visible) {
+ background:#eaf2ff;color:#075be8;border-color:#9dbff1;box-shadow:0 2px 6px #2563eb18;
+}
+.staff-statistics .admin-post-table .staff-view-report-button:active {transform:translateY(1px)}
+.staff-statistics .admin-post-table .staff-view-report-button:focus-visible {outline:2px solid #075be8;outline-offset:2px}
+[data-theme=dark] .staff-statistics .admin-post-table .staff-view-report-button:is(:hover,:focus-visible) {
+ background:#293d58;color:#bfdbfe;border-color:#5476a4;box-shadow:0 2px 6px #0003;
+}
+@media(prefers-reduced-motion:reduce) {
+ .staff-statistics .admin-post-table .staff-view-report-button {transition:none}
+ .staff-statistics .admin-post-table .staff-view-report-button:active {transform:none}
+}

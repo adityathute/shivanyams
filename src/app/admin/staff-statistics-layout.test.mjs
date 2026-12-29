@@ -30,3 +30,15 @@ test("loading sequence and shared compact layout match",()=>{
   assert.match(css,/gap:12px/);
   assert.match(panel,/categoryConfig\[normalizeCategorySlug\(slug\)\]/);
 });
+
+test("review performance fits seven desktop cards and report link has scoped hover and focus",()=>{
+  assert.match(panel,/staff-review-performance/);
+  assert.match(skeleton,/staff-review-performance/);
+  assert.match(css,/\.staff-review-performance \.staff-stat-metrics \{grid-template-columns:repeat\(7,minmax\(0,1fr\)\)\}/);
+  assert.match(css,/\.staff-stat-metrics \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(panel,/staff-view-report-button.*auth_user_id=/);
+  assert.match(css,/staff-view-report-button:is\(:hover,:focus-visible\)/);
+  assert.match(css,/staff-view-report-button:focus-visible \{outline:/);
+  assert.match(css,/\[data-theme=dark\] .*staff-view-report-button/);
+  assert.match(css,/staff-view-report-button \{transition:none\}/);
+});

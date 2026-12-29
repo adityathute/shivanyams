@@ -1,0 +1,167 @@
+"""Bounded, private navigation stream. Never add independent post-tracking events."""
+import hashlib
+import re
+import unicodedata
+from datetime import timedelta
+from urllib.parse import unquote, urlsplit
+
+from django.core.cache import cache
+from django.db.models import Count, Max
+from django.utils import timezone
+from rest_framework.response import Response
+
+from .models import ExcludedTrafficEvent, Post, WebsiteView
+from .permissions import IsPortalAdmin
+from .staff_dashboard import PrivateStaffView
+from .statistics_scope import tag_rows
+from .visitor_analytics import account_key
+
+LIMIT = 100
+SOURCES = ("website", "custom_admin", "custom_staff", "admin_panel")
+CATEGORIES = {"jobs": "Job", "schemes": "Scheme", "exams": "Exam",
+              "admit-cards": "Admit Card", "results": "Result", "guides": "Guide",
+              "tools": "Tool", "videos": "Video"}
+PAGES = {"/": "Homepage", "/tags": "Tags", "/saved": "Saved Posts",
+         "/search": "Search", "/ledger": "Ledger", "/admin": "Admin Dashboard",
+         "/staff": "Staff — Manage Site", "/contact": "Contact Us",
+         "/about": "About Us", "/privacy": "Privacy Policy", "/terms": "Terms",
+         "/disclaimer": "Disclaimer", "/examination": "Examination",
+         "/batch-examination": "Batch Examination", "/useful-links": "Useful Links",
+         "/feedback": "Feedback", "/sitemap": "Sitemap", "/updates": "Updates",
+         "/unsubscribe": "Unsubscribe", **{"/" + key: "All " + label + ("s" if key != "results" else "s")
+                                        for key, label in CATEGORIES.items()}}
+PAGES["/admit-cards"] = "All Admit Cards"
+ADMIN_NAMES = {"staff": "Staff Management", "posts": "Manage Posts", "seo": "SEO",
+               "achievements": "Achievements", "other": "Other Workspace Page",
+               "statistics": "Statistics", "vps-health": "VPS Health",
+               "add-post": "Add New Post", "edit-post": "Edit Post"}
+STAFF_NAMES = {"editor": "Editor", "submissions": "My Submissions", "content-hub": "Content Hub",
+               "other": "Other Workspace Page", "seo": "SEO"}
+
+
+def slug_key(value):
+    value = unicodedata.normalize("NFKD", value).lower().strip()
+    return re.sub(r"[^\w]+", "-", "".join(c if c.isalnum() else " " for c in value)).strip("-")
+
+
+def clean_path(value):
+    return value.split("?", 1)[0].split("#", 1)[0].rstrip("/") or "/"
+
+
+def path_parts(value):
+    parts = unquote(clean_path(value)).strip("/").split("/")
+    if parts[0] in ("en", "mr", "hi"):
+        parts = parts[1:]
+    return parts or [""]
+
+
+def display_names(paths):
+    parts = {path: path_parts(path) for path in paths}
+    slugs = {p[1] for p in parts.values() if len(p) == 2 and p[0] in CATEGORIES}
+    posts = {(p.category.slug, p.slug): p.title_en for p in
+             Post.objects.filter(slug__in=slugs).select_related("category").only("slug", "title_en", "category__slug")}
+    tags = {}
+    if any(len(p) == 2 and p[0] == "tags" for p in parts.values()):
+        tags = cache.get("portal:live-terminal:tags:v1")
+        if tags is None:
+            tags = {slug_key(row["name"]): row["name"] for row in tag_rows()}
+            cache.set("portal:live-terminal:tags:v1", tags, 300)
+    names = {}
+    for raw, p in parts.items():
+        canonical = "/" + "/".join(p)
+        if raw.startswith("admin:"):
+            names[raw] = "Django Admin — " + raw[6:].replace("_", " ").title()
+        elif canonical in PAGES:
+            names[raw] = PAGES[canonical]
+        elif len(p) == 2 and p[0] in CATEGORIES:
+            names[raw] = CATEGORIES[p[0]] + " — " + (posts.get(tuple(p)) or p[1].replace("-", " ").title())
+        elif len(p) == 2 and p[0] == "tags":
+            names[raw] = "Tag — " + tags.get(p[1], p[1].replace("-", " ").title())
+        elif p[0] in ("admin", "staff") and len(p) > 1:
+            labels = ADMIN_NAMES if p[0] == "admin" else STAFF_NAMES
+            names[raw] = p[0].title() + " — " + labels.get(p[1], p[1].replace("-", " ").title())
+        else:
+            names[raw] = " — ".join(part.replace("-", " ").title() for part in p if part) or "Homepage"
+    return names
+
+
+def referrer_label(value):
+    if not value:
+        return "Direct / unknown"
+    try:
+        host = (urlsplit(value).hostname or "").lower()
+    except ValueError:
+        return None
+    if not host:
+        return None
+    if host == "shivanyams.com" or host.endswith(".shivanyams.com") or host == "localhost":
+        return "Internal"
+    if host == "wa.me" or host.endswith(".whatsapp.com") or host == "whatsapp.com":
+        return "WhatsApp"
+    if host in ("google.com", "google.co.in", "www.google.com", "www.google.co.in"):
+        return "Google"
+    return host[:150]
+
+
+def grouped(query, field, values):
+    return dict(query.filter(**{field + "__in": values}).order_by()
+                .values_list(field).annotate(total=Count("pk"))) if values else {}
+
+
+class AdminLiveTerminal(PrivateStaffView):
+    permission_classes = (IsPortalAdmin,)
+
+    def get(self, request):
+        now = timezone.now()
+        web = WebsiteView.objects.exclude(path="/admin/live")
+        excluded = ExcludedTrafficEvent.objects.filter(source__in=SOURCES).exclude(path="/admin/live")
+        # Two indexed newest-row lookups; no historical aggregates on an unchanged stream.
+        head_web = web.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
+        head_excluded = excluded.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
+        revision = hashlib.sha256(repr((head_web, head_excluded)).encode()).hexdigest()
+        recent = now - timedelta(seconds=60)
+        rate = (web.filter(viewed_at__gte=recent).count() + excluded.filter(viewed_at__gte=recent).count()) / 60
+        meta = {"revision": revision, "checked_at": now, "rate": round(rate, 2)}
+        if request.query_params.get("since") == revision:
+            return Response({**meta, "unchanged": True})
+
+        public_rows = list(web.order_by("-viewed_at", "-pk").values(
+            "pk", "viewed_at", "path", "visitor_id", "auth_user_id", "ip_address", "referrer_url")[:LIMIT])
+        other_rows = list(excluded.order_by("-viewed_at", "-pk").values(
+            "pk", "viewed_at", "path", "kind", "agent", "verification", "identity_key", "source")[:LIMIT])
+        merged = [(row, False) for row in public_rows] + [(row, True) for row in other_rows]
+        merged.sort(key=lambda pair: (pair[0]["viewed_at"], pair[1], pair[0]["pk"]), reverse=True)
+        merged = merged[:LIMIT]
+        paths = {row["path"] for row, _ in merged}
+        names = display_names(paths - {""})
+        web_totals = grouped(web, "path", paths)
+        excluded_totals = grouped(excluded, "path", paths)
+        accounts = {row["auth_user_id"] for row, other in merged if not other and row["auth_user_id"]}
+        visitors = {row["visitor_id"] for row, other in merged if not other and not row["auth_user_id"]}
+        identities = {row["identity_key"] for row, other in merged if other and row["identity_key"]}
+        identities.update(account_key(account) for account in accounts)
+        account_totals = grouped(web, "auth_user_id", accounts)
+        visitor_totals = grouped(web.filter(auth_user_id=""), "visitor_id", visitors)
+        excluded_id_totals = grouped(excluded, "identity_key", identities)
+        # Current account records use a hashed account key; never match people by IP.
+        excluded_web_totals = grouped(web, "visitor__visitor_id", identities)
+        rows = []
+        for row, other in merged:
+            path = row["path"]
+            if other:
+                identity = row["identity_key"]
+                count = (excluded_id_totals.get(identity, 0) + excluded_web_totals.get(identity, 0)) if identity else None
+                traffic = row["kind"]
+                agent, verification = row["agent"], row["verification"]
+            else:
+                auth = row["auth_user_id"]
+                count = (account_totals.get(auth, 0) + excluded_id_totals.get(account_key(auth), 0)) if auth else visitor_totals.get(row["visitor_id"], 0)
+                traffic = "registered" if auth else "public"
+                agent, verification = "", ""
+            rows.append({"id": ("x:" if other else "w:") + str(row["pk"]), "time": row["viewed_at"],
+                         "page": names.get(path, "Unrecorded destination"), "path": clean_path(path) if path else None,
+                         "traffic": traffic, "agent": agent, "verification": verification,
+                         "ip": None if other else row["ip_address"],
+                         "referrer": None if other else referrer_label(row["referrer_url"]),
+                         "user_views": count, "total_views": (web_totals.get(path, 0) + excluded_totals.get(path, 0)) if path else None})
+        return Response({**meta, "rows": rows, "unchanged": False})

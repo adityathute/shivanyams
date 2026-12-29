@@ -6,6 +6,7 @@ import { ManagementPageSkeleton } from "@/components/admin/ManagementPageSkeleto
 import { PreviewLoadingSkeleton } from "@/components/admin/PreviewLoadingSkeleton";
 import { AchievementLoadingSkeleton } from "@/components/achievements/AchievementLoadingSkeleton";
 import { CommandCenterSkeleton } from "./CommandCenterSkeleton";
+import { LiveTerminalLoading } from "./live/LiveTerminal";
 import { AdminInitialSkeleton } from "./AdminPostsSkeleton";
 import { SeoAccessFallback } from "./seo/SeoAccessFallback";
 import { ContentAuditSkeleton } from "./seo/content-audit/AuditLayout";
@@ -30,6 +31,7 @@ export default function AdminRouteLoading() {
   if (route === "/admin/add-post") return <PostEditorSkeleton creating />;
   if (route.startsWith("/admin/edit-post/")) return <PostEditorSkeleton isTools={route.split("/")[3] === "tools"} />;
   if (route.startsWith("/admin/preview/")) return <PreviewLoadingSkeleton/>;
+  if (route === "/admin/live") return <LiveTerminalLoading/>;
   if (route === "/admin") return <CommandCenterSkeleton/>;
   if (route === "/admin/posts") return <AdminInitialSkeleton/>;
   if (route === "/admin/achievements") return <AchievementLoadingSkeleton fullPage admin/>;

@@ -2589,6 +2589,8 @@ class TrackWebsiteView(APIView):
         if len(visitor_id) > 128:
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
         route = path.split("?", 1)[0].split("#", 1)[0].rstrip("/")
+        if route == "/admin/live" or route.startswith("/admin/live/"):
+            return Response({"tracked": False})
         if route == "/admin" or route.startswith("/admin/"):
             if IsPortalAdmin().has_permission(request, self):
                 # Keep only the top-level section, never draft slugs or object IDs.
@@ -2596,7 +2598,8 @@ class TrackWebsiteView(APIView):
                 allowed = {
                     "add-content", "add-post", "comments", "contact-messages",
                     "edit-post", "engagement", "preview", "questions", "reports",
-                    "statistics", "tags",
+                    "statistics", "tags", "achievements", "staff", "posts",
+                    "seo", "notifications", "vps-health", "inventory",
                 }
                 safe_path = "/admin"
                 if section:
@@ -2616,6 +2619,7 @@ class TrackWebsiteView(APIView):
                     "add-post", "edit-post", "submissions", "preview", "statistics",
                     "website-statistics", "achievements", "contact", "tags",
                     "comments", "questions", "reports", "seo", "content-hub",
+                    "editor", "revisions", "features", "post-statistics",
                 }
                 safe_path = "/staff"
                 if section:

@@ -2547,3 +2547,19 @@ class StaffFeatureAudit(models.Model):
     before = models.JSONField(default=dict)
     after = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ContentVerification(models.Model):
+    """Append-only administrator disposition of a published audit finding."""
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="content_verifications")
+    finding = models.TextField()
+    decision = models.CharField(max_length=24)
+    source_url = models.URLField(max_length=1000, blank=True)
+    reason = models.TextField()
+    reviewer_auth_id = models.CharField(max_length=128)
+    post_revision = models.DateTimeField()
+    audit_version = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("post", "-id"), name="portal_content_verify_idx")]

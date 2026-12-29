@@ -36,6 +36,7 @@ from .admin_live_terminal import AdminLiveTerminal, AdminLiveTerminalPage
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .admin_vps_health import AdminVpsHealth
 from .adsense_readiness import AdsenseReadiness
+from .content_verification import ContentVerificationView
 from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
 from .article_images import ArticleImageFile, ArticleImageUpload
 from .geoip_language import VisitorLanguage
@@ -265,6 +266,7 @@ urlpatterns = [
     path("admin/seo/metrics/<str:service>/", AdminSeoMetrics.as_view(), name="admin-seo-metrics"),
     path("seo/adsense-readiness/", AdsenseReadiness.as_view(), name="adsense-readiness"),
     path("admin/seo/content-audit/", AdminContentAudit.as_view(), name="admin-content-audit"),
+    path("admin/seo/content-verification/<int:post_id>/", ContentVerificationView.as_view(), name="content-verification"),
     path("seo/content-audit/post/<int:post_id>/", PublishedContentAuditDetail.as_view(), name="published-content-audit-detail"),
     path("seo/content-audit/document/", ContentDocumentAudit.as_view(), name="content-document-audit"),
     path("seo/content-audit/scores/", ContentAuditScores.as_view(), name="content-audit-scores"),

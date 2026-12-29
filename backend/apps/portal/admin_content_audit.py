@@ -262,6 +262,13 @@ class ContentItemAudit(PrivateStaffView):
             if document_scope not in ("latest", "published"):
                 raise ValidationError("Invalid document scope.")
             pending = pending_version(post) if admin and document_scope == "latest" else None
+            individual = request.query_params.get("individual")
+            if individual not in (None, "1"):
+                raise ValidationError("Invalid individual audit option.")
+            if individual == "1":
+                return Response({**document_result(post, pending), "snapshot": False,
+                                 "can_refresh_catalogue": False,
+                                 "limitations": "Selected saved document only; no cross-post comparison."})
             if pending:
                 return Response({**document_result(post, pending), "snapshot": False, "can_refresh_catalogue": False,
                                  "limitations": "Working revision only; no cross-post comparison."})

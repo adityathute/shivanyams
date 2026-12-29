@@ -26,7 +26,7 @@ from .management.commands.audit_published_content import (
     audit_rows,
     build_published_audit,
 )
-from .models import Post, SeoMeasurement, StaffSubmission
+from .models import ContentComparisonInvalidation, Post, SeoMeasurement, StaffSubmission
 from .content_versions import pending_version, latest_pending_rows
 from .permissions import IsPortalAdmin
 from .post_table_metadata import DETAILS
@@ -43,7 +43,14 @@ REPORT_SERVICE = "content-audit"
 
 
 def saved_report():
-    return SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values_list("latest", flat=True).first() or None
+    report = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values_list("latest", flat=True).first() or None
+    if report and report.get("checked_at"):
+        checked = parse_datetime(report["checked_at"])
+        if checked:
+            ids = [row["post_id"] for row in report.get("rows", [])]
+            report["affected_post_ids"] = list(ContentComparisonInvalidation.objects.filter(
+                post_id__in=ids, changed_at__gt=checked).values_list("post_id", flat=True))
+    return report
 
 
 def snapshot_stale(post, report):
@@ -55,7 +62,12 @@ def snapshot_stale(post, report):
             checked = timezone.make_aware(checked)
     except (TypeError, ValueError):
         checked = None
-    return checked is None or bool(post.updated_at and post.updated_at > checked)
+    if checked is None or bool(post.updated_at and post.updated_at > checked):
+        return True
+    affected = report.get("affected_post_ids")
+    if affected is not None:
+        return post.pk in affected
+    return ContentComparisonInvalidation.objects.filter(post_id=post.pk, changed_at__gt=checked).exists()
 
 
 def document_result(post, pending=None):

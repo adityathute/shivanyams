@@ -3,9 +3,10 @@ from hashlib import sha256
 
 from django.db import transaction
 from django.db.models import F, Count
+from django.utils import timezone
 
 from .duplicate_content import LANGUAGES, WORKFLOW, narrative_signature, substantial_passage, title_signature
-from .models import ContentIndexKey, ContentIndexRevision, Post
+from .models import ContentComparisonInvalidation, ContentIndexKey, ContentIndexRevision, Post
 from .post_table_metadata import normalize
 from .public_content import public_post_filter
 
@@ -53,11 +54,28 @@ def similarity_keys(signatures):
             for (language, kind), tokens in signatures.items() for token in tokens}
 
 
+def invalidate_neighbours(post_id, changed_keys):
+    """Mark old/new shared-key neighbours without serializing their documents."""
+    if not changed_keys:
+        return
+    ids = ContentIndexKey.objects.filter(key__in=changed_keys).exclude(post_id=post_id).order_by("post_id").values_list("post_id", flat=True).distinct()
+    stamp = timezone.now()
+    batch = []
+    for pk in ids.iterator(chunk_size=500):
+        batch.append(ContentComparisonInvalidation(post_id=pk, changed_at=stamp))
+        if len(batch) == 500:
+            ContentComparisonInvalidation.objects.bulk_create(batch, update_conflicts=True, update_fields=["changed_at"], unique_fields=["post"])
+            batch.clear()
+    if batch:
+        ContentComparisonInvalidation.objects.bulk_create(batch, update_conflicts=True, update_fields=["changed_at"], unique_fields=["post"])
+
+
 @transaction.atomic
 def index_post(post_id):
     from .management.commands.audit_published_content import audit_post_document
     post = published().select_related("category").select_for_update(of=("self",)).filter(pk=post_id).first()
     if post is None:
+        invalidate_neighbours(post_id, set(ContentIndexKey.objects.filter(post_id=post_id).values_list("key", flat=True)))
         ContentIndexKey.objects.filter(post_id=post_id).delete()
         ContentIndexRevision.objects.filter(post_id=post_id).delete()
         return False
@@ -66,6 +84,8 @@ def index_post(post_id):
     signatures = {}
     keys = document_keys(post.category.slug, audit_post_document(post), signatures)
     keys.update(similarity_keys(signatures))
+    old_keys = set(ContentIndexKey.objects.filter(post=post).values_list("key", flat=True))
+    invalidate_neighbours(post_id, old_keys.symmetric_difference(keys))
     ContentIndexKey.objects.filter(post=post).delete()
     ContentIndexKey.objects.bulk_create([ContentIndexKey(post=post, key=key) for key in keys], batch_size=500)
     ContentIndexRevision.objects.update_or_create(post=post, defaults={"revision": post.updated_at, "audit_version": INDEX_VERSION})
@@ -112,4 +132,4 @@ def compare_document(category, data, post_id=0):
             "evidence_limited": matches.count() > MAX_MATCH_EVIDENCE,
             "near_matches": near[:MAX_MATCH_EVIDENCE], "candidate_limit_reached": truncated,
             "near_evidence_limited": len(near) > MAX_MATCH_EVIDENCE,
-            "limitations": "Exact normalized matching plus bounded lexical candidate screening (128 candidates). Similarity is not semantic verification; affected-neighbour score refresh is not implemented."}
+            "limitations": "Exact normalized matching plus bounded lexical candidate screening (128 candidates). Similarity is not semantic verification; Affected neighbours are marked stale; their catalogue scores require a refresh."}

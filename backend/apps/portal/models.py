@@ -2579,3 +2579,9 @@ class ContentIndexKey(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=("key", "post"), name="portal_content_key_unique")]
+
+
+class ContentComparisonInvalidation(models.Model):
+    """A post whose saved cross-post evidence may have changed."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
+    changed_at = models.DateTimeField(db_index=True)

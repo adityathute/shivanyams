@@ -188,6 +188,11 @@ class AdminContentAuditTests(TestCase):
         self.assertTrue(stale["stale"])
         self.assertEqual(stale["score"], first["score"])
         self.assertTrue(self.client.get(published).data["stale"])
+        individual = self.client.get(reverse("content-item-audit", args=["post", self.post.pk]), {"individual": "1"})
+        self.assertEqual(individual.status_code, 200)
+        self.assertFalse(individual.data["snapshot"])
+        self.assertFalse(individual.data["can_refresh_catalogue"])
+        self.assertTrue(self.client.get(published).data["stale"])
         self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
         latest = self.client.get(endpoint, params).data["scores"][key]
         self.assertFalse(latest["stale"])

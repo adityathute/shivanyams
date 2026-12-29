@@ -6,18 +6,18 @@ from datetime import timedelta
 from urllib.parse import unquote, urlsplit
 
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.utils import timezone
 from rest_framework.response import Response
 
-from .models import ExcludedTrafficEvent, Post, WebsiteView
+from .models import Post
+from .live_navigation_scope import navigation_queries
 from .permissions import IsPortalAdmin
 from .staff_dashboard import PrivateStaffView
 from .statistics_scope import tag_rows
 from .visitor_analytics import account_key, browser_key
 
 LIMIT = 100
-SOURCES = ("website", "custom_admin", "custom_staff", "admin_panel")
 CATEGORIES = {"jobs": "Job", "schemes": "Scheme", "exams": "Exam",
               "admit-cards": "Admit Card", "results": "Result", "guides": "Guide",
               "tools": "Tool", "videos": "Video"}
@@ -117,16 +117,6 @@ def referrer_label(value):
 def grouped(query, field, values):
     return dict(query.filter(**{field + "__in": values}).order_by()
                 .values_list(field).annotate(total=Count("pk"))) if values else {}
-
-
-def navigation_queries(now):
-    web = WebsiteView.objects.filter(viewed_at__lte=now).exclude(
-        Q(path="/admin/live") | Q(path__startswith="/admin/live/") |
-        Q(path="/admin/terminal") | Q(path__startswith="/admin/terminal/"))
-    excluded = ExcludedTrafficEvent.objects.filter(source__in=SOURCES, viewed_at__lte=now).exclude(
-        Q(path="/admin/live") | Q(path__startswith="/admin/live/") |
-        Q(path="/admin/terminal") | Q(path__startswith="/admin/terminal/"))
-    return web, excluded
 
 
 def visitor_identity(raw, auth):

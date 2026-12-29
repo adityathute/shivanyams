@@ -1,4 +1,4 @@
-"""Admin-only all-time website event count and completed short and cached historical traffic buckets."""
+"""Admin-only all-navigation count and completed, cached traffic buckets."""
 from datetime import datetime, timedelta
 from datetime import timezone as utc_timezone
 from threading import Lock
@@ -9,12 +9,12 @@ from django.db.models.functions import TruncMinute, TruncSecond
 from django.utils import timezone
 from rest_framework.response import Response
 
-from .models import ExcludedTrafficEvent, WebsiteView
+from .live_navigation_scope import navigation_queries
 from .permissions import IsPortalAdmin
 from .staff_dashboard import PrivateStaffView
 
-CACHE_KEY = "portal:admin-live-website-views:v4"
-HISTORY_CACHE_KEYS = {"1h": "portal:admin-live-history:1h:v1", "24h": "portal:admin-live-history:24h:v1"}
+CACHE_KEY = "portal:admin-live-navigation-views:v5"
+HISTORY_CACHE_KEYS = {"1h": "portal:admin-live-navigation-history:1h:v2", "24h": "portal:admin-live-navigation-history:24h:v2"}
 HISTORY_TTL = {"1h": 60, "24h": 300}
 CACHE_SECONDS = 5
 snapshot_lock = Lock()
@@ -30,8 +30,7 @@ def live_snapshot(now):
     buckets = [0] * 12
     five_minute_buckets = [0] * 12
     # The lifetime counter includes the current incomplete interval, unlike the graph.
-    public = WebsiteView.objects.filter(viewed_at__lt=now)
-    excluded = ExcludedTrafficEvent.objects.filter(source="website", viewed_at__lt=now)
+    public, excluded = navigation_queries(now)
     for events in (public, excluded):
         seconds = events.filter(viewed_at__gte=start, viewed_at__lt=end).order_by().annotate(
             second=TruncSecond("viewed_at", tzinfo=utc_timezone.utc),
@@ -58,7 +57,7 @@ def history_snapshot(now, period):
     end = datetime.fromtimestamp(int(now.timestamp()) // cadence * cadence, tz=utc_timezone.utc)
     start = end - timedelta(seconds=12 * width)
     buckets = [0] * 12
-    for events in (WebsiteView.objects.all(), ExcludedTrafficEvent.objects.filter(source="website")):
+    for events in navigation_queries(end):
         minutes = events.filter(viewed_at__gte=start, viewed_at__lt=end).order_by().annotate(
             minute=TruncMinute("viewed_at", tzinfo=utc_timezone.utc),
         ).values("minute").annotate(total=Count("pk"))

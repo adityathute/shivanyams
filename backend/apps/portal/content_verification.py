@@ -61,6 +61,35 @@ def local_evidence_current(revision, checked_at, version):
         return False
 
 
+def unchanged_factual_document(before, after):
+    """Only explicitly non-factual SEO tags may differ; unknown fields fail closed."""
+    from .content_versions import same_snapshot
+    return same_snapshot({k: v for k, v in before.items() if k != "meta_keywords"},
+                         {k: v for k, v in after.items() if k != "meta_keywords"})
+
+
+def carry_tag_only_verification(post, previous_revision, before, after):
+    """Append derived decisions, preserving original reviewer and source.
+
+    Caller holds the post lock and supplies actual before/after live documents.
+    Never carry from a draft, older revision, or a superseded decision.
+    """
+    if post.updated_at == previous_revision or not unchanged_factual_document(before, after):
+        return
+    latest = {}
+    for record in ContentVerification.objects.filter(post=post).order_by("-id"):
+        latest.setdefault(record.finding, record)
+    copies = []
+    for record in latest.values():
+        if resolves_finding(record, previous_revision):
+            copies.append(ContentVerification(
+                post=post, finding=record.finding, decision=record.decision,
+                source_url=record.source_url, reason=record.reason,
+                reviewer_auth_id=record.reviewer_auth_id,
+                post_revision=post.updated_at, audit_version=AUDIT_VERSION))
+    ContentVerification.objects.bulk_create(copies)
+
+
 def decorate_catalogue(report):
     """Overlay current manual dispositions without rewriting automated evidence."""
     if not report:

@@ -926,6 +926,7 @@ class AdminContent(viewsets.ModelViewSet):
             serializer.instance = locked
             actor = str(self.request.user.id)
             before = PostWriteSerializer(locked).data
+            previous_revision = locked.updated_at
             old_major = post_pair(locked)[0]
             if locked.status == Post.Status.PUBLISHED:
                 baseline(locked, before, actor)
@@ -934,6 +935,8 @@ class AdminContent(viewsets.ModelViewSet):
             if post.status == Post.Status.PUBLISHED:
                 if not same_snapshot(before, snapshot):
                     publish_snapshot(post, snapshot, actor, timezone.now(), previous_major=old_major)
+                from .content_verification import carry_tag_only_verification
+                carry_tag_only_verification(post, previous_revision, before, snapshot)
             else:
                 save_draft(post, snapshot, actor)
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
@@ -1136,6 +1139,8 @@ class AdminPostVersionPublish(APIView):
             # PostWriteSerializer here needlessly rewrites every related job
             # row and can fail on legacy database constraints. Only apply the
             # snapshot again when publishing a revision of an existing post.
+            previous_revision = post.updated_at
+            previous_document = PostWriteSerializer(post).data if latest_published else None
             if latest_published:
                 # Older snapshots may contain null reverse one-to-one detail fields.
                 # Omit absent details as in draft validation; keep the stored snapshot intact.
@@ -1149,9 +1154,13 @@ class AdminPostVersionPublish(APIView):
             now, auth_id = timezone.now(), str(request.user.id)
             post.status, post.published_at, post.published_by_auth_id = Post.Status.PUBLISHED, now, auth_id
             post.save(update_fields=["status", "published_at", "published_by_auth_id", "updated_at"])
-            version = publish_snapshot(post, PostWriteSerializer(post).data, auth_id, now,
+            published_document = PostWriteSerializer(post).data
+            version = publish_snapshot(post, published_document, auth_id, now,
                                        author=version.created_by_auth_id, previous_major=previous_major,
                                        pair=(version.content_major, version.content_minor))
+            if previous_document is not None:
+                from .content_verification import carry_tag_only_verification
+                carry_tag_only_verification(post, previous_revision, previous_document, published_document)
             PostStatusHistory.objects.create(
                 post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                 changed_by_auth_id=auth_id, note=f"Published content version {version.version_number}.",

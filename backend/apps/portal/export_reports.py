@@ -10,7 +10,7 @@ from .ai_content_instructions import QUALITY_INSTRUCTIONS
 from .content_audit_score import content_audit_score
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import MANUAL_EDITORIAL_CHECKS, editorial_severity, editorial_priority
-from .content_verification import finding_list, resolves_finding, serialize_record
+from .content_verification import finding_list, resolves_finding, serialize_record, local_evidence_current, eligible_exception
 from .models import ContentVerification
 from .post_table_metadata import audit_document
 
@@ -99,7 +99,8 @@ class ExportReports:
             for record in ContentVerification.objects.filter(post_id=post.pk).order_by("-id"):
                 records.setdefault(record.finding, record)
         findings = [item for item in finding_list(row) if editorial_severity(item) is not None]
-        resolved = [item for item in findings if not stale and not pending and item in records
+        local_current = not pending and local_evidence_current(post.updated_at, self.checked_at, self.audit_version)
+        resolved = [item for item in findings if local_current and item in records
                     and resolves_finding(records[item], post.updated_at)]
         remaining = [item for item in findings if item not in resolved]
         evidence = []
@@ -107,7 +108,7 @@ class ExportReports:
             entry = serialize_record(record, post.updated_at)
             # External AI handoffs do not need internal account identifiers.
             entry.pop("reviewer_auth_id", None)
-            if pending or stale or not row:
+            if pending or not row or (stale and not (local_current and eligible_exception(record.finding))):
                 entry["state"] = "stale"
             if self.staff:
                 entry.pop("reason", None)

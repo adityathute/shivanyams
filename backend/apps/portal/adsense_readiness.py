@@ -9,7 +9,7 @@ from .admin_content_audit import saved_report, staff_safe_row
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import MANUAL_EDITORIAL_CHECKS, editorial_severity
 from .models import ContentVerification, Post
-from .content_verification import resolves_finding
+from .content_verification import resolves_finding, local_evidence_current
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -125,7 +125,7 @@ class AdsenseReadiness(PrivateStaffView):
                 row = staff_safe_row(row)
             freshness = "stale" if row and (not checked or post["id"] in affected or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
             resolved = {finding for finding, record in latest.get(post["id"], {}).items()
-                        if freshness == "current" and resolves_finding(record, post["updated_at"])}
+                        if row and local_evidence_current(post["updated_at"], checked, snapshot.get("audit_version")) and resolves_finding(record, post["updated_at"])}
             bounded = indexed.get(post["id"]) if not row or freshness == "stale" else None
             results.append({"incremental_summary": score_summary(bounded) if bounded else None,
                             "post_id": post["id"], "slug": post["slug"], "title": post["title_en"],

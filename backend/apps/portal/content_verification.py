@@ -48,6 +48,19 @@ def eligible_exception(finding):
     return editorial_severity(finding) == "review" and finding.startswith(RESOLVABLE_PREFIXES)
 
 
+def local_evidence_current(revision, checked_at, version):
+    """Neighbour changes cannot invalidate a same-revision local factual exception."""
+    from django.utils.dateparse import parse_datetime
+    from django.utils import timezone
+    try:
+        checked = parse_datetime(checked_at) if isinstance(checked_at, str) else checked_at
+        if checked and timezone.is_naive(checked):
+            checked = timezone.make_aware(checked)
+        return bool(checked and revision and revision <= checked and version == AUDIT_VERSION)
+    except (TypeError, ValueError):
+        return False
+
+
 def decorate_catalogue(report):
     """Overlay current manual dispositions without rewriting automated evidence."""
     if not report:
@@ -64,7 +77,8 @@ def decorate_catalogue(report):
         post = posts.get(row["post_id"])
         findings = [item for item in finding_list(row) if editorial_severity(item) is not None]
         fresh = post is not None and not snapshot_stale(post, report)
-        resolved = [item for item in findings if fresh and item in latest.get(post.pk, {})
+        local_current = post is not None and local_evidence_current(post.updated_at, report.get("checked_at"), report.get("audit_version"))
+        resolved = [item for item in findings if local_current and item in latest.get(post.pk, {})
                     and resolves_finding(latest[post.pk][item], post.updated_at)]
         remaining = [item for item in findings if item not in resolved]
         status = ("Stale" if not fresh else "Resolved manually" if resolved and not remaining

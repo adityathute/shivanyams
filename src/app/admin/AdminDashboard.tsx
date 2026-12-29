@@ -855,7 +855,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const selectedMatching = filteredPosts.filter((post) => selectedIds.has(post.id));
   const allPageSelected = visiblePosts.length > 0 && visiblePosts.every((post) => selectedIds.has(post.id));
   const selectionLocked = bulkBusy || bulkTarget !== null || bulkLifecycleTarget !== null || busyPost !== null || postsLoading || postsRefreshing;
-  const publishSelectionCount = selectedMatching.filter(post => post.status !== "published").length;
+  const publishSelectionCount = selectBulkPostRows(selectedMatching, "publish").length;
 
   function selectPosts(rows: AdminPost[], checked: boolean) {
     setSelectedIds((current) => {
@@ -867,7 +867,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
 
   function openBulkLifecycle(action: BulkPostAction) {
     if (!isAdmin || selectionLocked || exportingJson) return;
-    const rows = selectBulkPostRows(selectedMatching.map(post => ({ id: post.id, status: post.status })), action);
+    const rows = selectBulkPostRows(selectedMatching.map(post => ({ id: post.id, status: post.status, has_unpublished_changes: post.has_unpublished_changes, latest_version_number: post.latest_version_number })), action);
     if (!rows.length) return;
     setBulkProgress(0);
     setBulkLifecycleTarget({ action, rows });
@@ -3235,7 +3235,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           ? "Processed " + bulkProgress + " / " + (bulkLifecycleTarget?.rows.length ?? 0) + ". Keep this tab open."
           : bulkLifecycleTarget?.action === "delete"
             ? "Permanently delete " + bulkLifecycleTarget.rows.length + " selected posts, including any published posts, their versions and associated post data? This cannot be undone. Export a backup first."
-            : "Publish " + (bulkLifecycleTarget?.rows.length ?? 0) + " selected unpublished posts using their saved content. Already published posts are excluded. Activity status is unchanged."}
+            : "Publish " + (bulkLifecycleTarget?.rows.length ?? 0) + " selected drafts or edited revisions using their saved content. Published posts without edits are excluded. Activity status is unchanged."}
         confirmText={bulkLifecycleTarget?.action === "delete" ? "Delete selected" : "Publish selected"}
         cancelText="Cancel"
         variant={bulkLifecycleTarget?.action === "delete" ? "danger" : "primary"}

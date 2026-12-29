@@ -1192,6 +1192,15 @@ class AdminPostReview(APIView):
                 Post.objects.select_for_update(),
                 pk=post_id,
             )
+            if "expected_pending_version_number" in request.data:
+                expected = request.data["expected_pending_version_number"]
+                if (new_status != Post.Status.PUBLISHED or type(expected) is not int
+                        or expected <= 0 or post.status != Post.Status.PUBLISHED or not post.published_at):
+                    raise ValidationError({"detail": "Invalid edited publication request. Refresh the table."})
+                pending = pending_version(post)
+                if pending is None or pending.version_number != expected:
+                    raise ValidationError({"detail": "The pending revision changed. Refresh before publishing."})
+                return AdminPostVersionPublish().post(request, post_id, pending.pk)
             if (request.data.get("only_unpublished") is True
                     and new_status == Post.Status.PUBLISHED
                     and post.status == Post.Status.PUBLISHED):

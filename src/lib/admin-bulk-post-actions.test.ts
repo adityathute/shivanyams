@@ -9,6 +9,12 @@ test("bulk publication excludes published rows; deletion targets explicit IDs ac
   assert.equal(bulkPostRequest(rows[0], "publish").path, "/admin/content/1/review/");
   assert.equal(bulkPostRequest(rows[0], "publish").init.method, "POST");
 });
+test("edited published rows use the selected revision and unchanged live rows remain excluded", () => {
+  const edited = { id: 4, status: "published", has_unpublished_changes: true, latest_version_number: 7 };
+  assert.deepEqual(selectBulkPostRows([...rows, edited], "publish").map(row => row.id), [1, 3, 4]);
+  assert.deepEqual(JSON.parse(String(bulkPostRequest(edited, "publish").init.body)), { status: "published", expected_pending_version_number: 7 });
+  assert.throws(() => bulkPostRequest({...edited, latest_version_number: null}, "publish"));
+});
 test("sequential mutations stop on first failure with completed IDs", async () => {
   let active = 0;
   const attempted: number[] = [], progress: number[] = [];

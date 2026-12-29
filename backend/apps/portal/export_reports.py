@@ -48,6 +48,7 @@ class ExportReports:
         snapshot = saved_report() or {}
         self.checked_at = snapshot.get("checked_at")
         self.audit_version = snapshot.get("audit_version")
+        self.affected = set(snapshot.get("affected_post_ids", []))
         self.rows = {row["post_id"]: row for row in snapshot.get("rows", [])}
         self.verifications = None if post_ids is None else defaultdict(dict)
         if self.verifications is not None:
@@ -60,7 +61,7 @@ class ExportReports:
         seo = audit_document(payload["category"], data)
         row = self.rows.get(post.pk) if post.status == "published" and post.is_active else None
         checked = parse_datetime(self.checked_at) if self.checked_at else None
-        stale = bool(row and (pending or not checked or post.updated_at > checked or self.audit_version != AUDIT_VERSION))
+        stale = bool(row and (pending or post.pk in self.affected or not checked or post.updated_at > checked or self.audit_version != AUDIT_VERSION))
         if row:
             row = staff_safe_row(row) if self.staff else row
         payload["_reports"] = {

@@ -86,6 +86,8 @@ def index_post(post_id):
     keys.update(similarity_keys(signatures))
     old_keys = set(ContentIndexKey.objects.filter(post=post).values_list("key", flat=True))
     invalidate_neighbours(post_id, old_keys.symmetric_difference(keys))
+    # A change to this document also invalidates its own saved comparison.
+    ContentComparisonInvalidation.objects.update_or_create(post_id=post_id, defaults={"changed_at": timezone.now()})
     ContentIndexKey.objects.filter(post=post).delete()
     ContentIndexKey.objects.bulk_create([ContentIndexKey(post=post, key=key) for key in keys], batch_size=500)
     ContentIndexRevision.objects.update_or_create(post=post, defaults={"revision": post.updated_at, "audit_version": INDEX_VERSION})
@@ -127,9 +129,13 @@ def compare_document(category, data, post_id=0):
             if score >= (0.68 if kind == "near narrative" else 0.80):
                 near.append({"post_id": candidate.pk, "kind": kind, "language": language, "similarity": round(score * 100)})
     near.sort(key=lambda item: (-item["similarity"], item["post_id"], item["language"], item["kind"]))
+    # Determine scoring presence independently of the bounded evidence sample.
+    exact_flags = {kind: matches.filter(key__in=[key for key, item in keys.items() if item["kind"] == kind]).exists()
+                   for kind in ("passage", "narrative")}
     return {"scope": "indexed exact and bounded lexical similarity", "published_posts": total, "indexed_posts": indexed,
             "coverage_complete": indexed == total, "matched_posts": count, "matches": evidence,
             "evidence_limited": matches.count() > MAX_MATCH_EVIDENCE,
+            "exact_flags": exact_flags, "near_narrative_found": any(item["kind"] == "near narrative" for item in near),
             "near_matches": near[:MAX_MATCH_EVIDENCE], "candidate_limit_reached": truncated,
             "near_evidence_limited": len(near) > MAX_MATCH_EVIDENCE,
             "limitations": "Exact normalized matching plus bounded lexical candidate screening (128 candidates). Similarity is not semantic verification; Affected neighbours are marked stale; their catalogue scores require a refresh."}

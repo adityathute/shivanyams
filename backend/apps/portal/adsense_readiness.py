@@ -111,6 +111,7 @@ class AdsenseReadiness(PrivateStaffView):
         snapshot = saved_report() or {}
         checked = parse_datetime(snapshot["checked_at"]) if snapshot.get("checked_at") else None
         rows = {row["post_id"]: row for row in snapshot.get("rows", [])}
+        affected = set(snapshot.get("affected_post_ids", []))
         # Latest decision wins, including a subsequent rejection of an exception.
         latest = {}
         for record in ContentVerification.objects.filter(post_id__in=posts.values("pk")).order_by("-id").iterator(chunk_size=500):
@@ -120,7 +121,7 @@ class AdsenseReadiness(PrivateStaffView):
             row = rows.get(post["id"])
             if row and not admin:
                 row = staff_safe_row(row)
-            freshness = "stale" if row and (not checked or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
+            freshness = "stale" if row and (not checked or post["id"] in affected or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
             resolved = {finding for finding, record in latest.get(post["id"], {}).items()
                         if freshness == "current" and resolves_finding(record, post["updated_at"])}
             results.append({"post_id": post["id"], "slug": post["slug"], "title": post["title_en"],

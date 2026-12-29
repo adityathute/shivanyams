@@ -241,8 +241,9 @@ class ContentAuditScores(PrivateStaffView):
                 checked = timezone.make_aware(checked)
         except (TypeError, ValueError):
             checked = None
+        affected = set(str(pk) for pk in ContentComparisonInvalidation.objects.filter(post_id__in=selected_ids, changed_at__gt=checked).values_list("post_id", flat=True)) if checked else set()
         result = {key: {**value, "checked_at": checked_at,
-            "stale": bool(value.get("stale")) or checked is None or bool(updated[key] and updated[key] > checked)}
+            "stale": bool(value.get("stale")) or key in affected or checked is None or bool(updated[key] and updated[key] > checked)}
             for key, value in scores.items() if key in ids}
         # A new post has no catalogue score. Give visible rows a provisional
         # document-only score without silently running a full catalogue audit.
@@ -288,10 +289,22 @@ class ContentItemAudit(PrivateStaffView):
                     data = audit_post_document(post)
                     if pending:
                         data.update(pending.payload)
-                    result = {**result, "indexed_comparison": compare_document(post.category.slug, data, post.pk)}
+                    comparison = compare_document(post.category.slug, data, post.pk)
+                    from .editorial_quality import editorial_priority
+                    row = dict(result["row"])
+                    issues = [item for item in row["issues"].split(" | ") if item]
+                    if comparison["exact_flags"]["narrative"]:
+                        issues.append("Exact normalized narrative across posts; verify distinct facts and purpose")
+                    if comparison["near_narrative_found"]:
+                        issues.append("Similar multilingual narrative across posts; inspect matching posts")
+                    if comparison["exact_flags"]["passage"]:
+                        issues.append("Identical substantial passage across posts; review for generic or justified shared text")
+                    row.update(issues=" | ".join(issues), priority=editorial_priority(issues))
+                    row["audit_score"] = content_audit_score(row)
+                    result = {**result, "row": row, "indexed_comparison": comparison}
                 return Response({**result, "snapshot": False,
                                  "can_refresh_catalogue": False,
-                                 "limitations": "Document score only; indexed exact comparison is separate when available."})
+                                 "limitations": "Individual score includes detected indexed narrative/passage flags for administrators; not a complete catalogue score. Concentrated shared narrative and other catalogue checks may differ."})
             if pending:
                 return Response({**document_result(post, pending), "snapshot": False, "can_refresh_catalogue": False,
                                  "limitations": "Working revision only; no cross-post comparison."})

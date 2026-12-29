@@ -9,7 +9,7 @@ import { parseAuditPriority } from "../../statistics/statistics-navigation";
 import { API_URL, categoryConfig, normalizeCategorySlug } from "../../../../components/portal/category/CategoryGrid";
 import { nextAuditSort, sortAuditRows, type AuditSort } from "@/lib/content-audit-sort";
 import { adminFetch } from "../../admin-utils";
-import { CONTENT_AUDIT_UPDATED, runContentAudit } from "@/lib/admin-audit-actions";
+import { subscribeContentAuditUpdates, runContentAudit } from "@/lib/admin-audit-actions";
 import { StatisticsAccess } from "../../statistics/StatisticsAccess";
 import { PostSeoAuditModal, type SeoAuditTarget } from "../../../../components/admin/PostSeoAuditModal";
 import { PreviewAuditScoreButtons, PreviewActionIcon } from "../../../../components/admin/PreviewAuditActions";
@@ -82,6 +82,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
         const response=await adminFetch(API_URL+"/admin/seo/content-audit/",{cache:"no-store",signal:request.signal});
         if(!response.ok)throw new Error("Unable to load saved audit ("+response.status+").");
         const data=await response.json() as {report:Report|null};
+        if(!data||!(data.report===null||(data.report&&Array.isArray(data.report.rows)&&Array.isArray(data.report.tags)&&Number.isFinite(Date.parse(data.report.checked_at))&&Number.isSafeInteger(data.report.compared_published_posts)&&data.report.compared_published_posts>=0&&data.report.priorities&&typeof data.report.priorities==="object")))throw new Error("Invalid saved audit report.");
         if(!request.signal.aborted&&!controller.current){
           setReport(data.report);
           setSelected(old=>old.filter(id=>data.report?.rows.some(row=>row.post_id===id)));
@@ -92,9 +93,9 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
     }
     // Reuse the saved catalogue after a refresh in the shared details modal.
     const onUpdated=()=>{if(!controller.current)void restore();};
-    window.addEventListener(CONTENT_AUDIT_UPDATED,onUpdated);
+    const unsubscribe=subscribeContentAuditUpdates(onUpdated);
     void restore();
-    return()=>{window.removeEventListener(CONTENT_AUDIT_UPDATED,onUpdated);current?.abort();controller.current?.abort();};
+    return()=>{unsubscribe();current?.abort();controller.current?.abort();};
   },[]);
   async function run() {
     if(controller.current||restoring)return;
@@ -137,14 +138,14 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
     <AuditPageHeader/>
     <section className="admin-post-panel audit-panel" aria-busy={busy||restoring}>
       <AuditOverviewHeading busy={busy} disabled={restoring} onRefresh={()=>void run()}/>
-      {error&&<p className="admin-error" role="alert">{error}{report?" Previous report retained.":""}</p>}
+      {error&&<p className="admin-error" role="alert">{error}{report?" Previous report retained; current evidence is not verified.":""}</p>}
       {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
       {report&&(report.audit_version??3)<8&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the V8 editorial and quality findings.</p>}
       {report&&<><div className="audit-summary">
         <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
-      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Saved report · {busy?"Refreshing…":"Refresh after content changes"}</p></>}
+      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Saved catalogue snapshot · {busy?"Refreshing…":error?"Refresh failed — evidence not current":"Current post revisions not verified"}</p></>}
       {!report&&(restoring||busy)&&<AuditSummarySkeleton/>}
       <AuditLimitations/>
     </section>
@@ -158,7 +159,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
         </tr></thead><tbody>{visible.map(row=><tr key={row.post_id} data-selected={selected.includes(row.post_id)}>
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
           <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category"><span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(row.category)]?.type || "tool"}`}>{formatAdminCategoryLabel(row.category)}</span></td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
-          <td><div className="audit-row-actions"><PreviewAuditScoreButtons seo={row.seo_score} audit={row.audit_score??null} onOpen={tab=>setDetailTarget({target:{kind:"post",id:row.post_id,title:row.title,score:row.seo_score,editHref:editHref(row)},tab})}/><Link className="admin-secondary-button" href={editHref(row)}><PreviewActionIcon name="edit"/>Edit post</Link></div></td>
+          <td><div className="audit-row-actions" title="Scores from the saved catalogue snapshot; open details for individual evidence."><PreviewAuditScoreButtons seo={row.seo_score} audit={row.audit_score??null} onOpen={tab=>setDetailTarget({target:{kind:"post",id:row.post_id,title:row.title,score:row.seo_score,editHref:editHref(row)},tab})}/><Link className="admin-secondary-button" href={editHref(row)}><PreviewActionIcon name="edit"/>Edit post</Link></div></td>
         </tr>)}
         {!visible.length&&<tr><td colSpan={7} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>
       </>:<>

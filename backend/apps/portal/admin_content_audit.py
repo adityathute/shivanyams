@@ -89,7 +89,8 @@ class AdminContentAudit(PrivateStaffView):
             if not run_id or set(request.query_params) != {"progress"}:
                 return Response({"detail": "Invalid audit run ID."}, status=400)
             return Response({"progress": read_audit_progress(run_id)})
-        return Response({"report": saved_report()})
+        from .content_verification import decorate_catalogue
+        return Response({"report": decorate_catalogue(saved_report())})
 
     def post(self, request):
         if (request.query_params or not isinstance(request.data, dict)
@@ -130,7 +131,8 @@ class AdminContentAudit(PrivateStaffView):
             finished = True
             if progress:
                 progress.update(len(rows), len(rows), "complete")
-            return Response(payload)
+            from .content_verification import decorate_catalogue
+            return Response(decorate_catalogue(payload))
         except AuditCapacityError as exc:
             return Response({"detail": str(exc)}, status=422)
         finally:

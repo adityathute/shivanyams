@@ -8,7 +8,8 @@ from rest_framework.response import Response
 
 from .admin_content_audit import saved_report, snapshot_stale
 from .duplicate_content import AUDIT_VERSION
-from .editorial_quality import editorial_severity
+from .editorial_quality import editorial_severity, editorial_priority
+from collections import Counter
 from .models import ContentVerification, Post
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
@@ -45,6 +46,30 @@ def resolves_finding(record, revision):
 
 def eligible_exception(finding):
     return editorial_severity(finding) == "review" and finding.startswith(RESOLVABLE_PREFIXES)
+
+
+def decorate_catalogue(report):
+    """Overlay current manual dispositions without rewriting automated evidence."""
+    if not report:
+        return report
+    ids = [row["post_id"] for row in report.get("rows", [])]
+    posts = {post.pk: post for post in Post.objects.filter(public_post_filter(), category__is_active=True, pk__in=ids).only("id", "updated_at")}
+    latest = {}
+    for record in ContentVerification.objects.filter(post_id__in=posts).order_by("-id").iterator(chunk_size=500):
+        latest.setdefault(record.post_id, {}).setdefault(record.finding, record)
+    rows = []
+    for row in report.get("rows", []):
+        post = posts.get(row["post_id"])
+        findings = [item for item in finding_list(row) if editorial_severity(item) is not None]
+        fresh = post is not None and not snapshot_stale(post, report)
+        resolved = [item for item in findings if fresh and item in latest.get(post.pk, {})
+                    and resolves_finding(latest[post.pk][item], post.updated_at)]
+        remaining = [item for item in findings if item not in resolved]
+        status = ("Stale" if not fresh else "Resolved manually" if resolved and not remaining
+                  else editorial_priority(remaining))
+        rows.append({**row, "review_status": status, "resolved_findings": resolved,
+                     "unresolved_findings": remaining})
+    return {**report, "rows": rows, "review_counts": dict(Counter(row["review_status"] for row in rows))}
 
 
 class ContentVerificationView(PrivateStaffView):

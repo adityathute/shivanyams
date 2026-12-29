@@ -48,7 +48,7 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
       const data=await response.json();
       if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:"Unable to save verification.");
       setNotice("Verification recorded. Original audit score retained. Readiness uses eligible recorded exceptions.");setReason("");setSource("");setGeneration(v=>v+1);
-      window.dispatchEvent(new Event(CONTENT_AUDIT_UPDATED));onSaved?.();
+      window.dispatchEvent(new Event(CONTENT_AUDIT_UPDATED));try{window.localStorage.setItem(CONTENT_AUDIT_UPDATED,String(Date.now()));}catch{}onSaved?.();
     }catch(err){setError(err instanceof Error?err.message:"Unable to save verification.");}
     finally{setBusy(false);}
   }

@@ -7,6 +7,7 @@ import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { count, type Row, type Snapshot } from "./terminal-types";
 import { createDemo, speeds, demoModes, demoBudget, type DemoSpeed } from "./terminal-demo";
 import { TerminalPageDetails } from "./TerminalPageDetails";
+import { matchesTraffic, moreTrafficOptions, type TrafficFilter } from "./terminal-filters";
 import "./live-terminal.css";
 
 const format=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
@@ -20,6 +21,7 @@ function Stream({account,demo}:{account:string;demo:boolean}){
  const router=useRouter(), viewport=useRef<HTMLDivElement>(null), tableHead=useRef<HTMLTableSectionElement>(null);
  const [rows,setRows]=useState<Row[]>([]),[capacity,setCapacity]=useState(15),[state,setState]=useState("CONNECTING"),[rate,setRate]=useState(0),[total,setTotal]=useState<number|null>(null),[fresh,setFresh]=useState(""),[duration,setDuration]=useState(350);
  const [speed,setSpeed]=useState<DemoSpeed>("slow"),[selected,setSelected]=useState<Row|null>(null);
+ const [filter,setFilter]=useState<TrafficFilter>("all");
  const simulator=useRef<ReturnType<typeof createDemo>|null>(null),speedRef=useRef(speed);
  const previousPositions=useRef<Map<string,number>>(new Map());
  useLayoutEffect(()=>{
@@ -121,21 +123,36 @@ function Stream({account,demo}:{account:string;demo:boolean}){
   document.addEventListener("visibilitychange",resume);
   return()=>{controller.abort();window.clearTimeout(pollTimer);window.clearTimeout(revealTimer);window.clearTimeout(demoTimer);document.removeEventListener("visibilitychange",resume);};
  },[account,demo,router]);
- const visible=rows.slice(0,capacity);
+ const visible=rows.filter(row=>matchesTraffic(row.traffic,filter)).slice(0,capacity);
+ const changeFilter=(next:TrafficFilter)=>{
+  previousPositions.current=new Map();setFilter(next);
+  if(viewport.current)viewport.current.scrollTop=0;
+ };
  return <main className="live-terminal" aria-label="Administrator live traffic terminal" style={{"--lt-motion":duration+"ms"} as CSSProperties}>
   <header><Brand/><span className="live-terminal-status" data-state={state}><i/> {state}</span></header>
   <div className="live-terminal-info"><span><b>{rate.toFixed(2)}</b> views/s</span><span>TOTAL VIEWS: <b>{count(total)}</b></span><span>LAST VIEW: <b>{rows[0]?dateTime.format(new Date(rows[0].time))+" IST":"-"}</b></span></div>
   {demo&&<div className="lt-demo-controls"><span>LOCAL SIMULATION · NO ANALYTICS WRITES</span>{demoModes.map(mode=><button type="button" key={mode.id} aria-pressed={speed===mode.id} onClick={()=>setSpeed(mode.id)}>{mode.label}</button>)}{speeds[speed]>=100&&<span className="lt-demo-sampling">STRESS MODE · SAMPLED ROWS / FULL SIMULATED COUNTS</span>}</div>}
+  <div className="lt-traffic-filters" role="group" aria-label="Filter recent traffic">
+   <button type="button" aria-pressed={filter==="all"} onClick={()=>changeFilter("all")}>All Views</button>
+   <button type="button" aria-pressed={filter==="public"} onClick={()=>changeFilter("public")}>Public Views</button>
+   <div className="lt-filter-select" data-active={filter!=="all"&&filter!=="public"}>
+    <select aria-label="More traffic filters" value={filter==="all"||filter==="public"?"":filter} onChange={event=>{const next=moreTrafficOptions.find(option=>option.id===event.target.value);if(next)changeFilter(next.id);}}>
+     <option value="" disabled>More</option>
+     {moreTrafficOptions.map(option=><option value={option.id} key={option.id}>{option.label}</option>)}
+    </select>
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m2 4 4 4 4-4"/></svg>
+   </div>
+  </div>
   <div className="live-terminal-viewport" ref={viewport}>
    <table><colgroup><col className="lt-time"/><col className="lt-page"/><col className="lt-traffic"/><col className="lt-ip"/><col className="lt-ref"/><col className="lt-count"/><col className="lt-count"/></colgroup>
    <thead ref={tableHead}><tr>{["TIME IST","PAGE / POST","TRAFFIC","IP ADDRESS","REFERRER","PAGE VIEWS","USER VIEWS"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-   <tbody>{visible.map(row=><tr key={row.id} data-event-id={row.id} data-public={row.traffic==="public"||row.traffic==="registered"} className={fresh===row.id?"lt-incoming":undefined} onClick={()=>setSelected(row)}>
+   <tbody>{visible.map(row=><tr key={row.id} data-event-id={row.id} data-kind={row.traffic} className={fresh===row.id?"lt-incoming":undefined} onClick={()=>setSelected(row)}>
     <td title={dateTime.format(new Date(row.time))+" IST"}>{time(row.time)}</td>
     <td className="lt-name"><button type="button" title={row.page+(row.path?" · "+row.path:"")} onClick={event=>{event.stopPropagation();setSelected(row);}}>{row.page}</button></td>
     <td><Traffic row={row}/></td><td title={row.ip??"IP not retained"}>{row.ip??"-"}</td><td title={row.referrer??"Referrer not retained"}>{row.referrer??"-"}</td>
     <td className="lt-page-views">{count(row.total_views)}</td><td className="lt-user-views">{count(row.user_views)}</td>
    </tr>)}</tbody></table>
-   {!visible.length&&<p className="live-terminal-wait">{state==="RECONNECTING"?"Stream unavailable; retrying":"Waiting for recorded traffic"}<span className="live-terminal-cursor">▌</span></p>}
+   {!visible.length&&<p className="live-terminal-wait">{state==="RECONNECTING"?"Stream unavailable; retrying":filter==="all"?"Waiting for recorded traffic":"No matching recent events; listening"}<span className="live-terminal-cursor">▌</span></p>}
   </div>
   <footer><span><span className="live-terminal-cursor">▌</span> {demo?"Simulated traffic":state==="LIVE"?"Listening for recorded events":state.toLowerCase()}</span><span>{visible.length} Rows</span></footer>
   {selected&&<TerminalPageDetails key={selected.id} row={selected} onClose={()=>setSelected(null)} demoDetails={demo?simulator.current?.details(selected):undefined}/>}

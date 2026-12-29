@@ -180,15 +180,19 @@ class AdminContentAuditTests(TestCase):
         key = str(self.post.pk)
         first = self.client.get(endpoint, params).data["scores"][key]
         self.assertFalse(first["stale"])
+        published = reverse("published-content-audit-detail", kwargs={"post_id": self.post.pk})
+        self.assertFalse(self.client.get(published).data["stale"])
         self.post.title_en = "Updated guide"
         self.post.save(update_fields=["title_en", "updated_at"])
         stale = self.client.get(endpoint, params).data["scores"][key]
         self.assertTrue(stale["stale"])
         self.assertEqual(stale["score"], first["score"])
+        self.assertTrue(self.client.get(published).data["stale"])
         self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
         latest = self.client.get(endpoint, params).data["scores"][key]
         self.assertFalse(latest["stale"])
         self.assertNotEqual(latest["checked_at"], first["checked_at"])
+        self.assertFalse(self.client.get(published).data["stale"])
         detail = self.client.get(reverse("content-item-audit", args=["post", self.post.pk]))
         self.assertEqual(latest["score"], detail.data["row"]["audit_score"])
 

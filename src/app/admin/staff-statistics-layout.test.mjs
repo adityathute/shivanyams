@@ -6,6 +6,8 @@ const panel=read("../../components/admin/StaffStatisticsPanel.tsx");
 const skeleton=read("../../components/admin/AdminLoadingSkeleton.tsx");
 const chart=read("../../components/admin/StaffContributionTimeline.tsx");
 const css=read("../../styles/legacy/app/staff/staff-statistics.css");
+const autoTable=read("../../components/admin/ManagementAutoTable.tsx");
+const autoCss=read("../../components/admin/ManagementAutoTable.css");
 test("staff statistics keeps approved sequence and all data columns",()=>{
   const order=["Contributions in selected period","<StaffContributionTimeline","Review performance","Current submission status","Category contributions","Individual staff reports","Contribution activity"];
   for(let i=1;i<order.length;i++)assert.ok(panel.indexOf(order[i])>panel.indexOf(order[i-1]));
@@ -54,4 +56,17 @@ test("staff statistics center and color all KPI values without shrinking animate
   assert.match(css,/staff-timeline-heading \{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
   assert.match(skeleton,/staff-stat-value-placeholder/);
   assert.match(panel,/staff-stat-count/);
+});
+
+test("staff reports reuse the SDK table with native intrinsic sizing and matching skeletons",()=>{
+  assert.equal((panel.match(/<ManagementAutoTable label=/g)||[]).length,4);
+  assert.equal((skeleton.match(/<StaffStatisticsTableSkeleton headings=/g)||[]).length,4);
+  assert.match(autoTable,/import \{ Table \} from "shivanya-ui"/);
+  assert.match(autoTable,/size="sm" density="compact"/);
+  assert.match(autoCss,/width:max-content;min-width:100%;table-layout:auto/);
+  assert.match(autoCss,/overflow-x:auto/);
+  assert.doesNotMatch(css,/min-width:\s*(?:520|150)px/);
+  assert.match(panel,/formatStaffName\(row.display_name\)/);
+  assert.match(panel,/request_changes:"Changes Requested"/);
+  assert.match(panel,/ACTION_COLORS\[row.action\]/);
 });

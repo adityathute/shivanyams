@@ -2563,3 +2563,19 @@ class ContentVerification(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=("post", "-id"), name="portal_content_verify_idx")]
+
+
+class ContentIndexRevision(models.Model):
+    """Published revision represented by the incremental exact-match index."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
+    revision = models.DateTimeField()
+    audit_version = models.PositiveIntegerField()
+
+
+class ContentIndexKey(models.Model):
+    """Indexed digest of a substantive passage, narrative or metadata value."""
+    post = models.ForeignKey(Post, on_delete=models.CASCADE)
+    key = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("key", "post"), name="portal_content_key_unique")]

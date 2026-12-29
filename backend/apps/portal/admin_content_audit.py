@@ -270,9 +270,16 @@ class ContentItemAudit(PrivateStaffView):
             if individual not in (None, "1"):
                 raise ValidationError("Invalid individual audit option.")
             if individual == "1":
-                return Response({**document_result(post, pending), "snapshot": False,
+                result = document_result(post, pending)
+                if admin:
+                    from .content_index import compare_document
+                    data = audit_post_document(post)
+                    if pending:
+                        data.update(pending.payload)
+                    result = {**result, "indexed_comparison": compare_document(post.category.slug, data, post.pk)}
+                return Response({**result, "snapshot": False,
                                  "can_refresh_catalogue": False,
-                                 "limitations": "Selected saved document only; no cross-post comparison."})
+                                 "limitations": "Document score only; indexed exact comparison is separate when available."})
             if pending:
                 return Response({**document_result(post, pending), "snapshot": False, "can_refresh_catalogue": False,
                                  "limitations": "Working revision only; no cross-post comparison."})

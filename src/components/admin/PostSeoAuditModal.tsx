@@ -11,7 +11,7 @@ import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { SeoAuditChecks, SeoAuditSummary, type SeoAuditRow } from "./SeoAuditPanel";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 
-export type SeoAuditTarget={kind:"post"|"submission";id:number;title:string;score?:number|null;editHref?:string;preview?:{category:string;document:object;version:string;status:string}};
+export type SeoAuditTarget={kind:"post"|"submission";id:number;title:string;score?:number|null;editHref?:string;documentScope?:"latest"|"published";preview?:{category:string;document:object;version:string;status:string}};
 type SeoValue=string|string[];
 type Preview={score:number|null;rows:SeoAuditRow[];effective_title:string;effective_description:string;can_save:boolean;reason:string};
 const normalizeChanges=(changes:Record<string,SeoValue>)=>Object.fromEntries(Object.entries(changes).map(([field,value])=>[field,Array.isArray(value)?value.map(tag=>tag.trim()).filter(Boolean):value.trim()]));
@@ -50,7 +50,7 @@ function SeoDialog({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
     async function load(){
       setBusy(true);setError("");
       try{
-        const response=await authenticatedFetch(getPortalApiUrl("seo/audit/"+target.kind+"/"+target.id+"/?language="+language),{signal:controller.signal,cache:"no-store",...(target.preview?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(target.preview)}:{})});
+        const response=await authenticatedFetch(getPortalApiUrl("seo/audit/"+target.kind+"/"+target.id+"/?language="+language+(target.documentScope?"&document="+target.documentScope:"")),{signal:controller.signal,cache:"no-store",...(target.preview?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(target.preview)}:{})});
         if(!response.ok)throw new Error("Unable to load saved audit ("+response.status+").");
         const value:Report=await response.json();
         if(!controller.signal.aborted)setReport(value);
@@ -58,7 +58,7 @@ function SeoDialog({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
       finally{if(!controller.signal.aborted)setBusy(false);}
     }
     void load();return()=>controller.abort();
-  },[target.kind,target.id,target.preview,language,revision]);
+  },[target.kind,target.id,target.preview,target.documentScope,language,revision]);
   async function save(){
     if(!report||saving||!Object.keys(changes).length||!currentPreview?.can_save)return;
     setSaving(true);setSaveError("");

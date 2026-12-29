@@ -334,3 +334,24 @@ class PostTransferTests(APITestCase):
             self.assertEqual(rejected.status_code, 400)
             self.assertIn("1,000", str(rejected.data["file"]))
             prepare.assert_not_called()
+
+    def test_imported_working_revision_visible_in_management_and_seo(self):
+        from django.utils import timezone
+        document = self.payload("jobs")
+        document["post"].pop("job_details")
+        url = reverse("post-transfer-import")
+        post = Post.objects.create(category=Category.objects.get(slug="jobs"),
+                                   slug=document["post"]["slug"], title_en="Published original",
+                                   status=Post.Status.PUBLISHED, published_at=timezone.now(),
+                                   owner_auth_id="admin")
+        document["post"]["meta_title_en"] = "Updated recruitment information"
+        response = self.client.post(url + f"?mode=update&target_id={post.pk}", document, format="json")
+        self.assertIn(response.status_code, (200, 201), response.data)
+        listing = self.client.get(reverse("admin-post-listing"))
+        row = next(item for item in listing.data if item["id"] == post.pk)
+        self.assertTrue(row["has_unpublished_changes"])
+        seo = self.client.get(reverse("post-seo-audit", args=["post", post.pk]))
+        self.assertEqual(seo.data["score"], row["seo_score"])
+        self.assertEqual(seo.data["effective_title"], "Updated recruitment information")
+        post.refresh_from_db()
+        self.assertEqual(post.title_en, "Published original")

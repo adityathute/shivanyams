@@ -55,6 +55,7 @@ from .comment_moderation import contains_abusive_language, validate_comment_cont
 from .content_versions import (
     baseline,
     pending_version,
+    pending_versions,
     post_pair,
     publish_snapshot,
     same_snapshot,
@@ -768,9 +769,6 @@ class AdminTags(APIView):
 
 
 def annotate_admin_post_rows(queryset):
-    latest_published_number = PostVersion.objects.filter(
-        post_id=OuterRef(OuterRef("pk")), is_published=True
-    ).order_by("-version_number").values("version_number")[:1]
     latest_post_version_number = PostVersion.objects.filter(
         post_id=OuterRef("pk")
     ).order_by("-version_number").values("version_number")[:1]
@@ -781,11 +779,7 @@ def annotate_admin_post_rows(queryset):
     latest_published_for_post = PostVersion.objects.filter(
         post_id=OuterRef("pk"), is_published=True
     ).order_by("-version_number").values("version_number")[:1]
-    active_unpublished_revision = PostVersion.objects.filter(
-        post_id=OuterRef("pk"),
-        is_published=False,
-        version_number__gt=Subquery(latest_published_number),
-    )
+    active_unpublished_revision = pending_versions().filter(post_id=OuterRef("pk"))
 
     # Keep the distinct viewer aggregate independent of the wide post/detail
     # joins so PostgreSQL does not group every selected metadata column.
@@ -834,7 +828,7 @@ class AdminPostListing(APIView):
             row["revision_author_label"] = post.resolved_owner if post.resolved_revision_id in (None, post.owner_auth_id) else post.resolved_revision_author
             row["publisher_label"] = post.resolved_owner if post.resolved_publisher_id == post.owner_auth_id else post.resolved_publisher
             row["is_own"] = post.owner_auth_id == str(request.user.id)
-        enrich_post_rows(rows)
+        enrich_post_rows(rows, working=True)
         response = Response(rows)
         response["Cache-Control"] = "private, no-store"
         return response
@@ -3164,14 +3158,8 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
 
         identities = VisitorAnalytics()
         users_count = identities.users_count()
-        published_version_number = PostVersion.objects.filter(
-            post_id=OuterRef("pk"), is_published=True
-        ).order_by("-version_number").values("version_number")[:1]
-        edited_posts_count = Post.objects.filter(
-            status=Post.Status.PUBLISHED,
-            versions__is_published=False,
-            versions__version_number__gt=Subquery(published_version_number),
-        ).values("pk").distinct().count()
+        edited_posts_count = Post.objects.filter(status=Post.Status.PUBLISHED).filter(
+            Exists(pending_versions().filter(post_id=OuterRef("pk")))).count()
 
         return Response({
             "edited_posts_count": edited_posts_count,

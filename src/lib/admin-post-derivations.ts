@@ -8,6 +8,7 @@ type AdminFilterRow = {
   id?: number;
   category: { slug: string };
   status: string;
+  has_unpublished_changes?: boolean;
   is_active?: boolean;
   title_en?: string;
   title_mr?: string;
@@ -22,7 +23,7 @@ export function createAdminPostFilter<T extends AdminFilterRow>(
   const maxAge = Number(filters.updatedWithin) * 24 * 60 * 60 * 1000;
   return (post) => {
     if (filters.category !== "all" && post.category.slug !== filters.category) return false;
-    if (filters.status !== "all" && post.status !== filters.status) return false;
+    if (filters.status === "edited" ? !(post.status === "published" && post.has_unpublished_changes) : filters.status !== "all" && post.status !== filters.status) return false;
     if (filters.active !== "all" && (filters.active === "active" ? post.is_active === false : post.is_active !== false)) return false;
     if (filters.updatedWithin !== "all") {
       const updatedAt = getUpdatedTimestamp(post);

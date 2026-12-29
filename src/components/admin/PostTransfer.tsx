@@ -352,7 +352,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         // must be reinitialized after the server-side import replaces the draft.
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign(editorPath);
-      } else router.refresh();
+      } else {if(rows.some((row:ImportRow)=>row.action!=="unchanged"))onImportComplete?.();router.refresh();}
     } catch (err) {
       setError(err instanceof Error ? err.message : "Post transfer failed.");
       if (err instanceof TransferError) setErrorMatches(err.matches);

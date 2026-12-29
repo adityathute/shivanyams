@@ -2192,6 +2192,22 @@ export default function PostEditor({
   const currentTitle = String(form.title_en || "").trim();
   const currentSnapshot = useMemo(() => JSON.stringify(payload), [payload]);
   const hasUnsavedChanges = !loading && (editing || Boolean(currentTitle)) && currentSnapshot !== lastSavedSnapshot;
+  // Saved admin documents use the same authoritative checklist as the table and preview.
+  // While editing unsaved content, keep the immediate local advisory estimate.
+  const savedSeoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
+  type SavedSeo = {score:number;coverage:number;effective_title:string;effective_description:string;rows:{group:string;weight:number;label:string;detail:string;status:ReturnType<typeof analyzePostSeo>["checks"][number]["status"]}[]};
+  const [savedSeo,setSavedSeo]=useState<{key:string;report:SavedSeo}|null>(null);
+  const savedSeoKey=!staffMode&&!loading&&!hasUnsavedChanges&&renderedPostId&&lastSavedSnapshot?renderedPostId+":"+savedSeoLanguage+":"+lastSavedSnapshot:"";
+  useEffect(()=>{
+    if(!savedSeoKey||!renderedPostId)return;
+    const controller=new AbortController();
+    void adminFetch(API_URL+"/seo/audit/post/"+renderedPostId+"/?language="+savedSeoLanguage+"&document=latest",{cache:"no-store",signal:controller.signal}).then(async response=>{
+      if(!response.ok)return;
+      const report=await response.json() as SavedSeo;
+      if(!controller.signal.aborted&&typeof report.score==="number"&&Array.isArray(report.rows))setSavedSeo({key:savedSeoKey,report});
+    }).catch(()=>{/* Local advisory remains available. */});
+    return()=>controller.abort();
+  },[savedSeoKey,renderedPostId,savedSeoLanguage]);
   const hasPendingActionChanges =
     !loading &&
     actionBaselineReady &&
@@ -2590,7 +2606,11 @@ export default function PostEditor({
 
   const seoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
   const seoLanguageLabel = { en: "English", mr: "Marathi", hi: "Hindi" }[seoLanguage];
-  const seo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoLanguage, slugAvailable);
+  const localSeo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoLanguage, slugAvailable);
+  const savedReport = savedSeoKey && savedSeo?.key === savedSeoKey ? savedSeo.report : null;
+  const seo = savedReport ? {...localSeo, score:savedReport.score, coverage:savedReport.coverage,
+    checks:savedReport.rows.map(row=>({group:row.group,weight:row.weight,good:row.label,fix:row.detail,status:row.status,pass:row.status==="passed"})),
+    passed:savedReport.rows.filter(row=>row.status==="passed").length} : localSeo;
   const seoLevel = seo.coverage < 100 ? "Provisional" : seo.score >= 90 ? "Excellent" : seo.score >= 70 ? "Good" : seo.score >= 40 ? "Needs improvement" : "Poor";
   const seoTone = seo.score >= 70 ? "good" : seo.score >= 40 ? "warning" : "poor";
 
@@ -4304,7 +4324,7 @@ export default function PostEditor({
               </svg>
               <div>
                 <h3>{seoLevel} SEO</h3>
-                <p>{`${seo.coverage}% of applicable weighted checks verified. Unverified checks are not treated as passes.`}</p>
+                <p>{`${seo.coverage}% of applicable weighted checks verified. ${savedReport?"Saved document score.":"Local advisory estimate."} Unverified checks are not treated as passes.`}</p>
                 <small>Score covers verified applicable checks only; not a Google ranking score.</small>
               </div>
             </div>

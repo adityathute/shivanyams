@@ -1,4 +1,4 @@
-const statuses = ["all","draft","pending_review","changes_requested","approved","published","rejected","archived"];
+const statuses = ["all","edited","draft","pending_review","changes_requested","approved","published","rejected","archived"];
 const categories = ["all","jobs","schemes","exams","admit-cards","results","guides","videos","tools"];
 const sorts = ["updated","updated_oldest","newest","oldest","title","views","views_asc","seo_asc","seo_desc","audit_asc","audit_desc","visitors"];
 export function readDashboardState(params:URLSearchParams, staff:boolean) {
@@ -36,7 +36,7 @@ export function previewHref(path:string,back:string,status?:string,page?:number)
   return pathname+"?"+query.toString();
 }
 export function sidebarDashboard(staff:boolean,status:string) {
-  return (staff?"/staff":"/admin/posts")+"?"+new URLSearchParams({scope:"mine",status:status==="edited"?"draft":status,page:"1",sort:"updated"}).toString();
+  return (staff?"/staff":"/admin/posts")+"?"+new URLSearchParams({scope:!staff&&status==="edited"?"all":"mine",status:staff&&status==="edited"?"draft":status,page:"1",sort:"updated"}).toString();
 }
 
 /** Store only scroll position; dashboard filter state stays in the validated URL. */

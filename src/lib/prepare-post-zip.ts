@@ -44,7 +44,7 @@ export function postZipWorkPercent(p:PostZipProgress):number|null {
   return 80+19*(p.zipTotal?Math.max(0,Math.min(1,(p.zipDone??0)/p.zipTotal)):0);
 }
 
-export async function preparePostZip({endpoint=API_URL+"/admin/post-export-manager/",scope="all",category="all",status="published",signal,onProgress}:{endpoint?:string;scope?:string;category?:string;status?:string;signal:AbortSignal;onProgress:(p:PostZipProgress)=>void}){
+export async function preparePostZip({endpoint=API_URL+"/admin/post-export-manager/",scope="all",category="all",status="published",quality,signal,onProgress}:{endpoint?:string;scope?:string;category?:string;status?:string;quality?:{seo:string;audit:string;priority:string;document:string;issue:string};signal:AbortSignal;onProgress:(p:PostZipProgress)=>void}){
   let worker:Worker|null=null;
   async function request(body:object){
     const response=await adminFetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal,cache:"no-store"});
@@ -53,7 +53,7 @@ export async function preparePostZip({endpoint=API_URL+"/admin/post-export-manag
   }
   try{
     onProgress({processed:0,total:0,phase:"planning"});
-    const plan=await request({action:"plan",scope,category,status,part_size:BATCH_SIZE}) as Plan;
+    const plan=await request({action:"plan",scope,category,status,part_size:BATCH_SIZE,...quality}) as Plan;
     signal.throwIfAborted();
     if(!plan.token||!Number.isInteger(plan.total)||plan.total<1||plan.total>10000||plan.part_size!==BATCH_SIZE||plan.parts!==Math.ceil(plan.total/BATCH_SIZE))throw new Error("Invalid export plan.");
     onProgress({processed:0,total:plan.total,phase:"json"});

@@ -63,3 +63,5 @@
 .admin-export-manager-footer{background:var(--shivanya-color-surface,#fff)}
 .admin-export-manager-ready{border-color:color-mix(in srgb,#15803d 40%,var(--shivanya-color-border,#e1e8f2))}
 @media(max-width:540px){.admin-export-manager-dialog .admin-analytics-header{padding:12px}.admin-export-manager-progress{padding:10px}}
+
+.admin-export-advanced{display:flex;align-items:center;justify-content:space-between;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;padding:3px 0}.admin-export-manager-fields.admin-export-advanced-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-export-filter-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.admin-export-filter-actions button{font-size:12px;min-height:32px}@media(max-width:600px){.admin-export-manager-fields.admin-export-advanced-fields{grid-template-columns:minmax(0,1fr)}}

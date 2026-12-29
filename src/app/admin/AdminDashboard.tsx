@@ -240,6 +240,7 @@ const CONTENT_KINDS = [
 
 const STATUS_OPTIONS = [
   "all",
+  "edited",
   "draft",
   "pending_review",
   "changes_requested",
@@ -1646,7 +1647,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           <div className="admin-top-actions admin-posts-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
             <ExportManagerButton/>
-            <ImportPostButton/>
+            <ImportPostButton onImportComplete={()=>{adminRevisionRef.current=null;setPage(1);setSortOrder("updated");setRefreshKey(value=>value+1);}}/>
             <Link href="/admin/add-post" className="admin-primary-button"><PlusIcon size={16}/><span>Add New Post</span></Link>
           </div>
         </header>
@@ -1952,7 +1953,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               <PostManagementTable sortOrder={sortOrder} onSortChange={next=>{setSortOrder(next);setPage(1);}} refreshKey={refreshKey} rows={visiblePosts.map(post => {
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
-                  key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,
+                  key: post.id, title: post.title_en, slug: post.slug, views: post.views_count, auditRevision:String(post.latest_version_number??"")+":"+String(getLastChangedDate(post)??""),
                   auditTarget: {kind:"post",id:post.id,title:post.title_en,score:post.seo_score,editHref:previewHref(`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`,previewBack)},
                   author: post.author_label, revisionAuthor: post.revision_author_label, publisher: post.publisher_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,

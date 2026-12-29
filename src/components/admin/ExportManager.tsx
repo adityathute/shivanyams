@@ -24,6 +24,8 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
   const [scope,setScope]=useState(staff?"mine":"all");
   const [category,setCategory]=useState("all");
   const [status,setStatus]=useState("published");
+  const [seo,setSeo]=useState("all"),[audit,setAudit]=useState("all"),[priority,setPriority]=useState("all"),[documentScope,setDocumentScope]=useState("published"),[issue,setIssue]=useState("all"),[advanced,setAdvanced]=useState(false);
+  const scoreOptions=[{value:"all",label:"All scores"},...["100","95","90","80","70","60","40"].map(value=>({value,label:"Below "+value})),{value:"unknown",label:"Not checked / unavailable"}];
   const [stage,setStage]=useState<Stage>("idle");
   const [total,setTotal]=useState(0);
   const [processed,setProcessed]=useState(0);
@@ -74,7 +76,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
     controller.current=active;setStartedAt(Date.now());setStage("planning");
     try{
       const selectedStatus=staff&&scope==="accessible"?"published":status;
-      const result=await preparePostZip({endpoint,scope,category,status:selectedStatus,signal:active.signal,onProgress:p=>{
+      const result=await preparePostZip({endpoint,scope,category,status:selectedStatus,quality:{seo,audit,priority,document:staff?"published":documentScope,issue},signal:active.signal,onProgress:p=>{
         if(!active.signal.aborted){setStage(p.phase);setTotal(p.total);setProcessed(p.processed);setWork(p);}
       }});
       if(active.signal.aborted)return;
@@ -98,13 +100,24 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
   return <>
     <button type="button" className="admin-secondary-button admin-export-manager-trigger" disabled={disabled} onClick={open}><DownloadIcon size={16}/><span>Export Manager</span></button>
     <dialog ref={dialog} className="admin-analytics-modal admin-export-manager-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();close();}}>
-      <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Prepare one JSON ZIP with V8 audit, SEO, AdSense and AI review instructions.</p></div><ModalCloseButton onClick={close}/></header>
+      <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Prepare one JSON ZIP with audit, SEO, AdSense and AI review instructions.</p></div><ModalCloseButton onClick={close}/></header>
       <div className="admin-export-manager-body">
         <div className="admin-export-manager-fields">
           <Select label="Export scope" fullWidth value={scope} disabled={busy} options={staff?[{value:"mine",label:"My posts"},...(canExportOthers?[{value:"accessible",label:"Permitted published posts"}]:[])]:[{value:"all",label:"All website posts"},{value:"mine",label:"My posts"}]} onChange={e=>{reset();setScope(e.target.value);if(staff&&e.target.value==="accessible")setStatus("published");}}/>
           <Select label="Category" fullWidth value={category} disabled={busy} options={[{value:"all",label:staff?"All permitted categories":"All categories"},...categories.filter(([value])=>!staff||allowedCategories?.includes(value)).map(([value,label])=>({value,label}))]} onChange={e=>{reset();setCategory(e.target.value);}}/>
-          <Select label="Status" fullWidth value={status} disabled={busy||(staff&&scope==="accessible")} options={[{value:"published",label:"Published"},{value:"all",label:"All permitted statuses"}]} onChange={e=>{reset();setStatus(e.target.value);}}/>
+          <Select label="Status" fullWidth value={status} disabled={busy||(staff&&scope==="accessible")} options={[{value:"published",label:"Published"},{value:"draft",label:"Draft"},...(!staff?[{value:"edited",label:"Edited"}]:[]),{value:"all",label:"All permitted statuses"}]} onChange={e=>{reset();setStatus(e.target.value);if(!staff)setDocumentScope(e.target.value==="published"?"published":"latest");}}/>
+
+          <Select label="SEO Score" fullWidth value={seo} disabled={busy} options={scoreOptions} onChange={e=>{reset();setSeo(e.target.value);}}/>
+          <Select label="Audit Score" fullWidth value={audit} disabled={busy} options={scoreOptions} onChange={e=>{reset();setAudit(e.target.value);}}/>
+          <Select label="Audit Priority" fullWidth value={priority} disabled={busy} options={[{value:"all",label:"All priorities"},{value:"affected",label:"Affected (High + Review)"},{value:"high",label:"High priority"},{value:"review",label:"Review"},{value:"clean",label:"No flags"}]} onChange={e=>{reset();setPriority(e.target.value);}}/>
         </div>
+        <button className="admin-export-advanced" type="button" aria-expanded={advanced} disabled={busy} onClick={()=>setAdvanced(v=>!v)}>Advanced filters <small>· {staff||documentScope==="published"?"Published / saved":"Latest saved"}</small><span aria-hidden="true">{advanced?"⌃":"⌄"}</span></button>
+        {advanced&&<div className="admin-export-manager-fields admin-export-advanced-fields">
+          <Select label="Document version" fullWidth value={staff?"published":documentScope} disabled={busy||staff||status==="edited"} options={[{value:"published",label:"Published / saved post"},...(!staff?[{value:"latest",label:"Latest saved version"}]:[])]} onChange={e=>{reset();setDocumentScope(e.target.value);}}/>
+          <Select label="Issue selection" fullWidth value={issue} disabled={busy} options={[{value:"all",label:"All posts"},{value:"affected",label:"Affected posts only"},{value:"repeated",label:"Repeated passages"},{value:"source",label:"Official source issues"},{value:"seo",label:"SEO findings"},{value:"stale",label:"Stale / missing audit"}]} onChange={e=>{reset();setIssue(e.target.value);}}/>
+        </div>}
+        <div className="admin-export-filter-actions"><button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>{reset();setSeo("all");setAudit("all");setPriority("all");setIssue("affected");setAdvanced(true);}}>Affected posts only</button><button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>{reset();setScope(staff?"mine":"all");setCategory("all");setStatus("published");setSeo("all");setAudit("all");setPriority("all");setIssue("all");setDocumentScope("published");}}>Reset filters</button></div>
+        {(audit!=="all"||priority!=="all"||issue!=="all")&&<p className="admin-export-manager-note">Audit filters use current published catalogue evidence. Select Published / saved post for published findings; latest unpublished revisions have no current catalogue comparison. Use Stale / missing audit for missing evidence.</p>}
         <div className="admin-export-manager-progress" data-ready={stage==="ready"} data-busy={busy}>
           <div className="admin-export-progress-heading"><strong>{busy?<RefreshGlyph size={16} spinning/>:stage==="ready"?<CheckCircleIcon size={16}/>:<FileTextIcon size={16}/>} {stageLabel}</strong><strong className="admin-export-percent">{number(shown,1)}%</strong></div>
           <div className="admin-export-track" role="progressbar" aria-label="Export preparation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent??undefined}>
@@ -113,7 +126,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
           <div className="admin-export-counts">
             <div><small>JSON files created</small><strong>{number(doneCount)}</strong></div>
             <div><small>Remaining</small><strong>{number(total?Math.max(0,total-doneCount):null)}</strong></div>
-            <div><small>Total posts</small><strong>{number(total||null)}</strong></div>
+            <div><small>Matching posts</small><strong>{number(total||null)}</strong></div>
           </div>
           <div className="admin-export-activity" data-active={busy} data-ready={stage==="ready"} title={activity}>
             {stage==="ready"?<CheckCircleIcon size={14}/>:<span className="admin-export-activity-dot" aria-hidden="true"/>}

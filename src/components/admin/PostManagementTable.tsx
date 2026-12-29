@@ -39,7 +39,7 @@ export function SeoScore({ score, onOpen, label="SEO", priority, stale=false, ch
 type TableRow = {
   key: string | number; title: string; slug: string; views?: number; author?: string; revisionAuthor?: string; publisher?: string | null;
   category: ReactNode; status: ReactNode; activity: ReactNode; published: ReactNode; updated: ReactNode;
-  selection?: ReactNode; actions: ReactNode; seo?: number | null; subtitle?: string; auditTarget?: SeoAuditTarget;
+  selection?: ReactNode; actions: ReactNode; seo?: number | null; subtitle?: string; auditTarget?: SeoAuditTarget; auditRevision?:string;
 };
 
 function ManagementDate({ value }: { value: ReactNode }) {
@@ -54,7 +54,7 @@ export function PostManagementTable({ rows,refreshKey=0,sortOrder="updated",onSo
   const ids=Array.from(new Set(rows.flatMap(row=>row.auditTarget?.kind==="post"?[row.auditTarget.id]:[]))).sort((a,b)=>a-b).join(",");
   const [auditRevision,setAuditRevision]=useState(0);
   const [scoreResult,setScoreResult]=useState<{key:string;scores:Record<string,SavedScore>}|null>(null);
-  const requestKey=ids+":"+refreshKey+":"+auditRevision;
+  const requestKey=ids+":"+refreshKey+":"+auditRevision+":"+rows.map(row=>row.auditRevision??"").join(",");
   const scores=scoreResult?.key===requestKey?scoreResult.scores:{};
   useEffect(()=>subscribeContentAuditUpdates(()=>setAuditRevision(value=>value+1)),[]);
   useEffect(()=>{

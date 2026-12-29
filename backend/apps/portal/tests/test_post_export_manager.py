@@ -166,3 +166,22 @@ class PostExportManagerTests(APITestCase):
         self.assertEqual(docs[0]["post"]["title_en"], "Public")
         self.assertFalse(docs[0]["_reports"]["content_audit"]["export_contains_pending_revision"])
         self.assertEqual(docs[0]["_reports"]["content_audit"]["expected_audit_version"], 8)
+
+    def test_quality_filters_and_revision_scope(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        endpoint = reverse("admin-post-export-manager")
+        PostVersion.objects.create(post=self.other, version_number=1, content_major=1, content_minor=1,
+                                   is_published=False, payload={"title_en": "Edited public"})
+        base = {"action": "plan", "scope": "all", "category": "jobs", "status": "edited", "part_size": 100,
+                "document": "latest", "seo": "all", "audit": "all", "priority": "all", "issue": "all"}
+        plan = self.client.post(endpoint, base, format="json")
+        self.assertEqual(plan.status_code, 200, plan.data)
+        self.assertEqual(plan.data["total"], 1)
+        self.assertEqual(self.documents(self.part(plan.data["token"], admin=True))[0]["post"]["title_en"], "Edited public")
+        self.assertEqual(self.client.post(endpoint, {**base, "document": "published"}, format="json").status_code, 400)
+        with patch("apps.portal.post_export_manager.enrich_post_rows", side_effect=lambda rows, **kwargs: [row.update(seo_score=80 if row["id"] == self.other.pk else 100) for row in rows]):
+            plan = self.client.post(endpoint, {**base, "status": "all", "seo": "90"}, format="json")
+        self.assertEqual(plan.status_code, 200, plan.data)
+        self.assertEqual(plan.data["total"], 1)
+        self.login_staff()
+        self.assertEqual(self.client.post(reverse("staff-post-export-manager"), {**base, "scope": "mine"}, format="json").status_code, 403)

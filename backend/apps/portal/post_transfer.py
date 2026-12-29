@@ -21,7 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_identity import verified_author_name
-from .content_versions import baseline, save_draft
+from .content_versions import baseline, pending_version, save_draft
 from .import_run_progress import import_progress_response, start_import_progress
 from .models import Category, Post
 from .permissions import IsPortalAdmin
@@ -321,8 +321,7 @@ def prepare(request, data=None, mode="create", batch_ids=None, *, include_pendin
         payload["related_posts"] = relations
     if existing:
         baseline = dict(PostWriteSerializer(existing).data)
-        published_number = max(existing.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-        pending = existing.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+        pending = pending_version(existing)
         if include_pending and pending:
             baseline.update(pending.payload)
         baseline.update(payload)
@@ -616,8 +615,7 @@ def export_post_payload(post, *, include_pending=True, schema=None, reports=None
     if schema is None:
         schema = contract(kind)
     data = dict(PostWriteSerializer(post).data)
-    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+    pending = pending_version(post) if include_pending else None
     if include_pending and pending:
         data.update(pending.payload)
     relations = []

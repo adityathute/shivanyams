@@ -27,6 +27,7 @@ from .management.commands.audit_published_content import (
     build_published_audit,
 )
 from .models import Post, SeoMeasurement, StaffSubmission
+from .content_versions import pending_version, latest_pending_rows
 from .permissions import IsPortalAdmin
 from .post_table_metadata import DETAILS
 from .public_content import public_post_filter
@@ -55,12 +56,16 @@ def snapshot_stale(post, report):
     return checked is None or bool(post.updated_at and post.updated_at > checked)
 
 
-def document_result(post):
+def document_result(post, pending=None):
     # Only a single authorized saved document, cached by its revision.
-    key = f"content-audit-document:{AUDIT_VERSION}:{post.pk}:{post.updated_at.isoformat()}"
+    revision = f":{pending.pk}:{pending.updated_at.isoformat()}" if pending else ""
+    key = f"content-audit-document:{AUDIT_VERSION}:{post.pk}:{post.updated_at.isoformat()}{revision}"
     result = cache.get(key)
     if result is None:
-        row = audit_rows([(post.pk, post.category.slug, audit_post_document(post))])[0]
+        data = audit_post_document(post)
+        if pending:
+            data.update(pending.payload)
+        row = audit_rows([(post.pk, post.category.slug, data)])[0]
         result = {"row": row, "checked_at": timezone.now().isoformat()}
         cache.set(key, result, 300)
     return result
@@ -196,6 +201,9 @@ class ContentAuditScores(PrivateStaffView):
                 raise PermissionDenied("Administrator access required for the full score index.")
             scores, checked_at = saved_score_index()
             selected_ids = [int(key) for key in scores if key.isascii() and key.isdigit()]
+            # Include active working revisions even when no catalogue score exists.
+            from .content_versions import pending_versions
+            selected_ids = list(set(selected_ids) | set(pending_versions().values_list("post_id", flat=True).distinct()[:MAX_POSTS]))
         else:
             if set(request.query_params) != {"ids"}:
                 raise ValidationError("Select post IDs.")
@@ -204,9 +212,9 @@ class ContentAuditScores(PrivateStaffView):
                 raise ValidationError("Select 1 to 50 valid post IDs.")
             selected_ids = {int(value) for value in raw}
             scores, checked_at = saved_score_index()
-        posts = Post.objects.filter(pk__in=selected_ids, category__is_active=True).filter(public_post_filter())
+        posts = Post.objects.filter(pk__in=selected_ids, category__is_active=True)
         if not admin:
-            posts = posts.filter(category__slug__in=access[2])
+            posts = posts.filter(public_post_filter(), category__slug__in=access[2])
         updated = {str(pk): stamp for pk, stamp in posts.values_list("pk", "updated_at")}
         ids = set(updated)
         try:
@@ -220,6 +228,12 @@ class ContentAuditScores(PrivateStaffView):
             for key, value in scores.items() if key in ids}
         # A new post has no catalogue score. Give visible rows a provisional
         # document-only score without silently running a full catalogue audit.
+        if admin:
+            pending = latest_pending_rows(selected_ids)
+            for post in posts.filter(pk__in=pending).select_related("category"):
+                local = document_result(post, pending[post.pk])
+                result[str(post.pk)] = {**content_audit_summary(local["row"]), "checked_at": local["checked_at"],
+                                        "stale": False, "document_only": True}
         if not all_scores:
             missing = ids - result.keys()
             for post in posts.filter(pk__in=missing).select_related("category"):
@@ -242,6 +256,13 @@ class ContentItemAudit(PrivateStaffView):
                 posts = posts.filter(category__slug__in=access[2], category__is_active=True).filter(
                     Q(owner_auth_id=access[0].auth_user_id) | public_post_filter())
             post = get_object_or_404(posts, pk=item_id)
+            document_scope = request.query_params.get("document", "latest" if admin else "published")
+            if document_scope not in ("latest", "published"):
+                raise ValidationError("Invalid document scope.")
+            pending = pending_version(post) if admin and document_scope == "latest" else None
+            if pending:
+                return Response({**document_result(post, pending), "snapshot": False, "can_refresh_catalogue": False,
+                                 "limitations": "Working revision only; no cross-post comparison."})
             if post.status == Post.Status.PUBLISHED and post.is_active and post.published_at and post.category.is_active:
                 report = saved_report() or {}
                 row = next((row for row in report.get("rows", []) if row["post_id"] == post.pk), None)

@@ -78,7 +78,7 @@ class ExportReports:
                 "cross_post_details_restricted": self.staff,
             },
         }
-        if self.fresh_document:
+        if self.fresh_document or pending:
             payload["_reports"].update(fresh_document_reports(payload["category"], payload["post"], post.pk))
         payload["_reports"]["adsense_readiness"] = post_readiness(row, payload["_reports"]["content_audit"]["status"])
         payload["_reports"]["adsense_readiness"]["checked_at"] = self.checked_at if row else None

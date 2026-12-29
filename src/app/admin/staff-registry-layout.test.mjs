@@ -51,8 +51,26 @@ test("welcome preview and registration cannot acknowledge a staff welcome",()=>{
  assert.match(page,/<StaffWelcome preview/);
  assert.match(page,/if\(adding&&account\)setAdded\(account\)/);
  assert.ok(welcome.indexOf("if(preview||registration){onComplete();return;}")<welcome.indexOf('API_URL + "/staff/welcome/"'));
- assert.match(welcome,/staff-welcome-fireworks/);
+ assert.match(welcome,/<StaffWelcomeCelebration key=\{celebration\}/);
  assert.match(styles,/@keyframes staff-welcome-launch/);
  assert.match(styles,/prefers-reduced-motion:reduce/);
  assert.match(css,/staff-editor::backdrop\{[^}]*backdrop-filter:blur\(4px\)/);
+});
+
+test("premium welcome has responsive vector fireworks and replay without changing acknowledgement",()=>{
+ const welcome=read("../../components/staff/StaffWelcome.tsx"), scene=read("../../components/staff/StaffWelcomeCelebration.tsx"), styles=read("../../styles/legacy/app/staff/staff-welcome.css");
+ assert.match(welcome,/Replay celebration/);
+ assert.match(welcome,/setCelebration\(value=>value\+1\)/);
+ assert.match(welcome,/if\(preview\|\|registration\)\{onComplete\(\);return;\}/);
+ assert.match(scene,/viewBox="0 0 520 180"/);
+ assert.match(scene,/length:18/);
+ assert.match(scene,/staff-welcome-trail/);
+ assert.match(scene,/staff-welcome-confetti-piece/);
+ assert.match(styles,/@keyframes staff-welcome-launch/);
+ assert.match(styles,/@keyframes staff-welcome-confetti-fall/);
+ assert.match(styles,/@media\(max-width:900px\)/);
+ assert.match(styles,/@media\(max-width:480px\)/);
+ assert.match(styles,/100dvh/);
+ assert.match(styles,/prefers-reduced-motion:reduce/);
+ assert.match(styles,/\[data-theme=dark\]/);
 });

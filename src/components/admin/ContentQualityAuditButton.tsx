@@ -13,13 +13,15 @@ import { ContentVerificationPanel } from "./ContentVerificationPanel";
 import { ContentAuditEvidence, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
 
 type AuditRow = ContentAuditEvidenceRow & {priority: string};
-type IndexedComparison={published_posts:number;indexed_posts:number;coverage_complete:boolean;matched_posts:number;matches:{post_id:number;kind:string;language:string}[];evidence_limited?:boolean;limitations:string};
+type IndexedComparison={published_posts:number;indexed_posts:number;coverage_complete:boolean;matched_posts:number;matches:{post_id:number;kind:string;language:string}[];evidence_limited?:boolean;near_matches?:{post_id:number;kind:string;language:string;similarity:number}[];candidate_limit_reached?:boolean;near_evidence_limited?:boolean;limitations:string};
 type Result = { indexed_comparison?:IndexedComparison; row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean; snapshot?:boolean; stale?:boolean; compared_published_posts?:number; can_refresh_catalogue?:boolean; limitations?:string };
 function IndexedEvidence({value}:{value:IndexedComparison}){
   return <section className="seo-audit-check">
-    <div className="seo-audit-check-head"><div><h4>Indexed catalogue comparison</h4><small>Exact normalized matches · all categories</small></div><strong className="seo-audit-status" data-status={value.coverage_complete?"passed":"warning"}>{value.coverage_complete?"Index current":"Incomplete index"}</strong></div>
+    <div className="seo-audit-check-head"><div><h4>Indexed catalogue comparison</h4><small>Exact and bounded lexical matches · all categories</small></div><strong className="seo-audit-status" data-status={value.coverage_complete?"passed":"warning"}>{value.coverage_complete?"Index current":"Incomplete index"}</strong></div>
     <p className="seo-audit-note">{value.indexed_posts.toLocaleString()} of {value.published_posts.toLocaleString()} other published posts indexed · {value.matched_posts} matching posts.</p>
     {value.matches.length>0&&<details><summary>Matching evidence{value.evidence_limited?" (sample)":""}</summary><ul>{value.matches.map((match,i)=><li key={match.post_id+":"+i}>#{match.post_id} · {match.kind.replaceAll("_"," ")} · {match.language.toUpperCase()}</li>)}</ul></details>}
+    {!!value.near_matches?.length&&<details><summary>Similar content evidence{value.near_evidence_limited?" (sample)":""}</summary><ul>{value.near_matches.map((match,i)=><li key={match.post_id+":"+i}>#{match.post_id} · {match.kind} · {match.language.toUpperCase()} · {match.similarity}%</li>)}</ul></details>}
+    {value.candidate_limit_reached&&<p className="seo-audit-note">Candidate limit reached; additional similar posts may exist.</p>}
     <p className="seo-audit-note">{value.limitations} Matches are review candidates, not proof of duplicate content.</p>
   </section>;
 }

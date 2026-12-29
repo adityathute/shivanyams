@@ -1,8 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import F, Q
 
-from apps.portal.content_index import index_post, published
-from apps.portal.duplicate_content import AUDIT_VERSION
+from apps.portal.content_index import INDEX_VERSION, index_post, published
 
 
 class Command(BaseCommand):
@@ -22,7 +21,7 @@ class Command(BaseCommand):
         candidates = published().filter(
             Q(contentindexrevision__isnull=True) |
             ~Q(contentindexrevision__revision=F("updated_at")) |
-            ~Q(contentindexrevision__audit_version=AUDIT_VERSION)
+            ~Q(contentindexrevision__audit_version=INDEX_VERSION)
         ).order_by("pk").values_list("pk", flat=True)[:limit]
         count = sum(index_post(pk) for pk in list(candidates))
         self.stdout.write(f"Updated: {count}")

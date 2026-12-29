@@ -1,22 +1,24 @@
-"""Exact-match catalogue screening; approximate similarity remains separate."""
+"""Revision-bound exact and bounded lexical catalogue screening."""
 from hashlib import sha256
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Count
 
-from .duplicate_content import AUDIT_VERSION, LANGUAGES, narrative_signature, substantial_passage
+from .duplicate_content import LANGUAGES, WORKFLOW, narrative_signature, substantial_passage, title_signature
 from .models import ContentIndexKey, ContentIndexRevision, Post
 from .post_table_metadata import normalize
 from .public_content import public_post_filter
 
 MAX_MATCH_EVIDENCE = 30
+INDEX_VERSION = 10
+MAX_NEAR_CANDIDATES = 128
 
 
 def published():
     return Post.objects.filter(public_post_filter(), category__is_active=True)
 
 
-def document_keys(category, data):
+def document_keys(category, data, signatures=None):
     from .management.commands.audit_published_content import DETAILS, located_passages
     detail_key = DETAILS.get(category, ("", ""))[0]
     details = data.get(detail_key) or {}
@@ -33,7 +35,10 @@ def document_keys(category, data):
         for part in parts:
             if substantial_passage(part):
                 put("passage", language, part)
-        exact, _ = narrative_signature(parts)
+        exact, shingles = narrative_signature(parts)
+        if signatures is not None:
+            signatures[(language, "near narrative")] = shingles
+            signatures[(language, "similar topic")] = title_signature(data.get("title_" + language))
         if exact:
             put("narrative", language, exact)
         for field in ("title", "summary", "meta_title", "meta_description"):
@@ -41,6 +46,11 @@ def document_keys(category, data):
             if value:
                 put(field, language, value)
     return keys
+
+
+def similarity_keys(signatures):
+    return {sha256(f"similarity:{language}:{kind}:{token}".encode()).hexdigest(): (language, kind)
+            for (language, kind), tokens in signatures.items() for token in tokens}
 
 
 @transaction.atomic
@@ -51,27 +61,55 @@ def index_post(post_id):
         ContentIndexKey.objects.filter(post_id=post_id).delete()
         ContentIndexRevision.objects.filter(post_id=post_id).delete()
         return False
-    if ContentIndexRevision.objects.filter(post=post, revision=post.updated_at, audit_version=AUDIT_VERSION).exists():
+    if ContentIndexRevision.objects.filter(post=post, revision=post.updated_at, audit_version=INDEX_VERSION).exists():
         return False
-    keys = document_keys(post.category.slug, audit_post_document(post))
+    signatures = {}
+    keys = document_keys(post.category.slug, audit_post_document(post), signatures)
+    keys.update(similarity_keys(signatures))
     ContentIndexKey.objects.filter(post=post).delete()
     ContentIndexKey.objects.bulk_create([ContentIndexKey(post=post, key=key) for key in keys], batch_size=500)
-    ContentIndexRevision.objects.update_or_create(post=post, defaults={"revision": post.updated_at, "audit_version": AUDIT_VERSION})
+    ContentIndexRevision.objects.update_or_create(post=post, defaults={"revision": post.updated_at, "audit_version": INDEX_VERSION})
     return True
 
 
 def compare_document(category, data, post_id=0):
-    keys = document_keys(category, data)
+    signatures = {}
+    keys = document_keys(category, data, signatures)
     all_posts = published().exclude(pk=post_id)
     current = all_posts.filter(contentindexrevision__revision=F("updated_at"),
-                               contentindexrevision__audit_version=AUDIT_VERSION)
+                               contentindexrevision__audit_version=INDEX_VERSION)
     total = all_posts.count()
     indexed = current.count()
     matches = ContentIndexKey.objects.filter(post_id__in=current.values("pk"), key__in=keys)
     count = matches.values("post_id").distinct().count()
     evidence = [{"post_id": post, **keys[key]} for post, key in
                 matches.order_by("post_id", "key").values_list("post_id", "key")[:MAX_MATCH_EVIDENCE]]
-    return {"scope": "indexed exact matching only", "published_posts": total, "indexed_posts": indexed,
+    # Rank global indexed candidates; calculate Jaccard for bounded candidate documents.
+    near_keys = similarity_keys(signatures)
+    candidates = list(ContentIndexKey.objects.filter(
+        post_id__in=current.values("pk"), key__in=near_keys
+    ).values("post_id").annotate(overlap=Count("key")).order_by("-overlap", "post_id")
+        [:MAX_NEAR_CANDIDATES + 1])
+    truncated = len(candidates) > MAX_NEAR_CANDIDATES
+    candidate_ids = [item["post_id"] for item in candidates[:MAX_NEAR_CANDIDATES]]
+    near = []
+    from .management.commands.audit_published_content import audit_post_document
+    for candidate in current.filter(pk__in=candidate_ids).select_related("category").iterator(chunk_size=16):
+        other = {}
+        document_keys(candidate.category.slug, audit_post_document(candidate), other)
+        for (language, kind), tokens in signatures.items():
+            previous = other.get((language, kind), frozenset())
+            if not tokens or not previous:
+                continue
+            if kind == "similar topic" and category != candidate.category.slug and category in WORKFLOW and candidate.category.slug in WORKFLOW:
+                continue
+            score = len(tokens & previous) / len(tokens | previous)
+            if score >= (0.68 if kind == "near narrative" else 0.80):
+                near.append({"post_id": candidate.pk, "kind": kind, "language": language, "similarity": round(score * 100)})
+    near.sort(key=lambda item: (-item["similarity"], item["post_id"], item["language"], item["kind"]))
+    return {"scope": "indexed exact and bounded lexical similarity", "published_posts": total, "indexed_posts": indexed,
             "coverage_complete": indexed == total, "matched_posts": count, "matches": evidence,
             "evidence_limited": matches.count() > MAX_MATCH_EVIDENCE,
-            "limitations": "Only exact normalized passages, narratives and metadata; approximate similarity and affected-neighbour refresh are not implemented."}
+            "near_matches": near[:MAX_MATCH_EVIDENCE], "candidate_limit_reached": truncated,
+            "near_evidence_limited": len(near) > MAX_MATCH_EVIDENCE,
+            "limitations": "Exact normalized matching plus bounded lexical candidate screening (128 candidates). Similarity is not semantic verification; affected-neighbour score refresh is not implemented."}

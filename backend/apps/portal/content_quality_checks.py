@@ -103,6 +103,17 @@ def category_checks(category, data, details, today):
     from .serializers import GuideSectionSerializer, PostDateSerializer
 
     issues = review_fields(category, details)
+    # A valid exact date in Important Dates is also structured evidence.
+    date_field = {"results": ("result", "result_date"), "admit-cards": ("admit_card", "release_date")}.get(category)
+    if date_field and not present(details.get(date_field[1])):
+        for item in data.get("important_dates") or []:
+            if (isinstance(item, dict) and item.get("date_type") == date_field[0]
+                    and item.get("date_format") in ("single", "revised", "revised_with_time")
+                    and PostDateSerializer(data=item).is_valid()):
+                issue = "Review missing " + date_field[1]
+                if issue in issues:
+                    issues.remove(issue)
+                break
     if category == "guides":
         sections = details.get("sections") or []
         if not sections and not any(present(data.get("body_" + lang)) for lang in LANGUAGES):
@@ -150,7 +161,7 @@ def category_checks(category, data, details, today):
         if (details.get("applications_open") and details.get("application_mode") in ("online", "both")
                 and not details.get("apply_url") and not action_link_present(data, ("apply", "application form", "online application", "अर्ज करा", "ऑनलाइन अर्ज", "आवेदन करें"))):
             issues.append("Review missing online application URL")
-        if details.get("applications_open") and not any(
+        if details.get("applications_open") and details.get("application_mode") != "not_applicable" and not any(
             isinstance(item, dict) and item.get("date_type") == "application_end"
             for item in data.get("important_dates") or []
         ):

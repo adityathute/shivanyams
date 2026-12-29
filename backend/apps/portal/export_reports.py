@@ -50,6 +50,8 @@ class ExportReports:
         self.audit_version = snapshot.get("audit_version")
         self.affected = set(snapshot.get("affected_post_ids", []))
         self.rows = {row["post_id"]: row for row in snapshot.get("rows", [])}
+        from .incremental_audit import current_results
+        self.incremental = current_results(post_ids) if post_ids is not None and not staff else None
         self.verifications = None if post_ids is None else defaultdict(dict)
         if self.verifications is not None:
             for record in ContentVerification.objects.filter(post_id__in=post_ids).order_by("-id").iterator(chunk_size=500):
@@ -85,6 +87,11 @@ class ExportReports:
                 "cross_post_details_restricted": self.staff,
             },
         }
+        if not self.staff and not pending:
+            from .incremental_audit import current_results
+            indexed = (self.incremental if self.incremental is not None else current_results([post.pk])).get(post.pk)
+            if indexed:
+                payload["_reports"]["content_audit"]["incremental_evidence"] = indexed
         if self.fresh_document or pending:
             payload["_reports"].update(fresh_document_reports(payload["category"], payload["post"], post.pk))
         records = self.verifications.get(post.pk, {}) if self.verifications is not None else {}

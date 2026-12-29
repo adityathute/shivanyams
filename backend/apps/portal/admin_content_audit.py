@@ -245,6 +245,12 @@ class ContentAuditScores(PrivateStaffView):
         result = {key: {**value, "checked_at": checked_at,
             "stale": bool(value.get("stale")) or key in affected or checked is None or bool(updated[key] and updated[key] > checked)}
             for key, value in scores.items() if key in ids}
+        if admin:
+            from .incremental_audit import current_results, score_summary
+            for pk, evidence in current_results(selected_ids).items():
+                key = str(pk)
+                if key in ids and (key not in result or result[key].get("stale")):
+                    result[key] = score_summary(evidence)
         # A new post has no catalogue score. Give visible rows a provisional
         # document-only score without silently running a full catalogue audit.
         if admin:
@@ -297,6 +303,12 @@ class ContentItemAudit(PrivateStaffView):
             if post.status == Post.Status.PUBLISHED and post.is_active and post.published_at and post.category.is_active:
                 report = saved_report() or {}
                 row = next((row for row in report.get("rows", []) if row["post_id"] == post.pk), None)
+                if admin and (not row or snapshot_stale(post, report)):
+                    from .incremental_audit import current_results
+                    evidence = current_results([post.pk]).get(post.pk)
+                    if evidence:
+                        return Response({**evidence, "can_refresh_catalogue": True,
+                                         "full_catalogue_stale": True})
                 if row:
                     row = {**row, "audit_score": content_audit_score(row)}
                     return Response({"row": row if admin else staff_safe_row(row), "checked_at": report.get("checked_at"),

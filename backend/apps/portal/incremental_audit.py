@@ -60,3 +60,25 @@ def pending_posts():
         ~Q(contentincrementalaudit__audit_version=AUDIT_VERSION) |
         Q(contentcomparisoninvalidation__changed_at__gt=F("contentincrementalaudit__checked_at"))
     ).order_by("pk")
+
+
+def current_results(post_ids):
+    """Batch read only revision-current, non-invalidated bounded evidence."""
+    records = ContentIncrementalAudit.objects.filter(
+        post_id__in=post_ids, revision=F("post__updated_at"),
+        index_version=INDEX_VERSION, audit_version=AUDIT_VERSION,
+    ).filter(post_id__in=published().values("pk")
+    ).exclude(post__contentcomparisoninvalidation__changed_at__gt=F("checked_at"))
+    return {record.post_id: record.result for record in records.iterator(chunk_size=100)
+            if record.result.get("row") and record.result.get("indexed_comparison", {}).get("coverage_complete")}
+
+
+def score_summary(result):
+    row = result["row"]
+    return {"score": content_audit_score(row), "priority": row["priority"],
+            "checked_at": result["checked_at"], "scope": "indexed", "stale": False,
+            "document_only": False}
+
+
+def prefer_indexed(full_current, result):
+    return bool(result and not full_current)

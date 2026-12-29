@@ -116,6 +116,8 @@ class AdsenseReadiness(PrivateStaffView):
         latest = {}
         for record in ContentVerification.objects.filter(post_id__in=posts.values("pk")).order_by("-id").iterator(chunk_size=500):
             latest.setdefault(record.post_id, {}).setdefault(record.finding, record)
+        from .incremental_audit import current_results, score_summary
+        indexed = current_results(posts.values("pk")) if admin else {}
         results = []
         for post in posts.values("id", "slug", "title_en", "category__slug", "updated_at").order_by("id"):
             row = rows.get(post["id"])
@@ -124,7 +126,9 @@ class AdsenseReadiness(PrivateStaffView):
             freshness = "stale" if row and (not checked or post["id"] in affected or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
             resolved = {finding for finding, record in latest.get(post["id"], {}).items()
                         if freshness == "current" and resolves_finding(record, post["updated_at"])}
-            results.append({"post_id": post["id"], "slug": post["slug"], "title": post["title_en"],
+            bounded = indexed.get(post["id"]) if not row or freshness == "stale" else None
+            results.append({"incremental_summary": score_summary(bounded) if bounded else None,
+                            "post_id": post["id"], "slug": post["slug"], "title": post["title_en"],
                             "category": post["category__slug"], **post_readiness(row, freshness, resolved)})
         return Response({"checked_at": snapshot.get("checked_at"), "audit_version": snapshot.get("audit_version"), "policies": POLICIES,
                          "website_checks": website_checks() if admin else [],

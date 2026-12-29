@@ -17,7 +17,7 @@ import "./content-audit.css";
 
 type Priority = "High" | "Review" | "No flags";
 type PostRow = {
-  review_status?:string; resolved_findings?:string[]; unresolved_findings?:string[];
+  incremental_summary?:{score:number|null;checked_at:string}|null; review_status?:string; resolved_findings?:string[]; unresolved_findings?:string[];
   seo_review_checks?: string; seo_unverified_checks?: string;
   image_references?:number; invalid_image_references?:number; missing_image_titles?:number; pdf_reference_candidates?:number; http_asset_references?:number; local_asset_references?:number; reused_image_references?:number; asset_evidence?:string;
   editorial_notes?:string; quality_evidence?:string; shared_narrative_pct_en?:number; shared_narrative_pct_mr?:number; shared_narrative_pct_hi?:number;

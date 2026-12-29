@@ -57,6 +57,8 @@ def decorate_catalogue(report):
     latest = {}
     for record in ContentVerification.objects.filter(post_id__in=posts).order_by("-id").iterator(chunk_size=500):
         latest.setdefault(record.post_id, {}).setdefault(record.finding, record)
+    from .incremental_audit import current_results, score_summary
+    indexed = current_results(ids)
     rows = []
     for row in report.get("rows", []):
         post = posts.get(row["post_id"])
@@ -67,7 +69,9 @@ def decorate_catalogue(report):
         remaining = [item for item in findings if item not in resolved]
         status = ("Stale" if not fresh else "Resolved manually" if resolved and not remaining
                   else editorial_priority(remaining))
-        rows.append({**row, "review_status": status, "resolved_findings": resolved,
+        bounded = indexed.get(row["post_id"]) if not fresh else None
+        rows.append({**row, "incremental_summary": score_summary(bounded) if bounded else None,
+                     "review_status": status, "resolved_findings": resolved,
                      "unresolved_findings": remaining})
     return {**report, "rows": rows, "review_counts": dict(Counter(row["review_status"] for row in rows))}
 

@@ -17,3 +17,11 @@ test("demo is development-only and actual route stays real",()=>{
  assert.match(read("../terminal/page.tsx"),/<LiveTerminal\/>/);
  assert.match(read("./demo/page.tsx"),/redirect\("\/admin\/live"\)/);
 });
+
+test("demo retains bounded category history",()=>{
+ assert.match(demo,/recentByKind/);
+ assert.match(demo,/history\.length>100/);
+ assert.match(ui,/simulator.current.advance\(1600\)/);
+ assert.match(ui,/simulator.current.recent\(next\)/);
+ assert.match(ui,/simulator.current.latestMatching\(activeFilter\)/);
+});

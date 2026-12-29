@@ -17,7 +17,9 @@ test("traffic filters include registered in public and aggregate only bot types"
 });
 test("shared terminal filters only recent rows, not polling or totals",()=>{
  const ui=read("./LiveTerminal.tsx"),css=read("./live-terminal.css");
- assert.match(ui,/rows\.filter\(row=>matchesTraffic\(row\.traffic,filter\)\)\.slice\(0,capacity\)/);
+ assert.match(ui,/mergeRecent\(rows,older,filter,capacity\)/);
+ assert.match(ui,/\?traffic=/);
+ assert.match(ui,/compareRecent\(row,oldest\)>=0/);
  assert.match(ui,/aria-label="More traffic filters"/);
  assert.match(ui,/\},\[account,demo,router\]\)/);
  assert.match(css,/data-kind=registered\]\{--lt-row-color:#00ff41/);
@@ -25,3 +27,13 @@ test("shared terminal filters only recent rows, not polling or totals",()=>{
  assert.match(read("./page.tsx"),/<LiveTerminal demo\/>/);
  assert.match(read("../terminal/page.tsx"),/<LiveTerminal\/>/);
 });
+
+test("compact header and empty referrer section",()=>{
+ const ui=read("./LiveTerminal.tsx"),css=read("./live-terminal.css"),popup=read("./TerminalPageDetails.tsx");
+ assert.match(ui,/className="lt-main-header"/);
+ assert.match(css,/grid-template-areas:"brand metrics filters status"/);
+ assert.match(popup,/shown\.referrers\.length>0/);
+ assert.doesNotMatch(popup,/No recorded referrers|Retained navigation records/);
+});
+
+test("same-filter clicks preserve loaded history and category backfill stays bounded",()=>{const ui=read("./LiveTerminal.tsx"),source=read("./terminal-filters.ts");assert.match(ui,/if\(next===filter\)return/);assert.match(source,/sort\(compareRecent\)\.slice\(0,limit\)/);});

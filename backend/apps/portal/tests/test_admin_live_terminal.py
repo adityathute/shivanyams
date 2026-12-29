@@ -84,3 +84,23 @@ class AdminLiveTerminalTests(APITestCase):
             self.assertEqual(response.status_code, 200)
             self.assertFalse(response.data["tracked"])
         self.assertEqual(ExcludedTrafficEvent.objects.count(), before)
+
+    def test_category_history_fills_beyond_mixed_window(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        endpoint = reverse("admin-live-terminal")
+        ExcludedTrafficEvent.objects.bulk_create([
+            ExcludedTrafficEvent(source="custom_staff", kind="staff", path="/staff/editor")
+            for _ in range(35)
+        ])
+        visitor = WebsiteVisitor.objects.create(visitor_id="busy-public")
+        WebsiteView.objects.bulk_create([WebsiteView(visitor=visitor, path="/") for _ in range(120)])
+        mixed = self.client.get(endpoint).data
+        self.assertEqual(len(mixed["rows"]), 100)
+        self.assertEqual(mixed["total"], 155)
+        history = self.client.get(endpoint, {"traffic": "staff"}).data
+        self.assertEqual(len(history["rows"]), 35)
+        self.assertTrue(all(row["traffic"] == "staff" for row in history["rows"]))
+        self.assertTrue(all(row["total_views"] == 35 for row in history["rows"]))
+        self.assertTrue(self.client.get(endpoint, {"traffic": "staff", "since": history["revision"]}).data["unchanged"])
+        self.assertEqual(self.client.get(endpoint, {"traffic": "invalid"}).status_code, 400)
+        self.assertEqual(len(self.client.get(endpoint, {"traffic": "registered"}).data["rows"]), 0)

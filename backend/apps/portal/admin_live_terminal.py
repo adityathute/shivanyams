@@ -172,26 +172,52 @@ class AdminLiveTerminalPage(PrivateStaffView):
                                        sorted(refs.items(), key=lambda pair: (-pair[1], pair[0]))[:5]]})
 
 
+BOT_KINDS = ("search_bot", "ai_bot", "other_bot")
+KNOWN_EXCLUDED = ("admin", "staff", *BOT_KINDS)
+TRAFFIC_FILTERS = ("all", "public", "registered", "bots", *KNOWN_EXCLUDED, "unknown")
+
+
+def filter_navigation(web, excluded, traffic):
+    if traffic == "all":
+        return web, excluded
+    if traffic == "public":
+        return web, excluded.none()
+    if traffic == "registered":
+        return web.exclude(auth_user_id=""), excluded.none()
+    if traffic == "bots":
+        return web.none(), excluded.filter(kind__in=BOT_KINDS)
+    if traffic == "unknown":
+        return web.none(), excluded.exclude(kind__in=KNOWN_EXCLUDED)
+    return web.none(), excluded.filter(kind=traffic)
+
+
 class AdminLiveTerminal(PrivateStaffView):
     permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
         now = timezone.now()
         web, excluded = navigation_queries(now)
-        # Two indexed newest-row lookups; no historical aggregates on an unchanged stream.
-        head_web = web.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
-        head_excluded = excluded.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
-        revision = hashlib.sha256(repr((head_web, head_excluded)).encode()).hexdigest()
+        traffic_filter = request.query_params.get("traffic", "all")
+        if traffic_filter not in TRAFFIC_FILTERS:
+            return Response({"detail": "Invalid traffic filter."}, status=400)
+        history_web, history_excluded = filter_navigation(web, excluded, traffic_filter)
+        # Category history is bounded and fetched only for the selected filter.
+        head_web = history_web.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
+        head_excluded = history_excluded.order_by("-viewed_at", "-pk").values_list("pk", "viewed_at").first()
+        revision = hashlib.sha256(repr((traffic_filter, head_web, head_excluded)).encode()).hexdigest()
         recent = now - timedelta(seconds=60)
-        rate = (web.filter(viewed_at__gte=recent).count() + excluded.filter(viewed_at__gte=recent).count()) / 60
-        meta = {"revision": revision, "checked_at": now, "rate": round(rate, 2)}
+        meta = {"revision": revision, "checked_at": now}
+        if traffic_filter == "all":
+            rate = (web.filter(viewed_at__gte=recent).count() + excluded.filter(viewed_at__gte=recent).count()) / 60
+            meta["rate"] = round(rate, 2)
         if request.query_params.get("since") == revision:
             return Response({**meta, "unchanged": True})
 
-        meta["total"] = web.count() + excluded.count()
-        public_rows = list(web.order_by("-viewed_at", "-pk").values(
+        if traffic_filter == "all":
+            meta["total"] = web.count() + excluded.count()
+        public_rows = list(history_web.order_by("-viewed_at", "-pk").values(
             "pk", "viewed_at", "path", "visitor_id", "auth_user_id", "ip_address", "referrer_url")[:LIMIT])
-        other_rows = list(excluded.order_by("-viewed_at", "-pk").values(
+        other_rows = list(history_excluded.order_by("-viewed_at", "-pk").values(
             "pk", "viewed_at", "path", "kind", "agent", "verification", "identity_key", "source")[:LIMIT])
         merged = [(row, False) for row in public_rows] + [(row, True) for row in other_rows]
         merged.sort(key=lambda pair: (pair[0]["viewed_at"], pair[1], pair[0]["pk"]), reverse=True)
@@ -226,8 +252,9 @@ class AdminLiveTerminal(PrivateStaffView):
                 traffic = "registered" if auth else "public"
                 agent, verification = "", ""
             page_total = (web_totals.get(path, 0) + excluded_totals.get(path, 0)) if path else None
-            event_page_total = max(1, page_total - later_paths.get(path, 0)) if page_total is not None else None
-            event_user_total = max(1, count - later_visitors.get(group, 0)) if count is not None else None
+            # A filtered history is not a complete chronological event window.
+            event_page_total = max(1, page_total - later_paths.get(path, 0)) if traffic_filter == "all" and page_total is not None else None
+            event_user_total = max(1, count - later_visitors.get(group, 0)) if traffic_filter == "all" and count is not None else None
             if path:
                 later_paths[path] = later_paths.get(path, 0) + 1
             if group:

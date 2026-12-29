@@ -7,7 +7,7 @@ import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { count, type Row, type Snapshot } from "./terminal-types";
 import { createDemo, speeds, demoModes, demoBudget, type DemoSpeed } from "./terminal-demo";
 import { TerminalPageDetails } from "./TerminalPageDetails";
-import { matchesTraffic, moreTrafficOptions, type TrafficFilter } from "./terminal-filters";
+import { compareRecent, mergeRecent, moreTrafficOptions, type TrafficFilter } from "./terminal-filters";
 import "./live-terminal.css";
 
 const format=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
@@ -22,6 +22,9 @@ function Stream({account,demo}:{account:string;demo:boolean}){
  const [rows,setRows]=useState<Row[]>([]),[capacity,setCapacity]=useState(15),[state,setState]=useState("CONNECTING"),[rate,setRate]=useState(0),[total,setTotal]=useState<number|null>(null),[fresh,setFresh]=useState(""),[duration,setDuration]=useState(350);
  const [speed,setSpeed]=useState<DemoSpeed>("slow"),[selected,setSelected]=useState<Row|null>(null);
  const [filter,setFilter]=useState<TrafficFilter>("all");
+ const [history,setHistory]=useState<{filter:TrafficFilter;rows:Row[]}|null>(null);
+ const [historyState,setHistoryState]=useState<"loading"|"ready"|"error">("ready");
+ const filterRef=useRef<TrafficFilter>("all");
  const simulator=useRef<ReturnType<typeof createDemo>|null>(null),speedRef=useRef(speed);
  const previousPositions=useRef<Map<string,number>>(new Map());
  useLayoutEffect(()=>{
@@ -33,6 +36,32 @@ function Stream({account,demo}:{account:string;demo:boolean}){
   });
  },[rows,duration]);
  useEffect(()=>{speedRef.current=speed;},[speed]);
+ // Keep the primary stream and site totals independent. Only the selected category
+ // requests historical backfill, with its own revision, abort and refresh cycle.
+ useEffect(()=>{
+  if(demo||filter==="all")return;
+  const controller=new AbortController();let timer:number|undefined,running=false,revision="";
+  const load=async()=>{
+   if(running||controller.signal.aborted||document.hidden)return;
+   running=true;
+   try{
+    const url=getPortalApiUrl("admin/live-terminal/")+"?traffic="+encodeURIComponent(filter)+(revision?"&since="+encodeURIComponent(revision):"");
+    const response=await authenticatedFetch(url,{signal:controller.signal,cache:"no-store"});
+    if(controller.signal.aborted)return;
+    if(response.status===401||response.status===403){setHistory(null);setSelected(null);setRows([]);controller.abort();router.replace("/");return;}
+    if(!response.ok)throw Error("history");
+    const data=await response.json() as Snapshot;
+    if(controller.signal.aborted)return;
+    if(typeof data.revision!=="string"||(!data.unchanged&&!Array.isArray(data.rows)))throw Error("history");
+    if(!data.unchanged&&data.rows)setHistory({filter,rows:data.rows});
+    revision=data.revision;setHistoryState("ready");
+   }catch{if(!controller.signal.aborted)setHistoryState("error");}
+   finally{running=false;if(!controller.signal.aborted)timer=window.setTimeout(load,5000);}
+  };
+  const resume=()=>{if(!document.hidden){window.clearTimeout(timer);void load();}};
+  void load();document.addEventListener("visibilitychange",resume);
+  return()=>{controller.abort();window.clearTimeout(timer);document.removeEventListener("visibilitychange",resume);};
+ },[account,demo,filter,router]);
  useEffect(()=>{
   const el=viewport.current,head=tableHead.current;if(!el||!head)return;
   const measure=()=>{const line=parseFloat(getComputedStyle(el).getPropertyValue("--terminal-row-height"))||32;setCapacity(Math.max(1,Math.min(100,Math.floor((el.clientHeight-head.offsetHeight-2)/line))));};
@@ -79,7 +108,7 @@ function Stream({account,demo}:{account:string;demo:boolean}){
     const url=getPortalApiUrl("admin/live-terminal/")+(revision?"?since="+encodeURIComponent(revision):"");
     const response=await authenticatedFetch(url,{signal:controller.signal,cache:"no-store"});
     if(controller.signal.aborted)return;
-    if(response.status===401||response.status===403){setRows([]);setSelected(null);setState("ACCESS DENIED");controller.abort();router.replace("/");return;}
+    if(response.status===401||response.status===403){setRows([]);setHistory(null);setSelected(null);setState("ACCESS DENIED");controller.abort();router.replace("/");return;}
     if(!response.ok)throw Error("stream");
     const data=await response.json() as Snapshot;
     if(controller.signal.aborted)return;
@@ -102,13 +131,16 @@ function Stream({account,demo}:{account:string;demo:boolean}){
     demoRemainder=budget.remainder;
     const row=simulator.current.advance(budget.events);
     if(row){
+     const activeFilter=filterRef.current;
+     const filtered=activeFilter==="all"?null:simulator.current.latestMatching(activeFilter);
+     if(filtered)setHistory(old=>({filter:activeFilter,rows:mergeRecent([filtered],old?.filter===activeFilter?old.rows:[],activeFilter)}));
      // Every generated view contributes to totals. At stress rates, render only
      // the most recent event per display tick, never enqueue thousands of DOM rows.
      const motion=pace>=100?25:Math.min(300,Math.floor(850/pace));
      if(pace<100)previousPositions.current=new Map(Array.from(viewport.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-event-id]")??[]).map(el=>[el.dataset.eventId??"",el.getBoundingClientRect().top]));
      else previousPositions.current=new Map();
      displayedTotal=simulator.current.total();
-     setDuration(motion);setFresh(row.id);setTotal(displayedTotal);
+     setDuration(motion);setFresh(filtered?.id??row.id);setTotal(displayedTotal);
      setRows(old=>[row,...old].slice(0,100));
      if(viewport.current)viewport.current.scrollTop=0;
     }
@@ -117,21 +149,27 @@ function Stream({account,demo}:{account:string;demo:boolean}){
   };
   const resume=()=>{if(demo){demoClock=performance.now();demoRemainder=0;return;}if(!document.hidden){startReveal();window.clearTimeout(pollTimer);void poll();}};
   if(demo){
-   simulator.current=createDemo();const sample=Array.from({length:30},()=>simulator.current!.next()).reverse();
+   simulator.current=createDemo();simulator.current.advance(1600);const sample=simulator.current.recent("all");
    displayedTotal=simulator.current.total();setRows(sample);setTotal(displayedTotal);setState("DEMO");runDemo();
   }else void poll();
   document.addEventListener("visibilitychange",resume);
   return()=>{controller.abort();window.clearTimeout(pollTimer);window.clearTimeout(revealTimer);window.clearTimeout(demoTimer);document.removeEventListener("visibilitychange",resume);};
  },[account,demo,router]);
- const visible=rows.filter(row=>matchesTraffic(row.traffic,filter)).slice(0,capacity);
+ const backfill=history?.filter===filter?history.rows:[];
+ // Real backfill must not reveal events ahead of the primary sequential stream.
+ const oldest=rows[rows.length-1];
+ const older=demo?backfill:backfill.filter(row=>!oldest||compareRecent(row,oldest)>=0);
+ const visible=state==="ACCESS DENIED"?[]:filter==="all"?rows.slice(0,capacity):mergeRecent(rows,older,filter,capacity);
  const changeFilter=(next:TrafficFilter)=>{
-  previousPositions.current=new Map();setFilter(next);
+  if(next===filter)return;
+  previousPositions.current=new Map();filterRef.current=next;setFilter(next);
+  setHistory(demo&&next!=="all"&&simulator.current?{filter:next,rows:simulator.current.recent(next)}:null);
+  setHistoryState(!demo&&next!=="all"?"loading":"ready");
   if(viewport.current)viewport.current.scrollTop=0;
  };
  return <main className="live-terminal" aria-label="Administrator live traffic terminal" style={{"--lt-motion":duration+"ms"} as CSSProperties}>
-  <header><Brand/><span className="live-terminal-status" data-state={state}><i/> {state}</span></header>
-  <div className="live-terminal-info"><span><b>{rate.toFixed(2)}</b> views/s</span><span>TOTAL VIEWS: <b>{count(total)}</b></span><span>LAST VIEW: <b>{rows[0]?dateTime.format(new Date(rows[0].time))+" IST":"-"}</b></span></div>
-  {demo&&<div className="lt-demo-controls"><span>LOCAL SIMULATION · NO ANALYTICS WRITES</span>{demoModes.map(mode=><button type="button" key={mode.id} aria-pressed={speed===mode.id} onClick={()=>setSpeed(mode.id)}>{mode.label}</button>)}{speeds[speed]>=100&&<span className="lt-demo-sampling">STRESS MODE · SAMPLED ROWS / FULL SIMULATED COUNTS</span>}</div>}
+  <header className="lt-main-header"><Brand/>
+   <div className="live-terminal-info"><span><b>{rate.toFixed(2)}</b> views/s</span><span>TOTAL VIEWS: <b>{count(total)}</b></span><span>LAST VIEW: <b>{rows[0]?dateTime.format(new Date(rows[0].time))+" IST":"-"}</b></span></div>
   <div className="lt-traffic-filters" role="group" aria-label="Filter recent traffic">
    <button type="button" aria-pressed={filter==="all"} onClick={()=>changeFilter("all")}>All Views</button>
    <button type="button" aria-pressed={filter==="public"} onClick={()=>changeFilter("public")}>Public Views</button>
@@ -143,6 +181,8 @@ function Stream({account,demo}:{account:string;demo:boolean}){
     <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m2 4 4 4 4-4"/></svg>
    </div>
   </div>
+  <span className="live-terminal-status" data-state={state}><i/> {state}</span></header>
+  {demo&&<div className="lt-demo-controls"><span>LOCAL SIMULATION · NO ANALYTICS WRITES</span>{demoModes.map(mode=><button type="button" key={mode.id} aria-pressed={speed===mode.id} onClick={()=>setSpeed(mode.id)}>{mode.label}</button>)}{speeds[speed]>=100&&<span className="lt-demo-sampling">STRESS MODE · SAMPLED ROWS / FULL SIMULATED COUNTS</span>}</div>}
   <div className="live-terminal-viewport" ref={viewport}>
    <table><colgroup><col className="lt-time"/><col className="lt-page"/><col className="lt-traffic"/><col className="lt-ip"/><col className="lt-ref"/><col className="lt-count"/><col className="lt-count"/></colgroup>
    <thead ref={tableHead}><tr>{["TIME IST","PAGE / POST","TRAFFIC","IP ADDRESS","REFERRER","PAGE VIEWS","USER VIEWS"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -152,7 +192,7 @@ function Stream({account,demo}:{account:string;demo:boolean}){
     <td><Traffic row={row}/></td><td title={row.ip??"IP not retained"}>{row.ip??"-"}</td><td title={row.referrer??"Referrer not retained"}>{row.referrer??"-"}</td>
     <td className="lt-page-views">{count(row.total_views)}</td><td className="lt-user-views">{count(row.user_views)}</td>
    </tr>)}</tbody></table>
-   {!visible.length&&<p className="live-terminal-wait">{state==="RECONNECTING"?"Stream unavailable; retrying":filter==="all"?"Waiting for recorded traffic":"No matching recent events; listening"}<span className="live-terminal-cursor">▌</span></p>}
+   {!visible.length&&<p className="live-terminal-wait">{state==="RECONNECTING"?"Stream unavailable; retrying":filter==="all"?"Waiting for recorded traffic":historyState==="loading"?"Loading matching records":historyState==="error"?"Matching history unavailable; retrying":"No matching recorded events; listening"}<span className="live-terminal-cursor">▌</span></p>}
   </div>
   <footer><span><span className="live-terminal-cursor">▌</span> {demo?"Simulated traffic":state==="LIVE"?"Listening for recorded events":state.toLowerCase()}</span><span>{visible.length} Rows</span></footer>
   {selected&&<TerminalPageDetails key={selected.id} row={selected} onClose={()=>setSelected(null)} demoDetails={demo?simulator.current?.details(selected):undefined}/>}

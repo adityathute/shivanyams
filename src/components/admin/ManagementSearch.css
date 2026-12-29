@@ -34,3 +34,11 @@
 .management-search-field.statistics-search-field .management-search {--management-search-height:var(--statistics-filter-height,40px);}
 .management-search.portal-topbar-search.post-editor-video-search {margin:0;}
 @media(max-width:767px){.content-audit .management-search {--management-search-height:38px;}.website-seo-workspace .seo-ranking-filters .management-search.seo-ranking-search {--management-search-height:44px;}}
+
+/* Opt-in topbar search action, inside the existing composite search control. */
+.management-search.portal-topbar-search>.management-search-submit{flex:none;width:auto;min-width:0;height:100%;min-height:0;padding:0 14px;border:0;border-radius:8px;background:#075be8;color:#fff;font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:background .18s ease,box-shadow .18s ease}
+.management-search.portal-topbar-search>.management-search-submit:hover:not(:disabled){background:#064bc4;box-shadow:0 2px 6px #075be82e}
+.management-search.portal-topbar-search>.management-search-submit:disabled{opacity:.45;cursor:not-allowed}
+.management-search.portal-topbar-search>.management-search-submit:focus-visible{outline:2px solid #075be8;outline-offset:2px}
+@media(max-width:480px){.management-search.portal-topbar-search>.management-search-submit{padding-inline:10px}}
+@media(prefers-reduced-motion:reduce){.management-search.portal-topbar-search>.management-search-submit{transition:none}}

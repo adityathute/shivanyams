@@ -17,12 +17,12 @@ const PARTICLES = Array.from({ length: 40 }, (_, index) => {
     "--burst-x": Math.cos(angle) * distance + "px",
     "--burst-y": Math.sin(angle) * distance + "px",
     "--burst-rotation": n * 67 + "deg",
-    "--burst-delay": .2 + side * .28 + (n % 3) * .04 + "s",
+    "--burst-delay": .7 + side * .28 + (n % 3) * .04 + "s",
     "--burst-color": COLORS[index % COLORS.length],
   } as CSSProperties;
 });
 
-export default function StaffWelcome({ name, onComplete, onAccessLost }: { name: string; onComplete: () => void; onAccessLost: () => void }) {
+export default function StaffWelcome({ name, onComplete, onAccessLost, preview=false, registration }: { name: string; onComplete: () => void; onAccessLost: () => void; preview?:boolean; registration?:{email:string;onManage:()=>void} }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef<AbortController | null>(null);
   const titleId = useId();
@@ -41,6 +41,7 @@ export default function StaffWelcome({ name, onComplete, onAccessLost }: { name:
   }, []);
 
   async function start() {
+    if(preview||registration){onComplete();return;}
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
@@ -72,9 +73,10 @@ export default function StaffWelcome({ name, onComplete, onAccessLost }: { name:
     }
   }
 
-  return <dialog ref={dialog} className="staff-welcome-dialog" aria-labelledby={titleId} aria-describedby={descriptionId}
+  return <dialog ref={dialog} className={"staff-welcome-dialog"+(registration?" staff-welcome-registration":"")} aria-labelledby={titleId} aria-describedby={descriptionId}
     onCancel={event => { event.preventDefault(); if (!busy) void start(); }}>
     <div className="staff-welcome-glow" aria-hidden="true" />
+    <div className="staff-welcome-fireworks" aria-hidden="true"><i/><i/></div>
     <div className="staff-welcome-confetti" aria-hidden="true">{PARTICLES.map((style, index) => <span key={index} style={style} />)}</div>
     <div className="staff-welcome-icon" aria-hidden="true">
       <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
@@ -82,13 +84,16 @@ export default function StaffWelcome({ name, onComplete, onAccessLost }: { name:
         <path d="M11 8v8M7 12h8M37 31v8M33 35h8" stroke="#e7d4ff" strokeWidth="2.5" strokeLinecap="round"/>
       </svg>
     </div>
-    <div className="staff-welcome-kicker">A NEW BEGINNING</div>
+    <div className="staff-welcome-kicker">{registration?"TEAM MANAGEMENT":"YOUR NEW JOURNEY"}</div>
+    {registration?<><h2 id={titleId}>Staff added successfully!</h2><h3>{name}</h3><p id={descriptionId}>{registration.email}</p><div className="staff-welcome-summary"><div><span>Account status</span><strong>Inactive</strong></div><div><span>Permissions</span><strong>0</strong></div><div><span>Categories</span><strong>0</strong></div></div><p>Configure permissions and activate access to complete staff setup.</p><button type="button" autoFocus className="staff-welcome-start" onClick={registration.onManage}>Manage Permissions <span aria-hidden="true">→</span></button><button type="button" className="staff-welcome-done" onClick={onComplete}>Done</button></>:<>
     <h2 id={titleId}>Congratulations!</h2>
     <h3>Welcome to ShivanyaMS</h3>
-    <p id={descriptionId}>{name.trim() ? <><strong>{name.trim()}</strong>, we&apos;re excited to have you on our team!</> : "We're excited to have you on our team!"}<br />Let&apos;s grow, create and make a difference together.</p>
-    <p className="staff-welcome-journey">Your staff journey starts today.</p>
+    <div className="staff-welcome-name">{name.trim()||"Staff Member"}</div>
+    <p id={descriptionId}>You&apos;re officially part of our team. Together, we&apos;ll create, grow and make a difference.</p>
+    <p className="staff-welcome-journey">Your staff access is ready</p>
+    {preview&&<p className="staff-welcome-preview-note">Preview only · No account or welcome status changes</p>}
     {error && <p className="staff-welcome-error" role="alert">{error}</p>}
     <button type="button" autoFocus className="staff-welcome-start" disabled={busy} onClick={() => void start()}>{busy ? "Getting ready…" : <>Get Started <span aria-hidden="true">→</span></>}</button>
-    <div className="staff-welcome-footer">ONE TEAM. ONE VISION. SHIVANYAMS.</div>
+    <div className="staff-welcome-footer">ONE TEAM · ONE VISION · SHIVANYAMS</div></>}
   </dialog>;
 }

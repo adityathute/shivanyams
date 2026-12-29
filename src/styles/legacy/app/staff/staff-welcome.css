@@ -32,3 +32,36 @@
 @keyframes staff-welcome-burst { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 12% { opacity: 1; } 65% { opacity: .9; transform: translate(var(--burst-x),var(--burst-y)) rotate(var(--burst-rotation)); } 100% { opacity: 0; transform: translate(var(--burst-x),calc(var(--burst-y) + 65px)) rotate(calc(var(--burst-rotation) + 100deg)); } }
 @media (max-width: 480px) { .staff-welcome-dialog[open] { padding: 26px 20px 20px; } }
 @media (prefers-reduced-motion: reduce) { .staff-welcome-dialog[open], .staff-welcome-icon { animation: none; } .staff-welcome-confetti { display: none; } }
+
+/* Premium welcome, with two animated rising fireworks before the burst. */
+.staff-welcome-dialog[open]{width:min(380px,calc(100vw - 28px));padding:30px 24px 22px;background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text-primary,#16213c)}
+.staff-welcome-dialog::backdrop{background:#161b2f66;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.staff-welcome-dialog .staff-welcome-icon{width:78px;height:78px;margin:8px auto 20px;border-radius:25px;box-shadow:0 0 0 10px #a855f712,0 0 0 20px #a855f709,0 10px 30px #8235f53d}
+.staff-welcome-dialog h2{font-size:26px;color:var(--shivanya-color-text-primary,#16213c)}
+.staff-welcome-dialog h3{color:#7c3aed;margin:6px 0 12px}
+.staff-welcome-name{position:relative;font-size:19px;font-weight:750;overflow-wrap:anywhere}
+.staff-welcome-dialog p{color:var(--shivanya-color-text-secondary,#606a7e)}
+.staff-welcome-dialog .staff-welcome-journey{padding:10px;border-radius:9px;background:#f5f3ff;color:#6725f2}
+.staff-welcome-start{transition:background .18s ease,box-shadow .18s ease,transform .18s ease}
+.staff-welcome-start:hover:not(:disabled){box-shadow:0 4px 12px #8235f53d}
+.staff-welcome-start:active:not(:disabled){transform:translateY(1px)}
+.staff-welcome-fireworks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.staff-welcome-fireworks i{position:absolute;left:12%;top:22%;height:9px;width:4px;border-radius:999px;background:#ffc857;box-shadow:0 0 8px #ffcf5b;opacity:0;animation:staff-welcome-launch .7s ease-out both}
+.staff-welcome-fireworks i:nth-child(2){left:88%;background:#3185fc;box-shadow:0 0 8px #3185fc;animation-delay:.28s}
+@keyframes staff-welcome-launch{0%{opacity:0;transform:translateY(135px) scaleY(3)}15%{opacity:1}85%{opacity:1;transform:translateY(0) scaleY(1)}100%{opacity:0;transform:scale(3)}}
+.staff-welcome-dialog .staff-welcome-preview-note{font-size:11px;margin:8px 0 12px}
+.staff-welcome-registration .staff-welcome-icon{background:linear-gradient(140deg,#22c55e,#15803d);box-shadow:0 0 0 10px #22c55e12,0 0 0 20px #22c55e09,0 10px 30px #15803d3d}
+.staff-welcome-registration .staff-welcome-kicker,.staff-welcome-registration h3{color:#15803d}
+.staff-welcome-registration .staff-welcome-glow{background:radial-gradient(ellipse,#bbf7d080,transparent 68%)}
+.staff-welcome-registration .staff-welcome-start{background:#075be8}
+.staff-welcome-registration .staff-welcome-start:hover{background:#064bc4}
+.staff-welcome-summary{position:relative;padding:8px 12px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:10px;display:grid;gap:8px;font-size:12px;text-align:left}
+.staff-welcome-summary>div{display:flex;justify-content:space-between;gap:8px}
+.staff-welcome-summary>div:first-child strong{color:#b45309}
+.staff-welcome-done{width:100%;min-height:40px;margin-top:8px;border-radius:8px;border:1px solid var(--shivanya-color-border,#e1e8f2);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.staff-welcome-done:hover{background:var(--shivanya-color-surface-hover,#f1f5f9)}
+[data-theme=dark] .staff-welcome-dialog h3,[data-theme=dark] .staff-welcome-dialog .staff-welcome-kicker{color:#c4b5fd}
+[data-theme=dark] .staff-welcome-dialog .staff-welcome-journey{background:#33234d;color:#d8b4fe}
+[data-theme=dark] .staff-welcome-registration h3,[data-theme=dark] .staff-welcome-registration .staff-welcome-kicker{color:#86efac}
+[data-theme=dark] .staff-welcome-summary>div:first-child strong{color:#fcd34d}
+@media(prefers-reduced-motion:reduce){.staff-welcome-fireworks{display:none}.staff-welcome-start{transition:none}.staff-welcome-start:active{transform:none}}

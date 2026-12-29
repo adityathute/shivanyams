@@ -432,3 +432,23 @@
 .staff-admin.staff-registry-page .staff-status[data-active]{background:transparent}
 .staff-registry-page .staff-metric>strong .management-bone-wrap{display:inline-block;vertical-align:middle}
 .staff-registry-page .staff-content-panel{min-width:0}
+
+/* Shared compact account search/verification, scoped to the two staff screens. */
+.staff-admin .staff-editor::backdrop{background:#13264266;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.staff-admin .staff-account-lookup{display:grid;gap:8px;min-width:0}
+.staff-admin .staff-account-lookup .staff-account-picker-heading{gap:4px}
+.staff-admin .staff-account-lookup .staff-account-option{padding:8px 10px;margin:0;min-height:42px;box-sizing:border-box;border-color:var(--shivanya-color-border,#e1e8f2)}
+.staff-admin .staff-account-lookup .staff-account-option span{min-width:0;overflow-wrap:anywhere}
+.staff-admin .staff-account-lookup .staff-account-option:is(:hover,:focus-within){border-color:#93b9f4}
+.staff-admin .staff-account-lookup .staff-account-option:has(input:checked){border-color:#93b9f4;background:var(--shivanya-color-surface-hover,#f4f8ff)}
+.staff-admin .staff-account-empty{display:grid;justify-items:center;text-align:center;gap:5px;padding:18px 8px;color:var(--shivanya-color-text-secondary,#64748b);font-size:12px}
+.staff-admin .staff-account-empty strong{color:var(--shivanya-color-text-primary,#132642);font-size:13px}
+.staff-admin .staff-account-lookup .staff-account-result-count{margin:0}
+.staff-admin .staff-account-lookup .staff-directory-pagination{margin-top:2px}
+.staff-admin .staff-account-retry{margin-inline-start:8px}
+.staff-admin .staff-account-radio-bone{width:13px;height:13px;border-radius:50%;flex:none}
+.staff-admin .staff-account-name-bone{width:13ch;height:12px}
+.staff-admin .staff-account-email-bone{width:19ch;height:10px}
+.staff-admin .staff-editor-footer button:disabled,.staff-admin .staff-editor-footer button:disabled:hover{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+.staff-registry-page .staff-welcome-preview-button{flex:none;white-space:nowrap}
+@media(max-width:620px){.staff-admin .staff-editor-body{padding:12px}.staff-admin .staff-editor-heading{padding:12px}.staff-admin .staff-editor-footer{padding:10px 12px}.staff-admin .staff-editor-footer button{min-height:40px;white-space:normal}.staff-registry-page .staff-welcome-preview-button{font-size:11px}}

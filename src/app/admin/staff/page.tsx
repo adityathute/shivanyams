@@ -3,6 +3,8 @@ import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/
 import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
 import { StaffRegistrySkeleton, StaffRegistryRowsSkeleton, StaffRegistryFooterSkeleton, STAFF_REGISTRY_COLUMNS } from "./StaffRegistrySkeleton";
 import { ManagementAutoTable } from "@/components/admin/ManagementAutoTable";
+import { StaffAccountPicker, accountDisplayName, type StaffAccount as Account } from "./StaffAccountPicker";
+import StaffWelcome from "@/components/staff/StaffWelcome";
 import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
 import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 
@@ -27,8 +29,7 @@ type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
 type Registry = Page<Staff> & { roles: RolePreset[]; configured_active: number; permissions: string[]; implemented_permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
 type Creator = { owner_auth_id: string; display_name: string; staff_registered: boolean; total: number };
 type CreatorPost = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; created_at: string };
-type Account = { auth_user_id: string; display_name: string; email: string; registered: boolean };
-type Directory = { available: boolean; reason?: string; page: number; has_next: boolean; rows: Account[] };
+
 type Activity = { id: number; staff_auth_id: string; staff_name: string; actor_auth_id: string; actor_name: string; action: string; before: Partial<Grants>; after: Grants; created_at: string };
 
 const PERMISSION_LABELS: Record<string, string> = {
@@ -111,32 +112,6 @@ function LoadingState({ loading, error }: { loading: boolean; error: string }) {
   return error ? <div className="admin-error" role="alert">{error}</div> : loading ? <AdminLoadingSkeleton /> : null;
 }
 
-function AccountPicker({ target, page, revision, onPage, selected, onSelect, enabled }: {
-  target?: string; page: number; revision: number; onPage: (page: number) => void;
-  selected: Account | null; onSelect: (account: Account) => void; enabled: boolean;
-}) {
-  const state = usePage<Directory>(enabled ? "staff/accounts/?page=" + page : null, revision);
-  if (!enabled) return null;
-  const data = state.data;
-  const rows = data?.rows.filter(row => target ? row.auth_user_id === target : !row.registered) ?? [];
-  return <section className="staff-account-picker">
-    <h3>{target ? "Verify existing account" : "Choose an existing Auth account"}</h3>
-    <p>Only active, email-verified non-administrator accounts are eligible. Browse directory pages to find the account.</p>
-    <LoadingState loading={state.loading} error={state.error} />
-    {data && !data.available && <div className="admin-error" role="alert">{data.reason || "Auth directory unavailable."}</div>}
-    {data?.available && <>
-      {rows.length === 0 && <p>No matching eligible accounts on this directory page.</p>}
-      {rows.map(row => <label className="staff-account-option" key={row.auth_user_id}>
-        <input type="radio" name="staff-auth-account" checked={selected?.auth_user_id === row.auth_user_id} onChange={() => onSelect(row)} />
-        <span><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.email}</small></span>
-      </label>)}
-      <div className="staff-directory-pagination">
-        <ManagementPaginationNav page={page} canNext={data.has_next} onPage={onPage}/>
-      </div>
-    </>}
-  </section>;
-}
-
 function toggleValue(values: string[], value: string) { return values.includes(value) ? values.filter(item => item !== value) : [...values, value]; }
 
 export default function StaffPage() {
@@ -159,8 +134,9 @@ export default function StaffPage() {
   const [mode, setMode] = useState<"add" | "edit" | null>(null);
   const [member, setMember] = useState<Staff | null>(null);
   const [draft, setDraft] = useState<Grants>({ is_active: false, permissions: [], categories: [], role: "custom" });
-  const [directoryPage, setDirectoryPage] = useState(1);
   const [account, setAccount] = useState<Account | null>(null);
+  const [added,setAdded]=useState<Account|null>(null);
+  const [welcomePreview,setWelcomePreview]=useState(false);
   const [busy, setBusy] = useState(false);
   const [mutationError, setMutationError] = useState("");
   const [notice, setNotice] = useState("");
@@ -177,7 +153,7 @@ export default function StaffPage() {
     setMode(row ? "edit" : "add");
     setMember(row ?? null);
     setDraft(row ? { is_active: row.is_active, permissions: [...row.permissions], categories: [...row.categories], role: row.role || "custom" } : { is_active: false, permissions: [], categories: [], role: "custom" });
-    setDirectoryPage(1); setAccount(null); setMutationError(""); setNotice("");
+    setAccount(null); setMutationError(""); setNotice("");
     dialog.current?.showModal();
   }
 
@@ -195,10 +171,11 @@ export default function StaffPage() {
       await request(adding ? "staff/" : "staff/" + encodeURIComponent(member!.auth_user_id) + "/", {
         method: adding ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(adding ? { auth_user_id: account!.auth_user_id, auth_page: directoryPage } :
-          { ...draft, ...(draft.is_active ? { auth_page: directoryPage } : {}) }),
+        body: JSON.stringify(adding ? { auth_user_id: account!.auth_user_id, auth_lookup: true } :
+          { ...draft, ...(draft.is_active ? { auth_lookup: true } : {}) }),
       });
-      setNotice(adding ? "Staff added with all access disabled." : "Staff configuration saved.");
+      if(adding&&account)setAdded(account);
+      setNotice(adding ? "" : "Staff configuration saved.");
       dialog.current?.close();
       setRevision(value => value + 1);
     } catch (error) { setMutationError(errorMessage(error)); }
@@ -238,7 +215,7 @@ export default function StaffPage() {
             {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span className="segment-label-full">{item==="Post creators"?"Post Creators":item}</span><span className="segment-label-short">{item==="Post creators"?"Creators":item}</span></button>)}
           </nav>
           {tab === "Staff" && <>
-            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff Members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>
+            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff Members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div><button type="button" className="admin-secondary-button staff-welcome-preview-button" onClick={()=>setWelcomePreview(true)}><UserPlusIcon size={16}/><span>Preview Welcome</span></button></div>
             {registry.error ? <LoadingState loading={false} error={registry.error}/> : registry.loading && <><StaffRegistryRowsSkeleton kind="staff" count={staffSize}/><StaffRegistryFooterSkeleton size={staffSize}/></>}
             {data && <>
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
@@ -303,12 +280,14 @@ export default function StaffPage() {
                 <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>
                 <p className="staff-access-note">Approval, publishing, permanent deletion and staff management remain administrator-only. Empty categories grant no content categories.</p>
               </>}
-              <AccountPicker target={mode === "edit" ? member?.auth_user_id : undefined} page={directoryPage} revision={revision} enabled={mode === "add" || (mode === "edit" && draft.is_active)} selected={account} onSelect={setAccount} onPage={next => { setDirectoryPage(next); setAccount(null); }} />
+              {mode&&<StaffAccountPicker target={mode === "edit" ? member?.auth_user_id : undefined} enabled={mode === "add" || (mode === "edit" && draft.is_active)} selected={account} onSelect={setAccount}/>}
             </fieldset>
             {mutationError && <div className="admin-error" role="alert">{mutationError}</div>}
           </div>
-          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{mode==="add"?<UserPlusIcon size={16}/>:<CheckIcon size={16}/>}<span>{busy ? "Saving…" : mode === "add" ? "Add inactive staff" : "Save permissions"}</span></button></footer>
+          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{mode==="add"?<UserPlusIcon size={16}/>:<CheckIcon size={16}/>}<span>{busy ? "Saving…" : mode === "add" ? "Add Staff" : "Save permissions"}</span></button></footer>
         </dialog>
+        {welcomePreview&&<StaffWelcome preview name={accountDisplayName(data?.rows[0]?.display_name||"Staff Member")} onComplete={()=>setWelcomePreview(false)} onAccessLost={()=>setWelcomePreview(false)}/>}
+        {added&&<StaffWelcome registration={{email:added.email,onManage:()=>{const id=added.auth_user_id;setAdded(null);router.push("/admin/staff/"+encodeURIComponent(id)+"/manage");}}} name={accountDisplayName(added.display_name)} onComplete={()=>setAdded(null)} onAccessLost={()=>setAdded(null)}/>}
       </div>
     </main>
   );

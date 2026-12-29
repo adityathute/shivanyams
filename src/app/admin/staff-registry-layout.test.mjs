@@ -33,3 +33,26 @@ test("staff registry mobile actions override the shared compact header flex casc
  assert.match(compact,/staff-header-statistics\{grid-column:2;grid-row:1\}/);
  assert.match(compact,/staff-header-add\{grid-column:1\/-1;grid-row:2\}/);
 });
+
+test("staff picker uses explicit topbar search and exact verification without pagination",()=>{
+ const picker=read("./staff/StaffAccountPicker.tsx"), manage=read("./staff/ManageStaff.tsx"), search=read("../../components/admin/ManagementSearch.tsx");
+ assert.match(picker,/onSearch=\{submit\}/);
+ assert.match(picker,/target\?JSON.stringify\(\{identity:target\}\)/);
+ assert.match(picker,/!target&&\(data.has_next\|\|page>1\)/);
+ assert.match(search,/className="management-search-submit"/);
+ assert.match(search,/event.key==="Enter"/);
+ assert.match(manage,/auth_lookup:true/);
+ assert.doesNotMatch(manage,/directoryPage/);
+ assert.match(page,/auth_lookup: true/);
+});
+test("welcome preview and registration cannot acknowledge a staff welcome",()=>{
+ const welcome=read("../../components/staff/StaffWelcome.tsx"), styles=read("../../styles/legacy/app/staff/staff-welcome.css");
+ assert.match(page,/Preview Welcome/);
+ assert.match(page,/<StaffWelcome preview/);
+ assert.match(page,/if\(adding&&account\)setAdded\(account\)/);
+ assert.ok(welcome.indexOf("if(preview||registration){onComplete();return;}")<welcome.indexOf('API_URL + "/staff/welcome/"'));
+ assert.match(welcome,/staff-welcome-fireworks/);
+ assert.match(styles,/@keyframes staff-welcome-launch/);
+ assert.match(styles,/prefers-reduced-motion:reduce/);
+ assert.match(css,/staff-editor::backdrop\{[^}]*backdrop-filter:blur\(4px\)/);
+});

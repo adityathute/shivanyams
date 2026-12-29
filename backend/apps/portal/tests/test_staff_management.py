@@ -216,3 +216,26 @@ class StaffManagementTests(APITestCase):
         self.assertEqual(effective_grants(staff)[0], [])
         staff.is_active = False
         self.assertEqual(effective_grants(staff), ([], []))
+
+
+    def test_direct_search_and_verification_do_not_use_directory_pages(self):
+        endpoint = reverse("admin-staff-accounts")
+        found = {**DIRECTORY, "count": 1, "has_next": False}
+        with patch("apps.portal.staff_management.auth_staff_lookup", return_value=found) as lookup:
+            search = self.client.post(endpoint, {"q": "Staff One", "page": 1}, format="json")
+            self.assertEqual(search.status_code, 200)
+            self.assertEqual(search.data["rows"][0]["auth_user_id"], "staff-1")
+            self.assertEqual(lookup.call_args.kwargs["q"], "Staff One")
+            created = self.client.post(self.registry, {"auth_user_id": "staff-1", "auth_lookup": True}, format="json")
+            self.assertEqual(created.status_code, 201)
+            self.assertFalse(created.data["is_active"])
+            exact = self.client.post(endpoint, {"identity": "staff-1"}, format="json")
+            self.assertEqual(exact.data["rows"][0]["auth_user_id"], "staff-1")
+            saved = self.client.patch(self.config, {"is_active": True, "permissions": ["posts.create"], "categories": ["jobs"], "auth_lookup": True}, format="json")
+            self.assertEqual(saved.status_code, 200)
+            self.assertEqual(lookup.call_args.kwargs["identity"], "staff-1")
+        with patch("apps.portal.staff_management.auth_staff_lookup", return_value={"available": False}):
+            refused = self.client.patch(self.config, {"is_active": True, "permissions": [], "categories": [], "auth_lookup": True}, format="json")
+            self.assertEqual(refused.status_code, 400)
+        self.client.force_authenticate(user=ExternalAuthUser("staff-1", {"roles": ["user"]}))
+        self.assertEqual(self.client.post(endpoint, {"q": "Staff"}, format="json").status_code, 403)

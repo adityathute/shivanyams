@@ -1,13 +1,13 @@
 "use client";
 
 import { StaffCategoryBadge } from "@/components/staff/StaffPostBadges";
-import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { StaffAccountPicker, accountDisplayName, type StaffAccount as Account } from "./StaffAccountPicker";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, ClipboardIcon, StocksIcon, ShieldCheckIcon, QuestionMarkCircleIcon, GovernmentJobIcon, GovernmentSchemeIcon, ExaminationIcon, AdmitCardIcon, ResultIcon, GuideIcon, VideoIcon, ToolsIcon, FileTextIcon, DownloadIcon, TagIcon, MailIcon, MessagesIcon,  ReportIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon, Select } from "shivanya-ui";
-import { ManageStaffSkeleton, StaffAccountRowsSkeleton } from "./ManageStaffSkeleton";
+import { ArrowLeftIcon, ClipboardIcon, StocksIcon, ShieldCheckIcon, QuestionMarkCircleIcon, GovernmentJobIcon, GovernmentSchemeIcon, ExaminationIcon, AdmitCardIcon, ResultIcon, GuideIcon, VideoIcon, ToolsIcon, FileTextIcon, DownloadIcon, TagIcon, MailIcon, MessagesIcon,  ReportIcon, CheckIcon, Select } from "shivanya-ui";
+import { ManageStaffSkeleton } from "./ManageStaffSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -19,8 +19,7 @@ type RolePreset = { value: string; label: string; permissions: string[]; allowed
 type Staff = Grants & { auth_user_id: string; display_name: string; created_posts: number };
 type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
 type Registry = Page<Staff> & { roles: RolePreset[]; configured_active: number; permissions: string[]; implemented_permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
-type Account = { auth_user_id: string; display_name: string; email: string; registered: boolean };
-type Directory = { available: boolean; reason?: string; page: number; has_next: boolean; rows: Account[] };
+
 
 const PERMISSION_LABELS: Record<string, string> = {
   "tags.manage.delegated": "Manage tags",
@@ -44,7 +43,7 @@ const PERMISSION_LABELS: Record<string, string> = {
 function label(value: string) {
   return value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
-function identityLabel(name: string, id: string) { return name || (id ? "Account " + id : "Unknown creator"); }
+function identityLabel(name: string, _id: string) { return accountDisplayName(name); }
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Request failed."; }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -72,35 +71,6 @@ function usePage<T>(path: string | null, revision: number) {
   }, [path, key]);
   const current = result?.key === key ? result : null;
   return { data: current?.data ?? null, error: current?.error ?? "", loading: key !== null && !current };
-}
-
-function LoadingState({ loading, error }: { loading: boolean; error: string }) {
-  return error ? <div className="admin-error" role="alert">{error}</div> : loading ? <StaffAccountRowsSkeleton/> : null;
-}
-
-function AccountPicker({ target, page, revision, onPage, selected, onSelect, enabled }: {
-  target?: string; page: number; revision: number; onPage: (page: number) => void;
-  selected: Account | null; onSelect: (account: Account) => void; enabled: boolean;
-}) {
-  const state = usePage<Directory>(enabled ? "staff/accounts/?page=" + page : null, revision);
-  if (!enabled) return null;
-  const data = state.data;
-  const rows = data?.rows.filter(row => target ? row.auth_user_id === target : !row.registered) ?? [];
-  return <section className="staff-account-picker">
-    <div className="staff-account-picker-heading"><h3><ClipboardIcon size={16}/>{target ? "Verify existing account" : "Choose an existing Auth account"}</h3><p>Active, email-verified non-admin accounts only.</p></div>
-    <LoadingState loading={state.loading} error={state.error} />
-    {data && !data.available && <div className="admin-error" role="alert">{data.reason || "Auth directory unavailable."}</div>}
-    {data?.available && <>
-      {rows.length === 0 && <p>No matching eligible accounts on this directory page.</p>}
-      {rows.map(row => <label className="staff-account-option" key={row.auth_user_id}>
-        <input type="radio" name="staff-auth-account" checked={selected?.auth_user_id === row.auth_user_id} onChange={() => onSelect(row)} />
-        <span className="staff-account-avatar" aria-hidden="true">{identityLabel(row.display_name,row.auth_user_id).split(/\s+/).slice(0,2).map(v=>v[0]?.toUpperCase()).join("")}</span><span><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.email}</small></span>
-      </label>)}
-      <div className="staff-directory-pagination">
-        <ManagementPaginationNav page={page} canNext={data.has_next} onPage={onPage}/>
-      </div>
-    </>}
-  </section>;
 }
 
 function toggleValue(values: string[], value: string) { return values.includes(value) ? values.filter(item => item !== value) : [...values, value]; }
@@ -139,14 +109,14 @@ export default function ManageStaff({id}:{id:string}){
  const [loaded,setLoaded]=useState<{registry:Registry;member:Staff}|null>(null);
  const [draft,setDraft]=useState<Grants|null>(null);
  const [error,setError]=useState(""); const [busy,setBusy]=useState(false); const saving=useRef(false);
- const [directoryPage,setDirectoryPage]=useState(1); const [account,setAccount]=useState<Account|null>(null);
+ const [account,setAccount]=useState<Account|null>(null);
  const [tab,setTab]=useState("Permissions");
  useEffect(()=>{if(!loading&&!isAdmin)router.replace("/");},[loading,isAdmin,router]);
  useEffect(()=>{if(!isAdmin)return;const controller=new AbortController();void(async()=>{try{let page=1;while(!controller.signal.aborted){const registry=await request<Registry>("staff/?page="+page,{signal:controller.signal});const member=registry.rows.find(row=>row.auth_user_id===id);if(member){if(!controller.signal.aborted){setLoaded({registry,member});setDraft({is_active:member.is_active,permissions:[...member.permissions],categories:[...member.categories],role:member.role||"custom"});}return;}if(page*registry.page_size>=registry.total)throw new Error("Staff member not found.");page++;}}catch(e){if(!controller.signal.aborted)setError(errorMessage(e));}})();return()=>controller.abort();},[id,isAdmin]);
  const sameValues=(a:string[],b:string[])=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  const hasChanges=!!draft&&!!loaded&&(draft.is_active!==loaded.member.is_active||draft.role!==(loaded.member.role||"custom")||!sameValues(draft.permissions,loaded.member.permissions)||!sameValues(draft.categories,loaded.member.categories));
  const canSave=!!draft&&hasChanges&&!busy&&(!draft.is_active||account?.auth_user_id===id);
- async function save(){if(!draft||saving.current||!loaded||!canSave)return;saving.current=true;setBusy(true);setError("");try{await request("staff/"+encodeURIComponent(id)+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...draft,...(draft.is_active?{auth_page:directoryPage}:{})})});router.push("/admin/staff");}catch(e){setError(errorMessage(e));}finally{saving.current=false;setBusy(false);}}
+ async function save(){if(!draft||saving.current||!loaded||!canSave)return;saving.current=true;setBusy(true);setError("");try{await request("staff/"+encodeURIComponent(id)+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...draft,...(draft.is_active?{auth_lookup:true}:{})})});router.push("/admin/staff");}catch(e){setError(errorMessage(e));}finally{saving.current=false;setBusy(false);}}
  if(loading)return <ManageStaffSkeleton/>;if(!isAdmin)return null;
  if((!draft||!loaded)&&!error)return <ManageStaffSkeleton/>;
  const data=loaded?.registry;
@@ -213,6 +183,6 @@ export default function ManageStaff({id}:{id:string}){
  <section className="staff-permission-section"><h3><TagIcon size={16}/>Assigned categories <small>{draft.categories.length}/{data.categories.length}</small></h3><div className="staff-overview-grants staff-category-overview">{data.categories.map(v=><div className="staff-overview-grant" key={v}><StaffCategoryLabel category={v}/><span data-access={!draft.is_active?"Inactive — no access":draft.categories.includes(v)?"Enabled":"Disabled"}>{!draft.is_active?"Inactive":draft.categories.includes(v)?"Allowed":"Not allowed"}</span></div>)}</div></section>
  {draft.permissions.some(v=>!data.implemented_permissions.includes(v))&&<p className="staff-grant-unavailable">Existing inactive legacy grants are preserved and do not provide access.</p>}<p className="staff-access-note">Access depends on Auth eligibility and assigned categories. Changes shown here are not saved until Save permissions is selected.</p></>}
 
- </div></section><section className="admin-post-panel staff-manage-inner staff-permission-save-panel" data-account-active={draft.is_active}><AccountPicker target={id} page={directoryPage} revision={0} enabled={draft.is_active} selected={account} onSelect={setAccount} onPage={next=>{setDirectoryPage(next);setAccount(null);}}/><div className="staff-permission-save-footer"><p className="staff-access-note" role="status" data-changed={hasChanges}>{!hasChanges?"No unsaved changes.":draft.is_active&&account?.auth_user_id!==id?"Select the verified account before saving.":"Unsaved changes ready to save."}</p><div className="admin-top-actions"><Link href="/admin/staff" className="admin-secondary-button">Cancel</Link><button type="button" className="admin-primary-button" disabled={!canSave} onClick={()=>void save()}><CheckIcon size={16}/>{busy?"Saving…":"Save permissions"}</button></div></div></section></fieldset>}
+ </div></section><section className="admin-post-panel staff-manage-inner staff-permission-save-panel" data-account-active={draft.is_active}><StaffAccountPicker key={id} target={id} enabled={draft.is_active} selected={account} onSelect={setAccount}/><div className="staff-permission-save-footer"><p className="staff-access-note" role="status" data-changed={hasChanges}>{!hasChanges?"No unsaved changes.":draft.is_active&&account?.auth_user_id!==id?"Select the verified account before saving.":"Unsaved changes ready to save."}</p><div className="admin-top-actions"><Link href="/admin/staff" className="admin-secondary-button">Cancel</Link><button type="button" className="admin-primary-button" disabled={!canSave} onClick={()=>void save()}><CheckIcon size={16}/>{busy?"Saving…":"Save permissions"}</button></div></div></section></fieldset>}
  </div></main>;
 }

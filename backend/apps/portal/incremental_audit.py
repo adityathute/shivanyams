@@ -12,14 +12,14 @@ from .models import ContentComparisonInvalidation, ContentIncrementalAudit
 RESULT_VERSION = 2
 
 
-def calculate(post, pending=None):
+def calculate(post, pending=None, signature_cache=None):
     from .management.commands.audit_published_content import audit_post_document, audit_rows
     started = timezone.now()
     data = audit_post_document(post)
     if pending:
         data.update(pending.payload)
     row = audit_rows([(post.pk, post.category.slug, data)])[0]
-    comparison = compare_document(post.category.slug, data, post.pk)
+    comparison = compare_document(post.category.slug, data, post.pk, signature_cache=signature_cache)
     issues = [item for item in row["issues"].split(" | ") if item]
     kinds = set()
     if comparison["exact_flags"]["narrative"]:
@@ -37,12 +37,12 @@ def calculate(post, pending=None):
             "snapshot": False, "limitations": "Bounded indexed score, not full catalogue evidence; bounded candidate selection and other catalogue checks may differ."}
 
 
-def refresh_post(post):
+def refresh_post(post, signature_cache=None):
     from django.db import transaction
     from .models import Post
     # Capture before comparison; concurrent changes after this stamp remain stale.
     started = timezone.now()
-    result = calculate(post)
+    result = calculate(post, signature_cache=signature_cache)
     with transaction.atomic():
         locked = Post.objects.select_for_update().filter(pk=post.pk, updated_at=post.updated_at).first()
         if locked is None:

@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.portal.content_index import index_post, compare_document
+from apps.portal.content_index import CandidateSignatures, index_post, compare_document
 from apps.portal.incremental_audit import calculate, refresh_post, current_results
 from apps.portal.management.commands.audit_published_content import audit_rows
 from apps.portal.models import Category, Post, ContentComparisonInvalidation
@@ -70,3 +70,18 @@ class IncrementalParityTests(TestCase):
             ]) if row["post_id"] == first.pk)
             self.assertTrue(result["indexed_comparison"]["near_narrative_found"])
             self.assertEqual(set(result["row"]["issues"].split(" | ")), set(full["issues"].split(" | ")))
+
+
+    def test_cached_candidates_preserve_comparison(self):
+        body = " ".join("word" + str(i) for i in range(70))
+        first = self.add_document("first", body)
+        self.add_document("second", body.replace("word35", "replacement"))
+        with patch("apps.portal.management.commands.audit_published_content.audit_post_document", side_effect=self.document) as reader:
+            for post in self.posts:
+                index_post(post.pk)
+            cache = CandidateSignatures()
+            first_result = compare_document("guides", self.documents[first.pk], first.pk, signature_cache=cache)
+            reader.reset_mock()
+            second_result = compare_document("guides", self.documents[first.pk], first.pk, signature_cache=cache)
+            self.assertEqual(first_result, second_result)
+            reader.assert_not_called()

@@ -1,4 +1,5 @@
 """Revision-bound exact and bounded lexical catalogue screening."""
+from collections import OrderedDict
 from hashlib import sha256
 
 from django.db import transaction
@@ -109,7 +110,26 @@ def index_post(post_id):
     return True
 
 
-def compare_document(category, data, post_id=0):
+class CandidateSignatures:
+    """Bounded, per-maintenance-run cache; never reuse a different revision."""
+    def __init__(self, limit=256):
+        self.limit = limit
+        self.entries = OrderedDict()
+
+    def get(self, key):
+        value = self.entries.get(key)
+        if value is not None:
+            self.entries.move_to_end(key)
+        return value
+
+    def put(self, key, value):
+        self.entries[key] = value
+        self.entries.move_to_end(key)
+        while len(self.entries) > self.limit:
+            self.entries.popitem(last=False)
+
+
+def compare_document(category, data, post_id=0, signature_cache=None):
     signatures = {}
     keys = document_keys(category, data, signatures)
     all_posts = published().exclude(pk=post_id)
@@ -133,18 +153,39 @@ def compare_document(category, data, post_id=0):
     exact_languages = {(pk, keys[key]["language"]) for pk, key in exact_pairs}
     near = []
     from .management.commands.audit_published_content import audit_post_document, published_audit_posts
-    for candidate in published_audit_posts().filter(pk__in=candidate_ids).filter(pk__in=current.values("pk")).iterator(chunk_size=16):
+    cache = signature_cache if signature_cache is not None else CandidateSignatures()
+    candidates = list(current.filter(pk__in=candidate_ids).values_list("pk", "updated_at", "category__slug"))
+    # Skip serialization entirely when no non-exact language can be compared.
+    relevant = [(pk, revision, slug) for pk, revision, slug in candidates
+                if any(tokens and (pk, lang) not in exact_languages
+                       for (lang, kind), tokens in signatures.items())]
+    cached = {}
+    missing = []
+    for pk, revision, slug in relevant:
+        other = cache.get((pk, revision, slug))
+        if other is None:
+            missing.append(pk)
+        else:
+            cached[pk] = other
+    expected = {pk: (revision, slug) for pk, revision, slug in relevant}
+    for candidate in published_audit_posts().filter(pk__in=missing).filter(pk__in=current.values("pk")).iterator(chunk_size=16):
+        if expected.get(candidate.pk) != (candidate.updated_at, candidate.category.slug):
+            continue
         other = {}
         document_keys(candidate.category.slug, audit_post_document(candidate), other)
+        cache.put((candidate.pk, candidate.updated_at, candidate.category.slug), other)
+        cached[candidate.pk] = other
+    for pk, revision, slug in relevant:
+        other = cached.get(pk, {})
         for (language, kind), tokens in signatures.items():
             previous = other.get((language, kind), frozenset())
-            if (candidate.pk, language) in exact_languages or not tokens or not previous:
+            if (pk, language) in exact_languages or not tokens or not previous:
                 continue
-            if kind == "similar topic" and category != candidate.category.slug and category in WORKFLOW and candidate.category.slug in WORKFLOW:
+            if kind == "similar topic" and category != slug and category in WORKFLOW and slug in WORKFLOW:
                 continue
             score = len(tokens & previous) / len(tokens | previous)
             if score >= (0.68 if kind == "near narrative" else 0.80):
-                near.append({"post_id": candidate.pk, "kind": kind, "language": language, "similarity": round(score * 100)})
+                near.append({"post_id": pk, "kind": kind, "language": language, "similarity": round(score * 100)})
     near.sort(key=lambda item: (-item["similarity"], item["post_id"], item["language"], item["kind"]))
     # Determine scoring presence independently of the bounded evidence sample.
     exact_flags = {kind: matches.filter(key__in=[key for key, item in keys.items() if item["kind"] == kind]).exists()

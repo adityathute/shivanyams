@@ -106,8 +106,9 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
       <div className="seo-audit-modal-body">
         <div className="seo-audit-post-meta"><div><small>{target.kind==="post"?"Post":"Submission"} #{target.id}</small><h3 className="seo-audit-post-title">{target.title}</h3></div></div>
         {error&&<p role="alert" className="admin-error">{error}</p>}
+        {!busy&&!refreshing&&result?.snapshot&&result.can_refresh_catalogue&&target.kind==="post"&&!target.preview&&<details className="content-verification-panel"><summary className="admin-secondary-button">Manual verification</summary><ContentVerificationPanel key={target.id+":"+revision} postId={target.id}/></details>}
         {refreshing?<p role="status" className="seo-audit-note">Running the bounded full published catalogue audit…</p>:busy?<p role="status" className="seo-audit-note">Loading content audit…</p>:result&&<Findings result={result} snapshot={result.snapshot===true} editHref={target.editHref}/>}
-        {!busy&&!refreshing&&result?.snapshot&&result.can_refresh_catalogue&&target.kind==="post"&&!target.preview&&<ContentVerificationPanel key={target.id+":"+revision} postId={target.id}/>}
+
       </div>
       <footer className="seo-audit-modal-footer individual-audit-actions">
         <button type="button" className="admin-secondary-button individual-audit-recheck" aria-busy={busy||refreshing} disabled={busy||refreshing} onClick={()=>{if(target.kind==="post"&&!target.preview)setIndividual(true);reload();}}><RefreshGlyph spinning={busy||refreshing}/><span>{busy||refreshing?"Checking…":"Recheck Post"}</span></button>

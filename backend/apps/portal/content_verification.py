@@ -14,8 +14,8 @@ from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView
 
-DECISIONS = frozenset(("verified", "not_specified", "not_applicable", "correction_required", "unable_to_verify"))
-RESOLVED = frozenset(("not_specified", "not_applicable"))
+DECISIONS = frozenset(("verified", "not_specified", "not_applicable", "correction_required", "unable_to_verify", "context_confirmed"))
+RESOLVED = frozenset(("not_specified", "not_applicable", "context_confirmed"))
 # Only missing-information advisories may be resolved without changing content.
 RESOLVABLE_PREFIXES = ("Review missing ", "Review application closing date",
                        "Review recruitment advertisement number", "Review age eligibility",
@@ -55,6 +55,7 @@ class ContentVerificationView(PrivateStaffView):
         report = saved_report() or {}
         row = next((item for item in report.get("rows", []) if item["post_id"] == post.pk), None)
         return Response({"revision": post.updated_at.isoformat(), "findings": finding_list(row),
+                         "exception_findings": [item for item in finding_list(row) if eligible_exception(item)],
                          "can_record": bool(row and not snapshot_stale(post, report)),
                          "history": [serialize_record(item, post.updated_at) for item in
                                      post.content_verifications.order_by("-id")[:100]]})

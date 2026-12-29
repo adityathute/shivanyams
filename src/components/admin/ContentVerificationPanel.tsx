@@ -11,15 +11,16 @@ const decisions = [
   {value:"verified",label:"Verified — evidence recorded"},
   {value:"not_specified",label:"Not specified by authority"},
   {value:"not_applicable",label:"Not applicable"},
+  {value:"context_confirmed",label:"Official context confirmed (multiple dates, phased or recurring event)"},
   {value:"correction_required",label:"Correction required"},
   {value:"unable_to_verify",label:"Unable to verify"},
 ];
 type Entry={id:number;finding:string;decision:string;source_url:string;reason:string;reviewer_auth_id:string;created_at:string;state:string};
-type Report={revision:string;findings:string[];can_record:boolean;history:Entry[]};
+type Report={revision:string;findings:string[];exception_findings:string[];can_record:boolean;history:Entry[]};
 export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved?:()=>void}){
   const [report,setReport]=useState<Report|null>(null);
   const [finding,setFinding]=useState("");
-  const [decision,setDecision]=useState("not_specified");
+  const [decision,setDecision]=useState("verified");
   const [source,setSource]=useState("");
   const [reason,setReason]=useState("");
   const [error,setError]=useState("");
@@ -46,7 +47,7 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
       const response=await authenticatedFetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:report.revision,finding,decision,source_url:source,reason})});
       const data=await response.json();
       if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:"Unable to save verification.");
-      setNotice("Verification recorded. Original audit score retained.");setReason("");setSource("");setGeneration(v=>v+1);
+      setNotice("Verification recorded. Original audit score retained. Readiness uses eligible recorded exceptions.");setReason("");setSource("");setGeneration(v=>v+1);
       window.dispatchEvent(new Event(CONTENT_AUDIT_UPDATED));onSaved?.();
     }catch(err){setError(err instanceof Error?err.message:"Unable to save verification.");}
     finally{setBusy(false);}
@@ -58,11 +59,11 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
     {!report&&!error&&<p role="status">Loading verification…</p>}
     {report&&!report.can_record&&<p className="audit-note">Refresh the catalogue before recording a decision.</p>}
     {report?.can_record&&report.findings.length>0&&<div className="content-verification-fields">
-      <Select fullWidth size="sm" aria-label="Audit finding" value={finding} options={report.findings.map(value=>({value,label:value}))} onChange={e=>setFinding(e.target.value)} disabled={busy}/>
-      <Select fullWidth size="sm" aria-label="Verification decision" value={decision} options={decisions} onChange={e=>setDecision(e.target.value)} disabled={busy}/>
+      <Select fullWidth size="sm" aria-label="Audit finding" value={finding} options={report.findings.map(value=>({value,label:value}))} onChange={e=>{setFinding(e.target.value);setDecision("verified");}} disabled={busy}/>
+      <Select fullWidth size="sm" aria-label="Verification decision" value={decision} options={decisions.filter(d=>!["not_specified","not_applicable","context_confirmed"].includes(d.value)||report.exception_findings?.includes(finding))} onChange={e=>setDecision(e.target.value)} disabled={busy}/>
       <label>Official source URL<input type="url" value={source} maxLength={1000} onChange={e=>setSource(e.target.value)} disabled={busy} placeholder="https://…"/></label>
       <Textarea fullWidth label="Verification reason" value={reason} maxLength={2000} rows={3} onChange={e=>setReason(e.target.value)} disabled={busy}/>
-      <button type="button" className="admin-primary-button" disabled={busy||!finding||!reason.trim()||(["verified","not_specified","not_applicable"].includes(decision)&&!source.trim())} onClick={()=>void save()}>{busy?"Saving…":"Save verification"}</button>
+      <button type="button" className="admin-primary-button" disabled={busy||!finding||!reason.trim()||(["verified","not_specified","not_applicable","context_confirmed"].includes(decision)&&!source.trim())} onClick={()=>void save()}>{busy?"Saving…":"Save verification"}</button>
     </div>}
     {report&&<details><summary>Verification history ({report.history.length})</summary>{report.history.map(entry=><article key={entry.id} className="content-verification-entry"><strong>{decisions.find(d=>d.value===entry.decision)?.label??entry.decision} · {entry.state}</strong><small>{entry.finding} · {new Date(entry.created_at).toLocaleString()}</small><p>{entry.reason}</p>{entry.source_url&&<a href={entry.source_url} target="_blank" rel="noopener noreferrer">Source evidence</a>}<small>Reviewer: {entry.reviewer_auth_id}</small></article>)}</details>}
   </section>;

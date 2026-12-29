@@ -73,4 +73,5 @@ def compare_document(category, data, post_id=0):
                 matches.order_by("post_id", "key").values_list("post_id", "key")[:MAX_MATCH_EVIDENCE]]
     return {"scope": "indexed exact matching only", "published_posts": total, "indexed_posts": indexed,
             "coverage_complete": indexed == total, "matched_posts": count, "matches": evidence,
+            "evidence_limited": matches.count() > MAX_MATCH_EVIDENCE,
             "limitations": "Only exact normalized passages, narratives and metadata; approximate similarity and affected-neighbour refresh are not implemented."}

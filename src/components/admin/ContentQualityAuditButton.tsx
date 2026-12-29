@@ -13,15 +13,25 @@ import { ContentVerificationPanel } from "./ContentVerificationPanel";
 import { ContentAuditEvidence, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
 
 type AuditRow = ContentAuditEvidenceRow & {priority: string};
-type Result = { row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean; snapshot?:boolean; stale?:boolean; compared_published_posts?:number; can_refresh_catalogue?:boolean; limitations?:string };
+type IndexedComparison={published_posts:number;indexed_posts:number;coverage_complete:boolean;matched_posts:number;matches:{post_id:number;kind:string;language:string}[];evidence_limited?:boolean;limitations:string};
+type Result = { indexed_comparison?:IndexedComparison; row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean; snapshot?:boolean; stale?:boolean; compared_published_posts?:number; can_refresh_catalogue?:boolean; limitations?:string };
+function IndexedEvidence({value}:{value:IndexedComparison}){
+  return <section className="seo-audit-check">
+    <div className="seo-audit-check-head"><div><h4>Indexed catalogue comparison</h4><small>Exact normalized matches · all categories</small></div><strong className="seo-audit-status" data-status={value.coverage_complete?"passed":"warning"}>{value.coverage_complete?"Index current":"Incomplete index"}</strong></div>
+    <p className="seo-audit-note">{value.indexed_posts.toLocaleString()} of {value.published_posts.toLocaleString()} other published posts indexed · {value.matched_posts} matching posts.</p>
+    {value.matches.length>0&&<details><summary>Matching evidence{value.evidence_limited?" (sample)":""}</summary><ul>{value.matches.map((match,i)=><li key={match.post_id+":"+i}>#{match.post_id} · {match.kind.replaceAll("_"," ")} · {match.language.toUpperCase()}</li>)}</ul></details>}
+    <p className="seo-audit-note">{value.limitations} Matches are review candidates, not proof of duplicate content.</p>
+  </section>;
+}
 function Findings({result, snapshot, onCorrect, editHref}: {result: Result; snapshot: boolean}&AuditCorrectionProps) {
   const row=result.row;
   if(!row)return <p className="seo-audit-note">No saved published audit for this post. An administrator can refresh the full Content Audit.</p>;
   return <section className="seo-audit-check content-quality-findings">
-    <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?(result.stale===false?"Saved catalogue snapshot":result.stale?"Outdated catalogue snapshot":"Saved snapshot; freshness unknown"):"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
+    <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?(result.stale===false?"Saved catalogue snapshot":result.stale?"Outdated catalogue snapshot":"Saved snapshot; freshness unknown"):result.indexed_comparison?"Indexed exact comparison":"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
     {snapshot&&typeof result.compared_published_posts==="number"&&<p className="seo-audit-note">Catalogue snapshot: {result.compared_published_posts} published posts compared.</p>}
     {result.limitations&&<p className="seo-audit-note">{result.limitations}</p>}
     {result.cross_post_details_restricted&&<p className="seo-audit-note">Cross-post details are restricted for staff.</p>}
+    {result.indexed_comparison&&<IndexedEvidence value={result.indexed_comparison}/>}
     <ContentAuditEvidence row={row} comparison={snapshot} onCorrect={onCorrect} editHref={editHref}/>
   </section>;
 }

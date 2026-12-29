@@ -16,3 +16,6 @@ class PortalConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.portal"
     verbose_name = "SHIVANYAMS Portal"
+
+    def ready(self):
+        from . import content_index_signals  # noqa: F401

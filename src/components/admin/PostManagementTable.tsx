@@ -33,7 +33,7 @@ export function SeoScore({ score, onOpen, label="SEO", priority, stale=false, ch
       <text x="21" y="25.8" textAnchor="middle" fontSize="14" fontWeight="700" fill="currentColor">{value}</text>
     </svg>
   </span>;
-  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"+(documentOnly?", document-only audit":stale?", stale snapshot":"")} onClick={onOpen}>{ring}{stale&&!documentOnly&&<small className="admin-audit-stale-label" style={{display:"block",fontSize:10,color:"var(--shivanya-color-text-secondary,#64748b)"}}>Recheck</small>}</button>:ring;
+  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"+(documentOnly?", document-only audit":stale?", stale snapshot":"")} onClick={onOpen} style={{display:"inline-flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2}}>{ring}{stale&&!documentOnly&&<small className="admin-audit-stale-label" style={{display:"inline-flex",alignItems:"center",gap:3,fontSize:10,lineHeight:"12px",color:"#b45309",whiteSpace:"nowrap"}}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 7a8 8 0 0 1 13-2L20 12M4 12l1.5 7a8 8 0 0 0 13-2"/></svg>Recheck</small>}</button>:ring;
 }
 
 type TableRow = {

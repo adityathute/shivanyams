@@ -72,22 +72,24 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
   const [refreshing,setRefreshing]=useState(false);
   const [confirmRecheck,setConfirmRecheck]=useState(false);
   const [revision,setRevision]=useState(0);
+  const [individual,setIndividual]=useState(false);
+  const catalogueAvailable=useRef(false);
   useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();return()=>{running.current?.abort();if(node?.open)node.close();};},[]);
   useEffect(()=>{
     const controller=new AbortController();
     void (async()=>{try{
-      const response=await authenticatedFetch(getPortalApiUrl(target.preview?"seo/content-audit/document/":"seo/content-audit/item/"+target.kind+"/"+target.id+"/"+(target.documentScope?"?document="+target.documentScope:"")),{cache:"no-store",signal:controller.signal,...(target.preview?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:target.preview.category,document:target.preview.document})}:{})});
+      const response=await authenticatedFetch(getPortalApiUrl(target.preview?"seo/content-audit/document/":"seo/content-audit/item/"+target.kind+"/"+target.id+"/"+("?"+new URLSearchParams({...(target.documentScope?{document:target.documentScope}:{}),...(individual?{individual:"1"}:{})}).toString())),{cache:"no-store",signal:controller.signal,...(target.preview?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:target.preview.category,document:target.preview.document})}:{})});
       if(!response.ok)throw new Error("Content audit unavailable ("+response.status+").");
-      const value:Result=await response.json();if(!controller.signal.aborted)setResult(value);
+      const value:Result=await response.json();if(!controller.signal.aborted){if(!individual)catalogueAvailable.current=value.can_refresh_catalogue===true;setResult(value);}
     }catch(err){if(!controller.signal.aborted){setResult(null);setError(err instanceof Error?err.message:"Audit unavailable.");}}
     finally{if(!controller.signal.aborted)setBusy(false);}})();
     return()=>controller.abort();
-  },[target.kind,target.id,target.preview,target.documentScope,revision]);
+  },[target.kind,target.id,target.preview,target.documentScope,revision,individual]);
   function reload(){setBusy(true);setError("");setRevision(v=>v+1);}
   async function refreshCatalogue(){
-    if(running.current||!result?.can_refresh_catalogue)return;
+    if(running.current||!catalogueAvailable.current)return;
     const controller=new AbortController();running.current=controller;setRefreshing(true);setError("");
-    try{await runContentAudit(controller.signal);if(!controller.signal.aborted)reload();}
+    try{await runContentAudit(controller.signal);if(!controller.signal.aborted){setIndividual(false);reload();}}
     catch(err){if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Catalogue audit failed.");}
     finally{if(!controller.signal.aborted){running.current=null;setRefreshing(false);}}
   }
@@ -106,7 +108,8 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
         {refreshing?<p role="status" className="seo-audit-note">Running the bounded full published catalogue audit…</p>:busy?<p role="status" className="seo-audit-note">Loading content audit…</p>:result&&<Findings result={result} snapshot={result.snapshot===true} editHref={target.editHref}/>}
       </div>
       <footer className="seo-audit-modal-footer individual-audit-actions">
-        <button type="button" className="admin-secondary-button individual-audit-recheck" aria-busy={busy||refreshing} disabled={busy||refreshing} onClick={()=>{if(result?.can_refresh_catalogue)setConfirmRecheck(true);else reload();}}><RefreshGlyph spinning={busy||refreshing}/><span>{busy||refreshing?"Checking…":"Recheck Audit"}</span></button>
+        <button type="button" className="admin-secondary-button individual-audit-recheck" aria-busy={busy||refreshing} disabled={busy||refreshing} onClick={()=>{if(target.kind==="post"&&!target.preview)setIndividual(true);reload();}}><RefreshGlyph spinning={busy||refreshing}/><span>{busy||refreshing?"Checking…":"Recheck Post"}</span></button>
+        {catalogueAvailable.current&&<button type="button" className="admin-secondary-button" disabled={busy||refreshing} onClick={()=>setConfirmRecheck(true)}>Recheck Catalogue</button>}
         {target.editHref&&<Link className="admin-primary-button" href={target.editHref} onClick={event=>{if(refreshing){event.preventDefault();return;}onClose();}} aria-disabled={refreshing}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/></svg><span>Edit Post</span></Link>}
         <button type="button" className="admin-secondary-button" disabled={busy||refreshing||!result?.row} onClick={exportReport}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg><span>Download JSON</span></button>
       </footer>

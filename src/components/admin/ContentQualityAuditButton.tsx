@@ -176,34 +176,35 @@ export function ContentQualityAuditButton({category,document,postId,className="a
 
 /** One initial check per editor/category, manual recheck after edits. No per-keystroke requests. */
 export function ContentAuditEditorPanel({category,document,revision,postId,onCorrect}:{category:string;document:object;revision:string;postId?:number|null;onCorrect:NonNullable<AuditCorrectionProps["onCorrect"]>}){
-  const [snapshot,setSnapshot]=useState(()=>({document,revision}));
+  const [snapshot,setSnapshot]=useState(()=>({category,document,revision}));
   const [result,setResult]=useState<Result|null>(null);
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState("");
   const [published,setPublished]=useState(false);
-  const stale=revision!==snapshot.revision;
+  const stale=revision!==snapshot.revision||category!==snapshot.category;
   useEffect(()=>{
     const controller=new AbortController();
     async function check(){
       try{
         const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/document/"),{
-          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category,document:snapshot.document}),cache:"no-store",signal:controller.signal,
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:snapshot.category,document:snapshot.document}),cache:"no-store",signal:controller.signal,
         });
         const data=await response.json().catch(()=>null);
         if(!response.ok)throw new Error(typeof data?.detail==="string"?data.detail:"Audit unavailable ("+response.status+").");
+        if(!data?.row||!Number.isFinite(Date.parse(data.checked_at)))throw new Error("Invalid document audit response.");
         if(!controller.signal.aborted)setResult(data as Result);
-      }catch(err){if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Audit unavailable.");}
+      }catch(err){if(!controller.signal.aborted){setResult(null);setError(err instanceof Error?err.message:"Audit unavailable.");}}
       finally{if(!controller.signal.aborted)setBusy(false);}
     }
     void check();return()=>controller.abort();
-  },[category,snapshot]);
-  const row=result?.row;
+  },[snapshot]);
+  const row=!busy&&!error&&!stale?result?.row:null;
   const count=new Set((row?.issues??"").split(" | ").map(value=>value.trim()).filter(Boolean)).size;
   const score=typeof row?.audit_score==="number"&&Number.isFinite(row.audit_score)?Math.max(0,Math.min(100,row.audit_score)):null;
   const tone=row?.priority==="High"?"poor":row?.priority==="Review"?"warning":row?.priority==="No flags"?"good":"neutral";
   return <section className="post-editor-quality-panel" aria-label="Content quality audit">
     <header><div><h2>Content Quality Audit</h2><p>Review content quality before publishing or submitting.</p></div>
-      <button type="button" className="admin-secondary-button quality-recheck" aria-busy={busy} disabled={busy} onClick={()=>{setError("");setBusy(true);setSnapshot({document,revision});}}><RefreshGlyph spinning={busy}/>{busy?"Checking…":"Recheck content"}</button></header>
+      <button type="button" className="admin-secondary-button quality-recheck" aria-busy={busy} disabled={busy} onClick={()=>{setError("");setBusy(true);setSnapshot({category,document,revision});}}><RefreshGlyph spinning={busy}/>{busy?"Checking…":"Recheck content"}</button></header>
     {error&&<p role="alert" className="admin-error">{error}</p>}
     {stale&&<p className="quality-stale-note" role="status">Content has changed since the last check. Recheck to see updated findings.</p>}
     <div className="quality-score-summary" data-tone={tone} aria-busy={busy}>
@@ -213,7 +214,7 @@ export function ContentAuditEditorPanel({category,document,revision,postId,onCor
         <text x="50" y="49" textAnchor="middle" fontSize="28" fontWeight="700" fill="currentColor">{score??"—"}</text>
         <text className="quality-ring-caption" x="50" y="66" textAnchor="middle" fontSize="11">out of 100</text>
       </svg>
-      <div className="quality-score-copy"><strong>{busy?"Checking content…":error?"Audit unavailable":row?.priority==="High"?"High priority":row?.priority==="Review"?"Review recommended":row?.priority==="No flags"?"No editorial flags":"Not checked"}</strong><b>{row?.priority==="High"||row?.priority==="Review"?"Content improvements required":row?.priority==="No flags"?"No scoring flags reported":"Current working document"}</b><small>{stale?"Previous check · document changed":"Current working document"}</small><small>Cross-post comparison not performed</small>{result?.checked_at&&<small>Checked: {new Date(result.checked_at).toLocaleString()}</small>}</div>
+      <div className="quality-score-copy"><strong>{busy?"Checking content…":error?"Audit unavailable":row?.priority==="High"?"High priority":row?.priority==="Review"?"Review recommended":row?.priority==="No flags"?"No editorial flags":stale?"Stale — recheck required":"Not checked"}</strong><b>{row?.priority==="High"||row?.priority==="Review"?"Content improvements required":row?.priority==="No flags"?"No scoring flags reported":"Current working document"}</b><small>{stale?"Document changed · recheck required":error?"No verified result":busy?"Check in progress":"Current working document"}</small><small>Cross-post comparison not performed</small>{result?.checked_at&&<small>Checked: {new Date(result.checked_at).toLocaleString()}</small>}</div>
     </div>
     <div className="quality-summary-metrics">
       <div><small>Editorial flags</small><strong data-tone={tone}>{row?count:"—"}</strong></div>

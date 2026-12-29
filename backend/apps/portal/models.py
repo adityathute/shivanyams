@@ -2585,3 +2585,13 @@ class ContentComparisonInvalidation(models.Model):
     """A post whose saved cross-post evidence may have changed."""
     post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
     changed_at = models.DateTimeField(db_index=True)
+
+
+class ContentIncrementalAudit(models.Model):
+    """Bounded indexed evidence, distinct from the full catalogue snapshot."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
+    revision = models.DateTimeField()
+    checked_at = models.DateTimeField()
+    index_version = models.PositiveIntegerField()
+    audit_version = models.PositiveIntegerField()
+    result = models.JSONField(default=dict)

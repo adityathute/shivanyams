@@ -1,0 +1,62 @@
+"""Persistent bounded individual comparison; never overwrite the full audit."""
+from django.db.models import F, Q
+from django.utils import timezone
+
+from .content_audit_score import content_audit_score
+from .content_index import INDEX_VERSION, compare_document, published
+from .duplicate_content import AUDIT_VERSION
+from .editorial_quality import editorial_priority
+from .models import ContentComparisonInvalidation, ContentIncrementalAudit
+
+
+def calculate(post, pending=None):
+    from .management.commands.audit_published_content import audit_post_document, audit_rows
+    started = timezone.now()
+    data = audit_post_document(post)
+    if pending:
+        data.update(pending.payload)
+    row = audit_rows([(post.pk, post.category.slug, data)])[0]
+    comparison = compare_document(post.category.slug, data, post.pk)
+    issues = [item for item in row["issues"].split(" | ") if item]
+    if comparison["exact_flags"]["narrative"]:
+        issues.append("Exact normalized narrative across posts; verify distinct facts and purpose")
+    if comparison["near_narrative_found"]:
+        issues.append("Similar multilingual narrative across posts; inspect matching posts")
+    if comparison["exact_flags"]["passage"]:
+        issues.append("Identical substantial passage across posts; review for generic or justified shared text")
+    row.update(issues=" | ".join(issues), priority=editorial_priority(issues))
+    row["audit_score"] = content_audit_score(row)
+    return {"row": row, "checked_at": started.isoformat(), "indexed_comparison": comparison,
+            "snapshot": False, "limitations": "Bounded indexed score, not full catalogue evidence; concentrated shared narrative and other catalogue checks may differ."}
+
+
+def refresh_post(post):
+    from django.db import transaction
+    from .models import Post
+    # Capture before comparison; concurrent changes after this stamp remain stale.
+    started = timezone.now()
+    result = calculate(post)
+    with transaction.atomic():
+        locked = Post.objects.select_for_update().filter(pk=post.pk, updated_at=post.updated_at).first()
+        if locked is None:
+            return result
+        if not published().filter(pk=post.pk).exists():
+            return result
+        if ContentComparisonInvalidation.objects.filter(post_id=post.pk, changed_at__gt=started).exists():
+            return result
+        existing = ContentIncrementalAudit.objects.filter(post_id=post.pk, checked_at__gt=started).exists()
+        if not existing:
+            ContentIncrementalAudit.objects.update_or_create(post_id=post.pk, defaults={
+                "revision": post.updated_at, "checked_at": started, "index_version": INDEX_VERSION,
+                "audit_version": AUDIT_VERSION, "result": result})
+    return result
+
+
+def pending_posts():
+    return published().filter(
+        Q(contentincrementalaudit__isnull=True) |
+        ~Q(contentincrementalaudit__revision=F("updated_at")) |
+        ~Q(contentincrementalaudit__index_version=INDEX_VERSION) |
+        ~Q(contentincrementalaudit__audit_version=AUDIT_VERSION) |
+        Q(contentcomparisoninvalidation__changed_at__gt=F("contentincrementalaudit__checked_at"))
+    ).order_by("pk")

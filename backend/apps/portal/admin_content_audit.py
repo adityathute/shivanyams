@@ -285,23 +285,9 @@ class ContentItemAudit(PrivateStaffView):
             if individual == "1":
                 result = document_result(post, pending)
                 if admin:
-                    from .content_index import compare_document
-                    data = audit_post_document(post)
-                    if pending:
-                        data.update(pending.payload)
-                    comparison = compare_document(post.category.slug, data, post.pk)
-                    from .editorial_quality import editorial_priority
-                    row = dict(result["row"])
-                    issues = [item for item in row["issues"].split(" | ") if item]
-                    if comparison["exact_flags"]["narrative"]:
-                        issues.append("Exact normalized narrative across posts; verify distinct facts and purpose")
-                    if comparison["near_narrative_found"]:
-                        issues.append("Similar multilingual narrative across posts; inspect matching posts")
-                    if comparison["exact_flags"]["passage"]:
-                        issues.append("Identical substantial passage across posts; review for generic or justified shared text")
-                    row.update(issues=" | ".join(issues), priority=editorial_priority(issues))
-                    row["audit_score"] = content_audit_score(row)
-                    result = {**result, "row": row, "indexed_comparison": comparison}
+                    from .incremental_audit import calculate, refresh_post
+                    from .content_index import published
+                    result = refresh_post(post) if pending is None and published().filter(pk=post.pk).exists() else calculate(post, pending)
                 return Response({**result, "snapshot": False,
                                  "can_refresh_catalogue": False,
                                  "limitations": "Individual score includes detected indexed narrative/passage flags for administrators; not a complete catalogue score. Concentrated shared narrative and other catalogue checks may differ."})

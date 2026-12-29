@@ -22,7 +22,8 @@ test("three metric states remain distinct and original percentage stays unchange
 test("history and skeleton share SDK auto table, details and responsive styles",()=>{
  assert.match(timeline,/<ManagementAutoTable/);
  assert.match(skeleton,/ACHIEVEMENT_HISTORY_COLUMNS.map/);
- assert.match(skeleton,/length: 4/);
+ assert.match(skeleton,/title:"Unlocked"/);
+ assert.match(skeleton,/title:"Next targets"/);
  assert.match(timeline,/onOpen\(record\)/);
  assert.match(timeline,/record.achieved_date\?\?record.observed_at/);
  assert.match(css,/achievement-compact-dashboard .achievement-grid\{grid-template-columns:repeat\(4/);
@@ -56,4 +57,20 @@ test("administrator settings tabs keep all mutations, validation and audit data"
  assert.match(settings,/item.after.first/);
  assert.match(settings,/<ManagementAutoTable label="Achievement rule audit"/);
  assert.match(skeleton,/achievement-settings-toggle/);
+});
+
+test("achievement overview keeps semantic colors and mobile refresh glyphs",()=>{
+ const compact=read("../../app/admin/management-compact.css");
+ assert.equal((compact.match(/\.achievement-summary strong:not\(\[data-tone\]\)/g)||[]).length,2);
+ assert.doesNotMatch(css,/achievement-reload>span\{display:none\}/);
+ assert.match(css,/achievement-overview-actions>button>\.management-refresh-glyph\{display:inline-grid/);
+ assert.match(css,/achievement-overview-heading\{\s*display:flex;flex-direction:row;flex-wrap:nowrap/);
+ for(const tone of ["green","red","blue","purple"]){assert.ok(dashboard.includes('tone:"'+tone+'"'));assert.ok(skeleton.includes('tone:"'+tone+'"'));}
+ assert.match(dashboard,/management-segmented-tabs achievement-scope-tabs/);
+ assert.match(skeleton,/management-segmented-tabs achievement-scope-tabs/);
+ assert.match(dashboard,/achievement-celebration-copy/);
+ assert.match(dashboard,/achievement-celebration-actions/);
+ assert.match(css,/achievement-celebration-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(dashboard,/acknowledge\(\[celebration.id\]\)/);
+ assert.match(dashboard,/acknowledge\(report.unread_ids\)/);
 });

@@ -402,7 +402,7 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
  .achievement-compact-dashboard .achievement-history-table{padding-inline:8px}
  .achievement-compact-dashboard .achievement-history-loading>:not(.admin-panel-heading){display:none}
  .achievement-compact-dashboard .achievement-overview-actions{justify-content:flex-end}
- .achievement-compact-dashboard .achievement-reload>span{display:none}
+ .achievement-compact-dashboard .achievement-overview-actions>button>.achievement-refresh-label{display:none}
  .achievement-compact-dashboard .achievement-loading-content .achievement-grid>div:nth-child(n+5){display:none}
 }
 @media(prefers-reduced-motion:reduce){.achievement-compact-dashboard :is(button,a,summary,summary svg,.achievement-expand svg,.achievement-settings-toggle svg){transition:none}.achievement-compact-dashboard :is(button,a):active{transform:none}}
@@ -452,4 +452,53 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
  .achievement-compact-dashboard .achievement-settings-actions button{flex:1;min-width:0}
  .admin-page .achievement-settings-compact>.management-segmented-tabs.management-segmented-tabs{width:100%}
  .achievement-compact-dashboard .achievement-settings-compact .achievement-settings-card{padding:9px}
+}
+
+/* Overview and unread achievement: compact shared header and independent actions. */
+.admin-page .achievement-compact-dashboard > nav.achievement-scope-tabs.management-segmented-tabs{
+ display:inline-flex;width:max-content;max-width:100%;margin:0;justify-self:start;align-self:start;
+}
+.admin-page .achievement-compact-dashboard > nav.achievement-scope-tabs.management-segmented-tabs>button{min-height:34px}
+.achievement-compact-dashboard .achievement-scope-tabs .admin-notification-count{flex:none;margin:0}
+.admin-page .achievement-compact-dashboard .admin-post-panel>.admin-panel-heading.achievement-overview-heading{
+ display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;text-align:start;gap:8px;padding:10px 12px;margin:0
+}
+.admin-page .achievement-compact-dashboard .achievement-overview-heading>.achievement-overview-copy{
+ flex:1 1 auto;width:auto;min-width:0;text-align:start;margin:0;padding:0
+}
+.admin-page .achievement-compact-dashboard .achievement-overview-copy h2{text-align:start;line-height:1.3}
+.admin-page .achievement-compact-dashboard .achievement-overview-actions{display:flex;flex:0 0 auto;width:auto;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:6px;margin:0}
+.achievement-compact-dashboard .achievement-overview-actions>button>.management-refresh-glyph{display:inline-grid;flex:none}
+.achievement-compact-dashboard .achievement-summary>div{padding:9px 5px;gap:4px;background:var(--shivanya-color-surface-secondary,#f8fafc)}
+.achievement-compact-dashboard .achievement-summary>div>svg{display:block;width:19px;height:19px;flex:none;color:inherit}
+.achievement-compact-dashboard .achievement-summary>div>small{color:var(--achievement-muted)}
+.achievement-compact-dashboard .achievement-summary>div>strong[data-tone]{color:inherit;font-size:28px;font-weight:750;line-height:1.15}
+.achievement-compact-dashboard .achievement-celebration{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px}
+.achievement-compact-dashboard .achievement-celebration>.achievement-celebration-copy{min-width:0}
+.achievement-compact-dashboard .achievement-celebration-copy h2{font-size:11px;text-transform:uppercase;letter-spacing:.45px;font-weight:750;color:var(--achievement-purple)}
+.achievement-compact-dashboard .achievement-celebration-copy p{color:var(--achievement-ink);font-size:14px;line-height:1.35}
+.achievement-compact-dashboard .achievement-celebration-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.achievement-compact-dashboard .achievement-celebration-actions>button{display:inline-flex;justify-content:center;align-items:center;gap:5px;min-height:36px;white-space:nowrap;font-size:12px;padding:6px 10px}
+.achievement-compact-dashboard .achievement-action-short{display:none}
+.achievement-compact-dashboard .achievement-loading-content .achievement-summary>div{min-height:90px}
+@media(max-width:900px){
+ .achievement-compact-dashboard .achievement-celebration{grid-template-columns:auto minmax(0,1fr)}
+ .achievement-compact-dashboard .achievement-celebration-actions{grid-column:1/-1;justify-content:flex-end}
+}
+@media(max-width:700px){
+ .admin-page .achievement-compact-dashboard > nav.achievement-scope-tabs.management-segmented-tabs{display:flex;width:100%;max-width:100%}
+ .admin-page .achievement-compact-dashboard .admin-post-panel>.admin-panel-heading.achievement-overview-heading{gap:6px;padding:10px 8px}
+ .admin-page .achievement-compact-dashboard .achievement-overview-heading>.achievement-overview-copy{width:auto;min-width:0;flex:1 1 0}
+ .admin-page .achievement-compact-dashboard .achievement-overview-actions>button{width:34px;min-width:34px;min-height:34px;padding:0}
+ .admin-page .achievement-compact-dashboard .achievement-overview-actions>button>.achievement-refresh-label{display:none}
+ .admin-page .achievement-compact-dashboard .achievement-overview-actions>button>.management-refresh-glyph{display:inline-grid}
+ .achievement-compact-dashboard .achievement-summary>div>strong[data-tone]{font-size:24px}
+ .achievement-compact-dashboard .achievement-summary>div>svg{width:16px;height:16px}
+ .achievement-compact-dashboard .achievement-celebration{gap:8px;padding:9px}
+ .achievement-compact-dashboard .achievement-celebration-copy p{font-size:13px}
+ .achievement-compact-dashboard .achievement-celebration-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+ .achievement-compact-dashboard .achievement-celebration-actions>button:only-child{grid-column:1/-1}
+ .achievement-compact-dashboard .achievement-celebration-actions>button{width:100%;min-width:0;font-size:11px;white-space:normal;padding:6px 4px}
+ .achievement-compact-dashboard .achievement-action-full{display:none}
+ .achievement-compact-dashboard .achievement-action-short{display:inline}
 }

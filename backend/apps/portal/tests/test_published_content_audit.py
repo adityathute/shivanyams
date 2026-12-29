@@ -111,6 +111,29 @@ class PublishedContentAuditTests(SimpleTestCase):
         self.assertFalse(any("fee evidence for job post 01" in item for item in issues))
         self.assertTrue(any("fee evidence for job post 02" in item for item in issues))
 
+    def test_structured_exact_result_and_admit_card_dates_are_valid_evidence(self):
+        for category, kind, field in (("results", "result", "result_date"),
+                                      ("admit-cards", "admit_card", "release_date")):
+            with self.subTest(category=category):
+                item = {"date_type": kind, "date_format": "single", "date": "2026-12-18",
+                        "label_en": "Release date"}
+                data = {"important_dates": [item]}
+                self.assertNotIn("Review missing " + field,
+                                 category_checks(category, data, {}, date(2026, 12, 29)))
+                item["date"] = "invalid"
+                self.assertIn("Review missing " + field,
+                              category_checks(category, data, {}, date(2026, 12, 29)))
+                item.update(date=None, date_format="announced_later")
+                self.assertIn("Review missing " + field,
+                              category_checks(category, data, {}, date(2026, 12, 29)))
+
+    def test_no_application_mode_does_not_require_application_deadline(self):
+        details = {"applications_open": True, "application_mode": "not_applicable"}
+        issue = "Review application closing date; may be open-ended"
+        self.assertNotIn(issue, category_checks("jobs", {}, details, date(2026, 12, 29)))
+        details["application_mode"] = "offline"
+        self.assertIn(issue, category_checks("jobs", {}, details, date(2026, 12, 29)))
+
     def test_v4_reports_editorial_and_unverified_seo_checks(self):
         body = " ".join("word" + str(index) for index in range(30))
         document = self.document("sample", body + "\n" + body)

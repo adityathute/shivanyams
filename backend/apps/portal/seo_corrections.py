@@ -77,9 +77,13 @@ def apply_correction(post, correction, actor):
         raise ValidationError("The post changed after the correction was prepared. Reject and submit a fresh correction.")
     changes = validate_changes(post, correction.language, correction.changes)
     previous = google_snapshot(post)
+    previous_revision = post.updated_at
     for key, value in changes.items():
         setattr(post, key, value)
     post.save(update_fields=[*changes, "updated_at"])
+    if set(changes) == {"meta_keywords"} and post.status == Post.Status.PUBLISHED:
+        from .content_verification import carry_known_tag_revisions
+        carry_known_tag_revisions({post.pk: (previous_revision, post.updated_at)})
     correction.status = "approved"
     correction.reviewer_auth_id = actor
     correction.reviewed_at = timezone.now()

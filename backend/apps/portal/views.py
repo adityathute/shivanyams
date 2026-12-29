@@ -695,6 +695,8 @@ class AdminTags(APIView):
                 fields=["meta_keywords", "updated_at"],
                 batch_size=AdminTags.UPDATE_BATCH_SIZE,
             )
+            from .content_verification import carry_known_tag_revisions
+            carry_known_tag_revisions({post.pk: (post._previous_tag_revision, post.updated_at) for post in posts})
             posts.clear()
 
     def get(self, request):
@@ -729,6 +731,7 @@ class AdminTags(APIView):
                     elif not key:
                         updated.append(value)
 
+                post._previous_tag_revision = post.updated_at
                 post.meta_keywords = updated
                 post.updated_at = timezone.now()
                 updated_posts.append(post)
@@ -757,6 +760,7 @@ class AdminTags(APIView):
                 if updated == keywords:
                     continue
 
+                post._previous_tag_revision = post.updated_at
                 post.meta_keywords = updated
                 post.updated_at = timezone.now()
                 updated_posts.append(post)

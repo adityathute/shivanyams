@@ -76,18 +76,26 @@ def carry_tag_only_verification(post, previous_revision, before, after):
     """
     if post.updated_at == previous_revision or not unchanged_factual_document(before, after):
         return
+    carry_known_tag_revisions({post.pk: (previous_revision, post.updated_at)})
+
+
+def carry_known_tag_revisions(revisions):
+    """Only for locked, explicitly tag-only mutations; latest decision wins."""
+    if not revisions:
+        return
     latest = {}
-    for record in ContentVerification.objects.filter(post=post).order_by("-id"):
-        latest.setdefault(record.finding, record)
+    for record in ContentVerification.objects.filter(post_id__in=revisions).order_by("-id").iterator(chunk_size=500):
+        latest.setdefault((record.post_id, record.finding), record)
     copies = []
     for record in latest.values():
-        if resolves_finding(record, previous_revision):
+        previous, current = revisions[record.post_id]
+        if previous != current and resolves_finding(record, previous):
             copies.append(ContentVerification(
-                post=post, finding=record.finding, decision=record.decision,
+                post_id=record.post_id, finding=record.finding, decision=record.decision,
                 source_url=record.source_url, reason=record.reason,
                 reviewer_auth_id=record.reviewer_auth_id,
-                post_revision=post.updated_at, audit_version=AUDIT_VERSION))
-    ContentVerification.objects.bulk_create(copies)
+                post_revision=current, audit_version=AUDIT_VERSION))
+    ContentVerification.objects.bulk_create(copies, batch_size=500)
 
 
 def decorate_catalogue(report):

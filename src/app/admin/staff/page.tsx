@@ -1,7 +1,10 @@
 "use client";
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
-import { ManagementPageSkeleton, ManagementRowsSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
-import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
+import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { StaffRegistrySkeleton, StaffRegistryRowsSkeleton, StaffRegistryFooterSkeleton, STAFF_REGISTRY_COLUMNS } from "./StaffRegistrySkeleton";
+import { ManagementAutoTable } from "@/components/admin/ManagementAutoTable";
+import { ResponsiveNumber } from "@/components/admin/ResponsiveNumber";
+import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
 
 import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
@@ -9,9 +12,9 @@ import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, PlusIcon, UsersIcon, StocksIcon, FolderOpenIcon, HistoryIcon, ClipboardIcon, EditIcon, FileTextIcon, ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CheckIcon } from "shivanya-ui";
+import { ArrowLeftIcon, UserPlusIcon, UsersIcon, ChartBarIcon, FolderOpenIcon, HistoryIcon, ClipboardIcon, EditIcon, FileTextIcon, ChevronDownIcon, CheckIcon, SettingsIcon, Table } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
-import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { API_URL, categoryConfig, normalizeCategorySlug } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/staff/staff.css";
@@ -53,7 +56,18 @@ function label(value: string) {
   return value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
 function dateLabel(value: string) { return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }); }
-function identityLabel(name: string, id: string) { return name || (id ? "Account " + id : "Unknown creator"); }
+function identityLabel(name: string, _id: string) {
+  const value=name.trim();
+  return value ? (value===value.toLocaleLowerCase()?value.replace(/(^|\s)\p{L}/gu, letter=>letter.toLocaleUpperCase()):value) : "Unknown Account";
+}
+function CategoryLabel({slug}:{slug:string}) {
+  const config=categoryConfig[normalizeCategorySlug(slug)];
+  return <span className="staff-registry-category" data-tone={config?.color}><span aria-hidden="true">{config?.icon}</span>{formatAdminCategoryLabel(slug)}</span>;
+}
+const postStatusTone:Record<string,string>={published:"green",approved:"blue",pending_review:"orange",changes_requested:"orange",rejected:"red",draft:"gray"};
+function PostStatus({status,active}:{status:string;active:boolean}) {
+  return <span data-tone={active?postStatusTone[status]??"gray":"red"}>{label(status)}{!active&&" · Inactive"}</span>;
+}
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Request failed."; }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -191,86 +205,85 @@ export default function StaffPage() {
     finally { saving.current = false; setBusy(false); }
   }
 
-  if (loading) return <ManagementPageSkeleton kind="staff" />;
+  if (loading) return <StaffRegistrySkeleton/>;
   if (!isAdmin) return null;
 
   const data = registry.data;
   const counts = data?.post_counts;
   const metrics = [
-    ["Total staff", data?.total], ["Configured active", data?.configured_active],
-    ["Inactive staff", data ? data.total - data.configured_active : undefined],
-    ["Staff posts", counts?.total], ["Under review", data?.submission_counts.pending_review ?? (data ? 0 : undefined)], ["Published submissions", data?.submission_counts.published ?? (data ? 0 : undefined)],
+    ["Total Staff", data?.total,"blue"], ["Configured Active", data?.configured_active,"green"],
+    ["Inactive Staff", data ? data.total - data.configured_active : undefined,"red"],
+    ["Staff Posts", counts?.total,"purple"], ["Under Review", data?.submission_counts.pending_review ?? (data ? 0 : undefined),"orange"], ["Published Submissions", data?.submission_counts.published ?? (data ? 0 : undefined),"green"],
   ] as const;
 
   return (
-    <main className="admin-page staff-admin">
+    <main className="admin-page staff-admin staff-registry-page">
       <div className="admin-shell">
         <header className="admin-topbar management-compact-header">
           <div><span className="admin-eyebrow">SHIVANYAMS TEAM MANAGEMENT</span><h1>Staff</h1><p>Manage staff permissions, post ownership and activity.</p></div>
           <div className="admin-top-actions staff-header-actions">
             <Link href="/admin" aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link>
-            <button type="button" aria-label="Refresh" title="Refresh" className="admin-secondary-button management-icon-refresh" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshGlyph size={16} spinning={busy}/><span>Refresh</span></button>
-            <Link href="/admin/staff/review" className="admin-secondary-button"><ClipboardIcon size={16}/><span>Review Queue</span><AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
-            <Link href="/admin/staff/statistics" className="admin-secondary-button"><StocksIcon size={16}/><span>Statistics</span></Link>
-            <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16}/><span>Add Staff</span></button>
+            <Link href="/admin/staff/review" className="admin-secondary-button staff-header-review"><ClipboardIcon size={16}/><span>Review Queue</span><AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
+            <Link href="/admin/staff/statistics" className="admin-secondary-button staff-header-statistics"><ChartBarIcon size={16}/><span>Statistics</span></Link>
+            <button type="button" className="admin-primary-button staff-header-add" disabled={busy || !data} onClick={() => openEditor()}><UserPlusIcon size={16}/><span>Add Staff</span></button>
           </div>
         </header>
         <div className="staff-metrics">
-          {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value === undefined && registry.loading ? <ManagementBone width="3ch" height="20px"/> : value === undefined ? "—" : value.toLocaleString("en-IN")}</strong></div>)}
+          {metrics.map(([name, value, tone]) => <div className="staff-metric" key={name}><span>{name}</span><strong data-tone={tone}>{value === undefined && registry.loading ? <ManagementBone width="3ch" height="1em"/> : value === undefined ? "—" : <ResponsiveNumber value={value}/>}</strong></div>)}
         </div>
         <p className="staff-access-note">Configured staff can prepare private submissions with their assigned grants. Approval and publishing remain administrator-only. Configured active does not confirm current Auth account availability.</p>
         {notice && <p className="staff-notice" role="status">{notice}</p>}
         <section className="admin-post-panel staff-content-panel">
           <nav className="management-segmented-tabs" aria-label="Staff management sections">
-            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span className="segment-label-full">{item}</span><span className="segment-label-short">{item==="Post creators"?"Creators":item}</span></button>)}
+            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span className="segment-label-full">{item==="Post creators"?"Post Creators":item}</span><span className="segment-label-short">{item==="Post creators"?"Creators":item}</span></button>)}
           </nav>
           {tab === "Staff" && <>
-            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>
-            {registry.error ? <LoadingState loading={false} error={registry.error}/> : registry.loading && <ManagementRowsSkeleton kind="staff"/>}
+            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff Members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>
+            {registry.error ? <LoadingState loading={false} error={registry.error}/> : registry.loading && <><StaffRegistryRowsSkeleton kind="staff" count={staffSize}/><StaffRegistryFooterSkeleton size={staffSize}/></>}
             {data && <>
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
-                <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">
-                  <thead><tr>{["Staff member", "Role", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-role-badge">{data.roles?.find(role => role.value === row.role)?.label || "Custom"}</span></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><Link className="admin-secondary-button" href={"/admin/staff/"+encodeURIComponent(row.auth_user_id)+"/manage"}><EditIcon size={14}/><span>Manage</span></Link><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}><StocksIcon size={14}/><span>Statistics</span></Link></div></td></tr>)}</tbody>
-                </table></div>}
+                <ManagementAutoTable label="Staff members">
+                  <Table.Head><Table.Row>{STAFF_REGISTRY_COLUMNS.staff.map((value,i) => <Table.HeaderCell key={value} data-column={i>=3&&i<=5?"number":undefined}>{value}</Table.HeaderCell>)}</Table.Row></Table.Head>
+                  <Table.Body>{data.rows.map(row => <Table.Row key={row.auth_user_id}><Table.Cell><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong></Table.Cell><Table.Cell><span className="staff-role-badge" data-tone="purple">{data.roles?.find(role => role.value === row.role)?.label || "Custom"}</span></Table.Cell><Table.Cell><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured Active" : "Inactive"}</span></Table.Cell><Table.Cell data-column="number"><strong data-tone="blue">{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></Table.Cell><Table.Cell data-column="number" data-tone="cyan">{row.categories.length} / {data.categories.length}</Table.Cell><Table.Cell data-column="number" data-tone="green">{row.created_posts.toLocaleString("en-IN")}</Table.Cell><Table.Cell><div className="staff-row-actions"><Link className="admin-secondary-button" aria-label="Manage staff" title="Manage staff" href={"/admin/staff/"+encodeURIComponent(row.auth_user_id)+"/manage"}><SettingsIcon size={16}/><span>Manage</span></Link><button type="button" className="admin-secondary-button" aria-label="View posts" title="View posts" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={16}/><span>Posts</span></button><button type="button" className="admin-secondary-button" aria-label="Permission activity" title="Permission activity" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={16}/><span>Activity</span></button><Link className="admin-secondary-button" aria-label="Staff statistics" title="Staff statistics" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}><ChartBarIcon size={16}/><span>Statistics</span></Link></div></Table.Cell></Table.Row>)}</Table.Body>
+                </ManagementAutoTable>}
               <Pagination page={data.page} total={data.total} size={data.page_size} onPage={setStaffPage} onSize={size=>{setStaffSize(size);setStaffPage(1);}} />
             </>}
           </>}
           {tab === "Post creators" && <>
-            <div className="admin-panel-heading"><div><h2>{creator ? identityLabel(creator.name, creator.id) : "Post creators"}</h2><p>{creator ? "Posts attributed to this original owner." : "Includes existing administrator posts and historical account IDs."}</p></div>{creator && <button type="button" className="admin-secondary-button" onClick={() => setCreator(null)}><ArrowLeftIcon size={16}/><span>All creators</span></button>}</div>
+            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><FolderOpenIcon size={18}/>{creator ? identityLabel(creator.name, creator.id) : "Post Creators"}</h2><p>{creator ? "Posts attributed to this original owner." : "Includes administrator posts and historical accounts."}</p></div>{creator && <button type="button" className="admin-secondary-button" onClick={() => setCreator(null)}><ArrowLeftIcon size={16}/><span>All Creators</span></button>}</div>
             {creator ? <>
-              <LoadingState loading={posts.loading} error={posts.error} />
+              {posts.error?<LoadingState loading={false} error={posts.error}/>:posts.loading&&<><StaffRegistryRowsSkeleton kind="posts" count={postSize}/><StaffRegistryFooterSkeleton size={postSize}/></>}
               {posts.data && <>
                 {posts.data.rows.length === 0 ? <div className="admin-empty">No attributed posts on this page.</div> :
-                  <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Creator posts" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Post", "Category", "Status", "Created", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
-                    {posts.data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td>{label(row.status)}{!row.is_active && " · Inactive"}</td><td>{dateLabel(row.created_at)}</td><td><Link className="admin-secondary-button" href={"/admin/edit-post/" + encodeURIComponent(row.category__slug) + "/" + encodeURIComponent(row.slug)}><EditIcon size={14}/><span>View / edit</span></Link></td></tr>)}
-                  </tbody></table></div>}
+                  <ManagementAutoTable label="Creator posts"><Table.Head><Table.Row>{STAFF_REGISTRY_COLUMNS.posts.map(value => <Table.HeaderCell key={value}>{value}</Table.HeaderCell>)}</Table.Row></Table.Head><Table.Body>
+                    {posts.data.rows.map(row => <Table.Row key={row.id}><Table.Cell><strong className="staff-registry-post-title">{row.title_en}</strong><small className="staff-registry-post-title">/{row.slug}</small></Table.Cell><Table.Cell><CategoryLabel slug={row.category__slug}/></Table.Cell><Table.Cell><PostStatus status={row.status} active={row.is_active}/></Table.Cell><Table.Cell>{dateLabel(row.created_at)}</Table.Cell><Table.Cell><Link className="admin-secondary-button" href={"/admin/edit-post/" + encodeURIComponent(row.category__slug) + "/" + encodeURIComponent(row.slug)}><EditIcon size={14}/><span>View / Edit</span></Link></Table.Cell></Table.Row>)}
+                  </Table.Body></ManagementAutoTable>}
                 <Pagination page={posts.data.page} total={posts.data.total} size={posts.data.page_size} onPage={setPostPage} onSize={size=>{setPostSize(size);setPostPage(1);}} />
               </>}
             </> : <>
-              <LoadingState loading={creators.loading} error={creators.error} />
+              {creators.error?<LoadingState loading={false} error={creators.error}/>:creators.loading&&<><StaffRegistryRowsSkeleton kind="creators" count={creatorSize}/><StaffRegistryFooterSkeleton size={creatorSize}/></>}
               {creators.data && <>
                 {creators.data.rows.length === 0 ? <div className="admin-empty">No creator records on this page.</div> :
-                  <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Post creators" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Creator", "Registry", "Created posts", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
-                    {creators.data.rows.map(row => <tr key={row.owner_auth_id}><td><strong>{identityLabel(row.display_name, row.owner_auth_id)}</strong><small>{row.owner_auth_id || "No recorded ID"}</small></td><td>{row.staff_registered ? "Registered staff" : "Historical / other account"}</td><td>{row.total}</td><td><button className="admin-secondary-button" type="button" onClick={() => viewPosts(row.owner_auth_id, row.display_name)}><FolderOpenIcon size={14}/><span>View posts</span></button></td></tr>)}
-                  </tbody></table></div>}
+                  <ManagementAutoTable label="Post creators"><Table.Head><Table.Row>{STAFF_REGISTRY_COLUMNS.creators.map((value,i) => <Table.HeaderCell key={value} data-column={i===2?"number":undefined}>{value}</Table.HeaderCell>)}</Table.Row></Table.Head><Table.Body>
+                    {creators.data.rows.map(row => <Table.Row key={row.owner_auth_id}><Table.Cell><strong>{identityLabel(row.display_name, row.owner_auth_id)}</strong></Table.Cell><Table.Cell><span data-tone={row.staff_registered?"green":"gray"}>{row.staff_registered ? "Registered Staff" : "Historical / Other Account"}</span></Table.Cell><Table.Cell data-column="number" data-tone="blue">{row.total}</Table.Cell><Table.Cell><button className="admin-secondary-button" type="button" onClick={() => viewPosts(row.owner_auth_id, row.display_name)}><FolderOpenIcon size={14}/><span>View Posts</span></button></Table.Cell></Table.Row>)}
+                  </Table.Body></ManagementAutoTable>}
                 <Pagination page={creators.data.page} total={creators.data.total} size={creators.data.page_size} onPage={setCreatorPage} onSize={size=>{setCreatorSize(size);setCreatorPage(1);}} />
               </>}
             </>}
           </>}
           {tab === "Activity" && <>
-            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><HistoryIcon size={18}/> Permission activity</h2><p>{activityFilter ? "Showing one staff member." : "Administrator registration and configuration history."}</p></div>{activityFilter && <button type="button" className="admin-secondary-button" onClick={() => { setActivityFilter(null); setActivityPage(1); }}><ArrowLeftIcon size={16}/><span>All activity</span></button>}</div>
-            <LoadingState loading={activity.loading} error={activity.error} />
+            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><HistoryIcon size={18}/> Permission activity</h2><p>{activityFilter ? "Showing one staff member." : "Administrator registration and configuration history."}</p></div>{activityFilter && <button type="button" className="admin-secondary-button" onClick={() => { setActivityFilter(null); setActivityPage(1); }}><ArrowLeftIcon size={16}/><span>All Activity</span></button>}</div>
+            {activity.error?<LoadingState loading={false} error={activity.error}/>:activity.loading&&<><StaffRegistryRowsSkeleton kind="activity" count={activitySize}/><StaffRegistryFooterSkeleton size={activitySize}/></>}
             {activity.data && <>
               {activity.data.rows.length === 0 ? <div className="admin-empty">No configuration activity on this page.</div> :
-                <div className="staff-activity-list">{activity.data.rows.map(row => <details key={row.id}><summary className="staff-audit-summary"><span className="staff-audit-icon" aria-hidden="true"><HistoryIcon size={16}/></span><span className="staff-audit-person"><strong>{identityLabel(row.staff_name, row.staff_auth_id)}</strong><small>By {identityLabel(row.actor_name, row.actor_auth_id)}</small></span><span className="staff-audit-action">{label(row.action)}</span><time className="staff-audit-date" dateTime={row.created_at}>{dateLabel(row.created_at)}</time><span className="staff-audit-chevron" aria-hidden="true"><ChevronDownIcon size={16}/></span></summary><div className="staff-audit-values">{[["Before", row.before], ["After", row.after]].map(([name, values]) => { const grants = values as Partial<Grants>; return <div key={String(name)} className="staff-audit-card"><h3>{String(name)}</h3><dl><div><dt>Configuration</dt><dd>{grants.is_active===undefined?"No prior configuration":<span className="staff-status" data-active={grants.is_active}>{grants.is_active?"Configured active":"Inactive"}</span>}</dd></div><div><dt>Role</dt><dd>{grants.role?label(grants.role):"Custom (legacy)"}</dd></div><div><dt>Permissions ({grants.permissions?.length??0})</dt><dd className="staff-audit-chips">{grants.permissions?.length?grants.permissions.map(value=><span key={value}>{PERMISSION_LABELS[value]||value}</span>):"None"}</dd></div><div><dt>Categories ({grants.categories?.length??0})</dt><dd className="staff-audit-chips">{grants.categories?.length?grants.categories.map(value=><span key={value}>{label(value)}</span>):"None"}</dd></div></dl></div>; })}</div></details>)}</div>}
+                <div className="staff-activity-list">{activity.data.rows.map(row => <details key={row.id}><summary className="staff-audit-summary"><span className="staff-audit-icon" aria-hidden="true"><HistoryIcon size={16}/></span><span className="staff-audit-person"><strong>{identityLabel(row.staff_name, row.staff_auth_id)}</strong><small>By {identityLabel(row.actor_name, row.actor_auth_id)}</small></span><span className="staff-audit-action" data-tone={row.action==="register"?"green":"blue"}>{label(row.action)}</span><time className="staff-audit-date" dateTime={row.created_at}>{dateLabel(row.created_at)}</time><span className="staff-audit-chevron" aria-hidden="true"><ChevronDownIcon size={16}/></span></summary><div className="staff-audit-values">{[["Before", row.before], ["After", row.after]].map(([name, values]) => { const grants = values as Partial<Grants>; return <div key={String(name)} className="staff-audit-card"><h3>{String(name)}</h3><dl><div><dt>Configuration</dt><dd>{grants.is_active===undefined?"No prior configuration":<span className="staff-status" data-active={grants.is_active}>{grants.is_active?"Configured Active":"Inactive"}</span>}</dd></div><div><dt>Role</dt><dd>{grants.role?label(grants.role):"Custom (legacy)"}</dd></div><div><dt>Permissions ({grants.permissions?.length??0})</dt><dd className="staff-audit-chips">{grants.permissions?.length?grants.permissions.map(value=><span key={value}>{PERMISSION_LABELS[value]||value}</span>):"None"}</dd></div><div><dt>Categories ({grants.categories?.length??0})</dt><dd className="staff-audit-chips">{grants.categories?.length?grants.categories.map(value=><span key={value}><CategoryLabel slug={value}/></span>):"None"}</dd></div></dl></div>; })}</div></details>)}</div>}
               <Pagination page={activity.data.page} total={activity.data.total} size={activity.data.page_size} onPage={setActivityPage} onSize={size=>{setActivitySize(size);setActivityPage(1);}} />
             </>}
           </>}
         </section>
 
         <dialog ref={dialog} className="staff-editor" aria-labelledby="staff-editor-title" onClose={() => { setMode(null); setAccount(null); }} onCancel={event => { if (saving.current) event.preventDefault(); }}>
-          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}<small className="staff-profile-id">{member.auth_user_id}</small></p>}</div><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>
+          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}</p>}</div><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>
           <div className="staff-editor-body">
             <fieldset disabled={busy} className="staff-editor-fieldset">
               {mode === "edit" && <>
@@ -294,7 +307,7 @@ export default function StaffPage() {
             </fieldset>
             {mutationError && <div className="admin-error" role="alert">{mutationError}</div>}
           </div>
-          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{mode==="add"?<PlusIcon size={16}/>:<CheckIcon size={16}/>}<span>{busy ? "Saving…" : mode === "add" ? "Add inactive staff" : "Save permissions"}</span></button></footer>
+          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{mode==="add"?<UserPlusIcon size={16}/>:<CheckIcon size={16}/>}<span>{busy ? "Saving…" : mode === "add" ? "Add inactive staff" : "Save permissions"}</span></button></footer>
         </dialog>
       </div>
     </main>

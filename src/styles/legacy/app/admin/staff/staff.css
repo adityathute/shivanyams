@@ -362,3 +362,73 @@
 .staff-admin .staff-permission-save-footer>.admin-top-actions>:is(a,button):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 [data-theme=dark] .staff-admin .staff-permission-save-footer>.admin-top-actions>.admin-secondary-button:hover:not(:disabled):not([aria-disabled=true]){background:#263b57;border-color:#526e99;color:#bfdbfe}
 @media(prefers-reduced-motion:reduce){.staff-admin .staff-permission-save-footer>.admin-top-actions>:is(a,button){transition:none}}
+
+/* Staff registry pilot: scope all new styles to /admin/staff. */
+.staff-registry-page .admin-shell{display:flex;flex-direction:column;gap:12px}
+.staff-registry-page .admin-shell>.admin-topbar,.staff-registry-page .staff-access-note{margin:0}
+.staff-registry-page .staff-metric{background:var(--shivanya-color-surface,#fff);border-color:var(--shivanya-color-border,#e1e8f2);align-content:center;justify-items:center;grid-template-rows:minmax(2.5em,auto) auto;padding:10px;gap:4px}
+.staff-registry-page .staff-metric>span{color:var(--shivanya-color-text-secondary,#64748b);text-align:center}
+.staff-registry-page .staff-metric>strong{font-size:28px;line-height:1.2;width:100%;min-width:0;text-align:center}
+.staff-registry-page .staff-metric strong .admin-responsive-number,.staff-registry-page .staff-metric strong .admin-responsive-number span{font:inherit;color:inherit;line-height:inherit}
+.staff-registry-page [data-tone=blue]{--registry-tone:#2563eb;color:var(--registry-tone)}
+.staff-registry-page [data-tone=green],.staff-registry-page .staff-status[data-active=true]{--registry-tone:#15803d;color:var(--registry-tone)}
+.staff-registry-page [data-tone=red],.staff-registry-page .staff-status[data-active=false]{--registry-tone:#dc2626;color:var(--registry-tone)}
+.staff-registry-page [data-tone=purple]{--registry-tone:#7c3aed;color:var(--registry-tone)}
+.staff-registry-page [data-tone=orange]{--registry-tone:#b45309;color:var(--registry-tone)}
+.staff-registry-page [data-tone=cyan]{--registry-tone:#0891b2;color:var(--registry-tone)}
+.staff-registry-page [data-tone=indigo]{--registry-tone:#4f46e5;color:var(--registry-tone)}
+.staff-registry-page [data-tone=gray]{--registry-tone:var(--shivanya-color-text-secondary,#64748b);color:var(--registry-tone)}
+.staff-registry-page .staff-status,.staff-registry-page .staff-role-badge{background:none;border:0;padding:0;font-weight:600;white-space:nowrap}
+.staff-registry-page .management-auto-table :is(th,td){padding:10px 12px;text-align:center;vertical-align:middle}
+.staff-registry-page .management-auto-table :is(th,td):first-child{text-align:left}
+.staff-registry-page .management-auto-table td small{display:block;margin-top:3px;font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.staff-registry-page .management-auto-table [data-column=number]{font-variant-numeric:tabular-nums;font-weight:600}
+.staff-registry-page .management-auto-table .staff-registry-post-title{display:block;max-inline-size:36ch;white-space:normal;overflow-wrap:anywhere}
+.staff-registry-page .staff-row-actions{flex-wrap:nowrap;gap:5px}
+.staff-registry-page .staff-row-actions>:is(a,button){min-width:0;padding:7px}
+.staff-registry-page .staff-row-actions>:is(a,button)>span{display:none}
+.staff-registry-page .staff-row-actions>:is(a,button) svg{width:16px;height:16px}
+.staff-registry-page .staff-registry-category{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.staff-registry-page .staff-registry-category svg{width:15px;height:15px;display:block}
+.staff-registry-page :is(.admin-secondary-button,.admin-primary-button){transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.staff-registry-page .admin-secondary-button:is(:hover,:focus-visible):not(:disabled):not([aria-disabled=true]){background:#eaf2ff;border-color:#9dbff1;color:#075be8;box-shadow:0 2px 6px #2563eb18}
+.staff-registry-page .admin-primary-button:is(:hover,:focus-visible):not(:disabled):not([aria-disabled=true]){background:#064bc4;border-color:#064bc4;color:#fff;box-shadow:0 2px 6px #075be82e}
+.staff-registry-page :is(.admin-secondary-button,.admin-primary-button):active:not(:disabled):not([aria-disabled=true]){transform:translateY(1px)}
+.staff-registry-page .staff-audit-chevron{transition:transform .18s ease,color .18s ease}
+.staff-registry-page .staff-audit-summary{transition:background-color .18s ease}
+.staff-registry-page .staff-audit-summary:is(:hover,:focus-visible),.staff-registry-page .staff-activity-list details[open]>.staff-audit-summary{background:var(--shivanya-color-surface-hover,#f8faff)}
+.staff-registry-page .staff-audit-values{background:var(--shivanya-color-surface-hover,#f8faff)}
+.staff-registry-page .staff-audit-person strong{color:var(--shivanya-color-text-primary,#132642)}
+.staff-registry-page .staff-audit-action{border:0;background:transparent;font-weight:600;padding:0}
+.staff-registry-page .staff-editor[open]{background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text-primary,#132642);border-color:var(--shivanya-color-border,#e1e8f2)}
+.staff-registry-page .staff-account-option{padding:8px 10px;border-color:var(--shivanya-color-border,#e1e8f2);transition:background-color .18s ease,border-color .18s ease}
+.staff-registry-page .staff-account-option:is(:hover,:focus-within){border-color:#93b9f4;background:var(--shivanya-color-surface-hover,#f4f8ff)}
+.staff-registry-page .staff-registry-bone{display:block;width:3ch;height:1em;margin:3px auto}
+.staff-registry-page .staff-registry-bone.is-long{width:12ch;margin-inline:0}
+[data-theme=dark] .staff-registry-page [data-tone=blue]{--registry-tone:#93c5fd;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page [data-tone=green],[data-theme=dark] .staff-registry-page .staff-status[data-active=true]{--registry-tone:#86efac;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page [data-tone=red],[data-theme=dark] .staff-registry-page .staff-status[data-active=false]{--registry-tone:#fca5a5;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page [data-tone=purple]{--registry-tone:#d8b4fe;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page [data-tone=orange]{--registry-tone:#fcd34d;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page [data-tone=cyan]{--registry-tone:#67e8f9;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page [data-tone=indigo]{--registry-tone:#a5b4fc;color:var(--registry-tone)}
+[data-theme=dark] .staff-registry-page .admin-secondary-button:is(:hover,:focus-visible):not(:disabled):not([aria-disabled=true]){background:#263b57;border-color:#526e99;color:#bfdbfe}
+[data-theme=dark] .staff-registry-page .staff-account-option:has(input:checked){background:#263b57;border-color:#526e99}
+@media(max-width:620px){
+ .staff-registry-page .admin-shell>.admin-topbar{position:relative;display:block;margin:0}
+ .staff-registry-page .admin-shell>.admin-topbar>div:first-child{padding-inline-end:42px}
+ .staff-registry-page .admin-shell>.admin-topbar>.staff-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:10px}
+ .staff-registry-page .staff-header-actions>.management-icon-back{position:absolute;inset-inline-end:12px;top:12px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0}
+ .staff-registry-page .staff-header-actions>.management-icon-back>span{display:none}
+ .staff-registry-page .staff-header-actions>.staff-header-review{grid-column:1;grid-row:1}
+ .staff-registry-page .staff-header-actions>.staff-header-statistics{grid-column:2;grid-row:1}
+ .staff-registry-page .staff-header-actions>.staff-header-add{grid-column:1/-1;grid-row:2}
+ .staff-registry-page .staff-metric>strong{font-size:24px}
+ .staff-registry-page .management-auto-table :is(th,td){padding:8px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.staff-registry-page :is(.admin-secondary-button,.admin-primary-button,.staff-audit-chevron,.staff-audit-summary,.staff-account-option){transition:none}.staff-registry-page :is(.admin-secondary-button,.admin-primary-button):active{transform:none}}
+
+.staff-admin.staff-registry-page .staff-metric>strong[data-tone]{color:var(--registry-tone,var(--shivanya-color-text-primary,#132642))}
+.staff-admin.staff-registry-page .staff-status[data-active]{background:transparent}
+.staff-registry-page .staff-metric>strong .management-bone-wrap{display:inline-block;vertical-align:middle}
+.staff-registry-page .staff-content-panel{min-width:0}

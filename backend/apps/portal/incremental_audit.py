@@ -6,9 +6,10 @@ from .content_audit_score import content_audit_score
 from .content_index import INDEX_VERSION, compare_document, published, pending_index, obsolete_index
 from .duplicate_content import AUDIT_VERSION, comparison_findings
 
-RESULT_VERSION = 2
 from .editorial_quality import editorial_priority
 from .models import ContentComparisonInvalidation, ContentIncrementalAudit
+
+RESULT_VERSION = 2
 
 
 def calculate(post, pending=None):

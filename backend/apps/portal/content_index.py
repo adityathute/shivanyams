@@ -100,8 +100,11 @@ def index_post(post_id):
     invalidate_neighbours(post_id, old_keys.symmetric_difference(keys))
     # A change to this document also invalidates its own saved comparison.
     ContentComparisonInvalidation.objects.update_or_create(post_id=post_id, defaults={"changed_at": timezone.now()})
-    ContentIndexKey.objects.filter(post=post).delete()
-    ContentIndexKey.objects.bulk_create([ContentIndexKey(post=post, key=key) for key in keys], batch_size=500)
+    removed = old_keys - keys.keys()
+    added = keys.keys() - old_keys
+    if removed:
+        ContentIndexKey.objects.filter(post=post, key__in=removed).delete()
+    ContentIndexKey.objects.bulk_create([ContentIndexKey(post=post, key=key) for key in added], batch_size=500)
     ContentIndexRevision.objects.update_or_create(post=post, defaults={"revision": post.updated_at, "audit_version": INDEX_VERSION})
     return True
 
@@ -126,11 +129,11 @@ def compare_document(category, data, post_id=0):
         [:MAX_NEAR_CANDIDATES + 1])
     truncated = len(candidates) > MAX_NEAR_CANDIDATES
     candidate_ids = [item["post_id"] for item in candidates[:MAX_NEAR_CANDIDATES]]
-    exact_pairs = set(matches.filter(key__in=[key for key, item in keys.items() if item["kind"] == "narrative"]).values_list("post_id", "key"))
+    exact_pairs = set(matches.filter(post_id__in=candidate_ids, key__in=[key for key, item in keys.items() if item["kind"] == "narrative"]).values_list("post_id", "key"))
     exact_languages = {(pk, keys[key]["language"]) for pk, key in exact_pairs}
     near = []
-    from .management.commands.audit_published_content import audit_post_document
-    for candidate in current.filter(pk__in=candidate_ids).select_related("category").iterator(chunk_size=16):
+    from .management.commands.audit_published_content import audit_post_document, published_audit_posts
+    for candidate in published_audit_posts().filter(pk__in=candidate_ids).filter(pk__in=current.values("pk")).iterator(chunk_size=16):
         other = {}
         document_keys(candidate.category.slug, audit_post_document(candidate), other)
         for (language, kind), tokens in signatures.items():

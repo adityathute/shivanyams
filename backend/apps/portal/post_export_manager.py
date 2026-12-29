@@ -216,7 +216,7 @@ class AdminPostExportManager(APIView):
             report_entries,
             website_checks,
         )
-        reports = ExportReports(staff=self.staff_mode)
+        reports = ExportReports(staff=self.staff_mode, post_ids=ids)
         if data["action"] == "documents":
             if size != BROWSER_BATCH_SIZE:
                 raise ValidationError({"detail": "Browser export requires a browser batch plan."})

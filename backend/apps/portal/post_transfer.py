@@ -661,7 +661,7 @@ class PostTransferBulkExport(APIView):
             response = Response(export_post_payload(post, reports=ExportReports(fresh_document=True)))
             response["Cache-Control"] = "private, no-store"
             return response
-        reports = ExportReports()
+        reports = ExportReports(post_ids=ids)
         documents = []
         output = BytesIO()
         schemas = {}

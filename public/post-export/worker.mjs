@@ -35,9 +35,9 @@ self.onmessage=async ({data})=>{
       }
       for(const r of reports){
         await zip.add("reports/individual/"+r.post_id+"-report.json",r);
-        for(const finding of r.adsense_readiness?.findings||[])addIssue("AdSense: "+finding.issue,r);
+        for(const finding of r.adsense_readiness?.findings||[])if(finding.status!=="resolved_manually")addIssue("AdSense: "+finding.issue,r);
         const flags=r.content_audit?.row?.issues;
-        for(const issue of (typeof flags==="string"?flags.split(" | "):Array.isArray(flags)?flags:[]))if(issue)addIssue("Audit: "+issue,r);
+        for(const issue of (typeof flags==="string"?flags.split(" | "):Array.isArray(flags)?flags:[]))if(issue)addIssue((r.content_audit?.verification?.resolved_findings?.includes(issue)?"Resolved: ":"Audit: ")+issue,r);
         const advice=r.content_audit?.row?.editorial_notes;
         for(const note of (typeof advice==="string"?advice.split(" | "):Array.isArray(advice)?advice:[]))if(note)addIssue("Advisory: "+note,r);
         if(r.content_audit?.status!=="current")addIssue("Coverage: "+(r.content_audit?.status||"not_checked"),r);
@@ -50,7 +50,7 @@ self.onmessage=async ({data})=>{
       finalized++;reportProgress();
       await zip.add("reports/combined-adsense-readiness.json",{posts:reports.map(r=>({...identity(r),...r.adsense_readiness})),...adsensePolicy,limitations:"Manual verification required; no approval prediction."});
       finalized++;reportProgress();
-      await zip.add("reports/combined-issues.json",{issues:[...issues].map(([issue,posts])=>({issue,kind:issue.startsWith("Advisory: ")?"advisory":issue.startsWith("Coverage: ")?"coverage":"finding",posts:[...posts.values()]}))});
+      await zip.add("reports/combined-issues.json",{issues:[...issues].map(([issue,posts])=>({issue,kind:issue.startsWith("Resolved: ")?"resolved":issue.startsWith("Advisory: ")?"advisory":issue.startsWith("Coverage: ")?"coverage":"finding",posts:[...posts.values()]}))});
       finalized++;reportProgress();
       await zip.add("reports/export-summary.json",{expected_audit_version:reports[0]?.content_audit?.expected_audit_version??null,total_posts:count,report_count:reports.length,audit_status:Object.fromEntries(["current","stale","not_checked"].map(status=>[status,reports.filter(r=>r.content_audit?.status===status).length]))});
       finalized++;reportProgress();

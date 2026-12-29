@@ -1,10 +1,11 @@
 """Shared AI handoff requirements for all import kits and export archives."""
 
-QUALITY_INSTRUCTIONS = """## V8 audit evidence and comprehensive AI review
+QUALITY_INSTRUCTIONS = """## V9 audit evidence and comprehensive AI review
 
 ### Required inputs and coverage
 - Read the universal instructions, category instructions, schema, field reference and current authorized published-post exports across all relevant categories. Read all supplied archive parts and reports before selecting or correcting posts. Identify files actually read, missing files and scope limitations. Never claim a complete catalogue check from a partial export.
 - Read reports/combined-issues.json, combined-audit-report.json, combined-seo-report.json, combined-adsense-readiness.json, export-summary.json and relevant individual reports when present. For a single JSON export read _reports. Check audit_version, expected_audit_version, checked_at, status and pending revision information. A published snapshot may not describe the exported working revision.
+- Read content_audit.verification and current_document_audit.verification when present. Current server-recorded resolved_findings are not pending corrections: preserve the justified field and source context unless new authoritative evidence contradicts it. Stale decisions and pending revisions require re-verification. Do not invent dates to satisfy an automated score. Report new evidence separately for administrator review; never import or fabricate verification records. Combined issues with kind resolved are historical evidence, not correction requests.
 - Scoring findings are review candidates, not established policy violations. Advisory observations do not affect the audit score. Stale, not_checked and not_verified mean evidence is incomplete; they are not failures or passes. A score of 100 is not a Google or factual certification. Never manufacture scores or mark manual checks verified without evidence.
 - Use the following review checklist for every applicable item, including posts with no scoring flags. Record confirmed, needs_review, not_verified or not_applicable with evidence in a separate operator summary, never as extra import fields.
 
@@ -30,6 +31,6 @@ QUALITY_INSTRUCTIONS = """## V8 audit evidence and comprehensive AI review
 
 ### Output and validation
 - Classify each candidate NEW, UPDATE, UNCHANGED or NEEDS REVIEW. For UPDATE start from the exact exported post; retain category, slug, unaffected fields and verified relationships. Do not delete posts or overwrite unaffected rows. If evidence is insufficient, explain what is missing instead of inventing a completed post.
-- Follow the exact serializer-derived schema, all category instructions, length/type/enum limits and semantic date rules. Keep schema_version 1.0; V8 is the audit version, not the import schema version. Return one clean JSON object per post with only schema_version, category and post. Exclude _reports, database IDs, workflow state, audit scores, instructions and schema/report files from import output.
+- Follow the exact serializer-derived schema, all category instructions, length/type/enum limits and semantic date rules. Keep schema_version 1.0; V9 is the audit version, not the import schema version. Return one clean JSON object per post with only schema_version, category and post. Exclude _reports, database IDs, workflow state, audit scores, instructions and schema/report files from import output.
 - Check the entire output against the schema, confirm no duplicates within the batch, verify related targets, review any deliberate field removals, and run the application's Validate File before importing. Never claim server validation succeeded unless its actual response is available. Report unresolved facts and source coverage separately. Preserve staff permissions; do not request private or unauthorized data.
 """

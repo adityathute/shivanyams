@@ -15,6 +15,7 @@ import {
 import { ImportPostButton } from "@/components/admin/PostTransfer";
 import { ExportManagerButton } from "@/components/admin/ExportManager";
 import type { AdminNotificationCounts } from "@/components/admin/AdminNotificationCount";
+import { actionNotificationTotal, validCount } from "./action-notification-total";
 import { CommandNumber } from "./CommandNumber";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { fetchStatisticsV2 } from "./statistics/statistics-api";
@@ -64,9 +65,8 @@ export const actionGroups: { label: string; items: ActionLink[] }[] = [
   ] },
 ];
 
-// Keep the original queue total definition; unread achievements are separate.
-const pendingKeys = ["content", "seo", "staff", "contact", "comments", "questions", "reports"] as const;
-const validCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+// Count each notification source displayed in the Action Center once.
+const notificationKeys = actionGroups.flatMap(group => group.items.flatMap(item => item.count ? [item.count] : []));
 
 export function CommandActionCenter({ account, counts, summary, onAuditComplete }: { account:string; counts: AdminNotificationCounts; summary:CommandSummary|null; onAuditComplete:(audit:AuditSummary)=>void }) {
   const controller=useRef<AbortController|null>(null);
@@ -160,14 +160,12 @@ export function CommandActionCenter({ account, counts, summary, onAuditComplete 
     setMessage("Previous export ready for manual download.");
     requestZipDownload(url);
   }
-  const total = pendingKeys.every(key => validCount(counts[key]))
-    ? pendingKeys.reduce((sum, key) => sum + counts[key]!, 0)
-    : null;
+  const total = actionNotificationTotal(counts, notificationKeys);
 
   return <section className="command-center-card command-action-center" id="command-actions" aria-labelledby="command-action-title">
     <div className="command-center-heading command-action-heading">
       <div><h2 id="command-action-title">Action center</h2><p>Administration &amp; management</p></div>
-      <div className="command-action-total" title="Pending queue items, not unique posts. Excludes unread achievements.">
+      <div className="command-action-total" title="Total pending queue items and unread achievements, not unique posts.">
         <strong className="command-center-number">{total === null ? "—" : <CommandNumber value={total}/>}</strong>
       </div>
     </div>

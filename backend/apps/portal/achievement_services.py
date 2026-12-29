@@ -159,9 +159,10 @@ def projection(scope, owner, account=None, page=1, category="all", term="", mont
     history = [serialize_record(record) for record in filtered.order_by("-display_date", "-threshold", "-pk")[(page - 1) * page_size:page * page_size]]
     calendar = list(filtered.order_by().values("display_date").annotate(total=Count("pk")).order_by("-display_date")[:366])
     latest = records.order_by("-observed_at", "-threshold", "-pk").first()
+    latest_unread = unread.order_by("-observed_at", "-pk").first()
     return {"scope": scope, "checked_at": state.checked_at if state else None,
             "metrics": rows, "unlocked": records.count(), "history": history,
             "page": page, "page_size": page_size, "history_total": filtered.count(), "calendar": calendar,
             "latest": serialize_record(latest) if latest else None, "growth": growth_details(records, rows, measurements), "unread_count": unread_count,
             "unread_ids": sorted(unread_ids),
-            "latest_unread": next(iter(unread.order_by("-observed_at", "-pk").values("id", "metric", "threshold", "observed_at")[:1]), None)}
+            "latest_unread": serialize_record(latest_unread) if latest_unread else None}

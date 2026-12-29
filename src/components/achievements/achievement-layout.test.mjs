@@ -114,3 +114,24 @@ test("celebrate opens earned trophy fireworks and acknowledges only on dismissal
  assert.match(dialog,/error&&<p className="staff-welcome-error"/);
  assert.match(scene,/emblem\?\?<div className="staff-welcome-icon"/);
 });
+
+test("mobile refresh label and celebration certificate use complete authorized record",()=>{
+ const dialog=read("./AchievementCelebrationDialog.tsx"),types=read("./achievement-types.ts");
+ const service=read("../../../backend/apps/portal/achievement_services.py");
+ for(const source of [dashboard,skeleton]){
+  assert.match(source,/<span className="achievement-refresh-desktop">Refresh website totals<\/span>/);
+  assert.match(source,/<span className="achievement-refresh-mobile">Refresh<\/span>/);
+ }
+ assert.match(css,/achievement-refresh-mobile\{display:inline\}/);
+ assert.match(css,/achievement-refresh-desktop\{display:none\}/);
+ assert.match(types,/latest_unread:Milestone\|null/);
+ assert.match(service,/latest_unread = unread.order_by\("-observed_at", "-pk"\).first\(\)/);
+ assert.match(service,/"latest_unread": serialize_record\(latest_unread\) if latest_unread else None/);
+ assert.match(dashboard,/scope=\{celebrating.scope\}/);
+ assert.match(dialog,/await downloadCertificate\(record,title,scope,svg\)/);
+ assert.match(dialog,/achievement-celebration-trophy .achievement-medal svg/);
+ assert.match(dialog,/typeof record.measured_value!=="number"/);
+ assert.match(dialog,/onClick=\{\(\)=>void saveCertificate\(\)\}/);
+ assert.match(dialog,/achievement-celebration-dismiss/);
+ assert.match(dialog,/achievement-celebration-download/);
+});

@@ -557,3 +557,16 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
 @media(max-width:700px){.admin-page .achievement-compact-dashboard .achievement-overview-actions>button>.achievement-refresh-label{display:inline;line-height:1.2;font-size:11px}}
 @media(max-width:480px){.achievement-celebration-dialog .achievement-celebration-trophy .achievement-medal svg{width:76px;height:85px}.achievement-celebration-dialog .staff-welcome-name strong{font-size:25px}}
 @media(max-height:560px) and (orientation:landscape){.achievement-celebration-dialog .achievement-celebration-trophy .achievement-medal svg{width:65px;height:73px}}
+
+/* Keep a single short mobile refresh label and both celebration actions visible. */
+.achievement-compact-dashboard .achievement-refresh-label .achievement-refresh-mobile{display:none}
+.achievement-celebration-dialog .achievement-celebration-footer-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;width:100%}
+.achievement-celebration-dialog .achievement-celebration-footer-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:0;padding:9px 8px;font-size:13px;font-weight:650;line-height:1.3}
+.achievement-celebration-dialog .achievement-celebration-footer-actions>button>span{margin:0}
+.achievement-celebration-dialog .achievement-celebration-dismiss:disabled{opacity:.65;cursor:wait}
+.achievement-celebration-dialog .achievement-celebration-download svg{flex:none}
+@media(max-width:700px){
+ .achievement-compact-dashboard .achievement-refresh-label .achievement-refresh-desktop{display:none}
+ .achievement-compact-dashboard .achievement-refresh-label .achievement-refresh-mobile{display:inline}
+}
+@media(max-width:360px){.achievement-celebration-dialog .achievement-celebration-footer-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:6px}.achievement-celebration-dialog .achievement-celebration-footer-actions>button{font-size:12px;padding-inline:5px}}

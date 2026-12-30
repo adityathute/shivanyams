@@ -110,5 +110,8 @@ test("publication sorting uses actual publication timestamps, not deadlines or e
   assert.equal(exports.isNewlyPublished(posts[1], now), true);
   assert.equal(exports.isNewlyPublished(posts[2], now), false);
   assert.equal(exports.isNewlyPublished(item("future", "guide", null, { published_at: "2026-12-10T00:00:00Z" }), now), false);
+  assert.equal(exports.isNewlyPublished(item("created-fresh", "guide", null, { published_at: "", created_at: "2026-12-09T05:30:00Z" }), now), true);
+  assert.equal(exports.isNewlyPublished(item("created-old", "guide", null, { published_at: "", created_at: "2026-12-08T05:59:59Z" }), now), false);
+  assert.equal(exports.isNewlyPublished(item("edited-old", "guide", null, { published_at: "2026-12-01T00:00:00Z", created_at: "2026-12-09T05:30:00Z", updated_at: "2026-12-09T05:45:00Z" }), now), false);
   assert.equal(exports.isUpdateSortMode("invalid"), false);
 });

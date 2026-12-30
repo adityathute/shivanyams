@@ -2,7 +2,7 @@
 import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../admin/AdminNotificationCount";
 import { ArrowLeftIcon, Select, ChevronDownIcon, ChevronRightIcon, DownloadIcon, ChartBarIcon, HistoryIcon, GlobeIcon, UsersIcon, UserIcon, ShieldCheckIcon, BellIcon, SparklesIcon } from "shivanya-ui";
@@ -81,7 +81,7 @@ export function AchievementsDashboard({accountId,admin,scopes=["website","team",
   useEffect(()=>{const timer=window.setInterval(()=>{if(document.visibilityState==="visible")setRevision(value=>value+1);},300000);return ()=>window.clearInterval(timer);},[]);
   const report=result?.key===key?result.report:undefined;
   const error=result?.key===key?result.error:undefined;
-  const labels=useMemo(()=>Object.fromEntries((report?.metrics??[]).map(item=>[item.key,item.title])),[report]);
+  const labels=Object.fromEntries((report?.metrics??[]).map(item=>[item.key,item.title]));
   const categories=Array.from(new Set((report?.metrics??[]).map(item=>item.category)));
   const matching=(text:string)=>text.toLocaleLowerCase().includes(appliedQuery.trim().toLocaleLowerCase());
   const metrics=(report?.metrics??[]).filter(item=>(category==="all"||item.category===category)&&matching(item.title)&&(status==="all"||(status==="measured"?item.value!==null:status==="unlocked"?item.highest_unlocked!==null:status==="unknown"?item.value===null:item.next!==null&&item.value!==null)));

@@ -48,7 +48,7 @@ function rank(item: Item, index: number, today: number, all: boolean): Ranked {
   const pub = published(item);
   const pubDay = Math.floor((pub + IST) / DAY);
   const recent = pub > 0 && today - pubDay >= 0 && today - pubDay <= FRESH_DAYS;
-  const application = item.type === "job" || item.type === "exam" || item.type === "examination";
+  const application = item.type === "job" || item.type === "exam" || item.type === "examination" || item.type === "scheme";
   const admit = item.type === "admit";
   const result = item.type === "result";
   const target = application ? day(getJobApplicationDeadline(item)) : result

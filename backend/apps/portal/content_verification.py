@@ -1,4 +1,6 @@
 """Administrator-recorded evidence; never edits posts or automated scores."""
+from collections import Counter
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
@@ -8,8 +10,7 @@ from rest_framework.response import Response
 
 from .admin_content_audit import saved_report, snapshot_stale
 from .duplicate_content import AUDIT_VERSION
-from .editorial_quality import editorial_severity, editorial_priority
-from collections import Counter
+from .editorial_quality import editorial_priority, editorial_severity
 from .models import ContentVerification, Post
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
@@ -50,8 +51,8 @@ def eligible_exception(finding):
 
 def local_evidence_current(revision, checked_at, version):
     """Neighbour changes cannot invalidate a same-revision local factual exception."""
-    from django.utils.dateparse import parse_datetime
     from django.utils import timezone
+    from django.utils.dateparse import parse_datetime
     try:
         checked = parse_datetime(checked_at) if isinstance(checked_at, str) else checked_at
         if checked and timezone.is_naive(checked):

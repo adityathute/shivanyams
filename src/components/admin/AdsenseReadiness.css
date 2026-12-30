@@ -155,3 +155,26 @@
 .content-audit .manual-status-pill[data-status="in-progress"]{--manual-status-tone:var(--audit-accent,#075be8);}
 .content-audit .manual-status-pill[data-status="needs-recheck"]{--manual-status-tone:var(--audit-review,#a16207);}
 .content-audit .manual-status-pill .readiness-manual-label{color:var(--audit-muted)!important;font-size:inherit;font-weight:500;}
+
+
+/* Keep the post heading on line one and both existing status badges together on line two. */
+@media(min-width:651px){
+ .adsense-readiness .readiness-row>summary{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  align-items:center;column-gap:10px;row-gap:5px;
+ }
+ .adsense-readiness .readiness-row>summary>span:first-child{grid-column:1;grid-row:1;min-width:0}
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta{
+  grid-column:1;grid-row:2;display:flex;align-items:center;justify-content:flex-start;
+  flex-wrap:wrap;gap:8px;max-width:none;text-align:left;min-width:0;
+ }
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta>small{display:inline-block;margin:0;line-height:1.4}
+ .adsense-readiness .readiness-row>summary::after{grid-column:2;grid-row:1 / span 2;align-self:center}
+}
+@media(max-width:650px){
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta{
+  display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+  gap:6px;max-width:none;text-align:left;
+ }
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta>small{display:inline-block;margin:0}
+}

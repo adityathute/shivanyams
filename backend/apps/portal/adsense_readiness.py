@@ -9,7 +9,7 @@ from .admin_content_audit import saved_report, staff_safe_row
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import MANUAL_EDITORIAL_CHECKS, editorial_severity
 from .models import ContentVerification, Post
-from .content_verification import resolves_finding, local_evidence_current
+from .content_verification import resolves_finding, local_evidence_current, manual_check_state, MANUAL_CHECKLIST
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -119,18 +119,32 @@ class AdsenseReadiness(PrivateStaffView):
         from .incremental_audit import current_results, score_summary
         indexed = current_results(posts.values("pk")) if admin else {}
         results = []
-        for post in posts.values("id", "slug", "title_en", "category__slug", "updated_at").order_by("id"):
-            row = rows.get(post["id"])
+        post_revisions = {}
+        for post in posts.select_related("category").only("id", "slug", "title_en", "category__slug", "updated_at").order_by("id"):
+            post_revisions[post.pk] = post.updated_at
+            row = rows.get(post.pk)
             if row and not admin:
                 row = staff_safe_row(row)
-            freshness = "stale" if row and (not checked or post["id"] in affected or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
-            resolved = {finding for finding, record in latest.get(post["id"], {}).items()
-                        if row and local_evidence_current(post["updated_at"], checked, snapshot.get("audit_version")) and resolves_finding(record, post["updated_at"])}
-            bounded = indexed.get(post["id"]) if not row or freshness == "stale" else None
+            freshness = "stale" if row and (not checked or post.pk in affected or post.updated_at > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
+            resolved = {finding for finding, record in latest.get(post.pk, {}).items()
+                        if row and local_evidence_current(post.updated_at, checked, snapshot.get("audit_version")) and resolves_finding(record, post.updated_at)}
+            bounded = indexed.get(post.pk) if not row or freshness == "stale" else None
+            manual_status, current_manual = manual_check_state(post, latest)
             results.append({"incremental_summary": score_summary(bounded) if bounded else None,
-                            "post_id": post["id"], "slug": post["slug"], "title": post["title_en"],
-                            "category": post["category__slug"], **post_readiness(row, freshness, resolved)})
+                            "post_id": post.pk, "slug": post.slug, "title": post.title_en,
+                            "category": post.category.slug, "manual_status": manual_status,
+                            **post_readiness(row, freshness, resolved)})
+        manual_counts = Counter(row["manual_status"] for row in results)
+        manual_verified_items = sum(
+            1 for post_id, records in latest.items()
+            for finding, record in records.items()
+            if finding in MANUAL_CHECKLIST
+            and record.post_revision == post_revisions.get(post_id)
+            and record.audit_version == AUDIT_VERSION
+            and record.decision in {"verified", "not_applicable"}
+        )
         return Response({"checked_at": snapshot.get("checked_at"), "audit_version": snapshot.get("audit_version"), "policies": POLICIES,
                          "website_checks": website_checks() if admin else [],
                          "summary": dict(Counter(row["status"] for row in results)),
+                         "manual_counts": dict(manual_counts), "manual_verified_items": manual_verified_items,
                          "posts": results, "limitations": "Manual review only; no automatic audit or approval guarantee."})

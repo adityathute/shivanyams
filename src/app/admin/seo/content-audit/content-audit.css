@@ -370,3 +370,19 @@
   .admin-content-audit .audit-post-table td.audit-status-cell { padding: 8px 6px; }
   .admin-content-audit .audit-status-stack > .audit-status-badge { padding: 5px 9px; }
 }
+
+
+/* Preserve readable post titles when the dedicated Status column is present. */
+.admin-content-audit .audit-post-table{table-layout:fixed;min-width:1212px;width:100%;}
+.admin-content-audit .audit-post-table th:nth-child(1),.admin-content-audit .audit-post-table td:nth-child(1){width:42px;}
+.admin-content-audit .audit-post-table th:nth-child(2),.admin-content-audit .audit-post-table td:nth-child(2){width:340px;min-width:340px;text-align:start;}
+.admin-content-audit .audit-post-table th:nth-child(3),.admin-content-audit .audit-post-table td:nth-child(3){width:110px;}
+.admin-content-audit .audit-post-table th:nth-child(4),.admin-content-audit .audit-post-table td:nth-child(4){width:100px;}
+.admin-content-audit .audit-post-table th:nth-child(5),.admin-content-audit .audit-post-table td:nth-child(5){width:210px;}
+.admin-content-audit .audit-post-table th:nth-child(6),.admin-content-audit .audit-post-table td:nth-child(6){width:90px;}
+.admin-content-audit .audit-post-table th:nth-child(7),.admin-content-audit .audit-post-table td:nth-child(7){width:70px;}
+.admin-content-audit .audit-post-table th:nth-child(8),.admin-content-audit .audit-post-table td:nth-child(8){width:250px;}
+.admin-content-audit .audit-post-name{min-width:340px;white-space:normal;overflow-wrap:anywhere;}
+.admin-content-audit .audit-post-name>a{display:block;white-space:normal;overflow-wrap:anywhere;}
+.admin-content-audit .audit-post-name>small{display:block;white-space:normal;overflow-wrap:anywhere;}
+@media(min-width:1101px){.admin-content-audit .audit-summary{grid-template-columns:repeat(9,minmax(0,1fr));}}

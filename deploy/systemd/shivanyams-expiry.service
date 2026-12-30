@@ -1,0 +1,15 @@
+[Unit]
+Description=Close expired SHIVANYAMS job applications
+Documentation=https://github.com/adityathute/shivanyams
+Requires=docker.service
+After=docker.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+Environment=SHIV_PORTAL_DIR=/opt/shivanya/apps/shivanyams
+ExecStart=/usr/bin/bash /opt/shivanya/apps/shivanyams/deploy/run-expired-applications.sh
+TimeoutStartSec=300
+Restart=on-failure
+RestartSec=60

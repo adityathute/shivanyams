@@ -23,20 +23,101 @@ RESOLVABLE_PREFIXES = ("Review missing ", "Review application closing date",
                        "Review recruitment advertisement number", "Review age eligibility",
                        "Review scheme required documents")
 
-MANUAL_CHECKLIST = (
-    "Original, useful explanation beyond the source notice",
-    "Official links and PDFs open and match the current notice",
-    "Eligibility, vacancies, fees, deadlines and revisions match the authority",
-    "English, Marathi and Hindi preserve the same facts where translations are provided",
-    "Content is original, fact-checked and free of invented claims or generic filler",
-    "The page has a distinct practical purpose and gives readers useful next steps",
-    "Rendered page is complete, readable, accessible and has the correct canonical/indexing policy",
-    "Tools work as described and videos have useful supporting context where applicable",
+CATEGORY_MANUAL_CHECKLISTS = {
+    "job": (
+        "Original, useful explanation beyond the recruitment notice",
+        "Official recruitment notification and application links open and match the current notice",
+        "Eligibility, vacancies, fees, age limits and deadlines match the authority",
+        "Application steps and required documents are clear and accurate",
+        "English, Marathi and Hindi preserve the same facts where translations are provided",
+        "Content is original, fact-checked and free of invented claims or generic filler",
+        "The page has a distinct practical purpose and gives readers useful next steps",
+        "Rendered page is complete, readable, accessible and has the correct canonical/indexing policy",
+    ),
+    "scheme": (
+        "Scheme purpose, benefits and current availability are explained accurately",
+        "Eligibility and exclusions match the current official scheme rules",
+        "Required documents, fees and application steps are accurate and practical",
+        "Official scheme portal and referenced documents open and match the information",
+        "English, Marathi and Hindi preserve the same facts where translations are provided",
+        "Content is original, useful and gives readers clear next steps",
+        "Rendered page is complete, readable and accessible",
+    ),
+    "exam": (
+        "Exam purpose, conducting authority and selection process are accurate",
+        "Eligibility, syllabus, fees and important dates match the current notice",
+        "Official notification and application links open and match the exam",
+        "Application or exam-preparation steps are clear and useful",
+        "English, Marathi and Hindi preserve the same facts where translations are provided",
+        "Content is original, fact-checked and free of invented claims",
+        "Rendered page is complete, readable and accessible",
+    ),
+    "admit-card": (
+        "Admit-card release status and exam details are accurate",
+        "Official admit-card download link opens the correct authority page",
+        "Login details and download steps are clear and accurate",
+        "Exam-day instructions and relevant dates match the official notice",
+        "Rendered page is complete, readable and accessible",
+    ),
+    "result": (
+        "Result status and related exam details are accurate",
+        "Official result link opens the correct authority page",
+        "Result-check steps and required login details are clear and accurate",
+        "Published dates and follow-up instructions match the official notice",
+        "Rendered page is complete, readable and accessible",
+    ),
+    "guide": (
+        "Guide gives original, accurate and practical step-by-step instructions",
+        "Referenced official links and documents work and support the instructions",
+        "Screens, examples and requirements match the current process",
+        "English, Marathi and Hindi preserve the same facts where translations are provided",
+        "The page is readable, accessible and useful on mobile",
+    ),
+    "tool": (
+        "Tool opens and completes its main task without errors",
+        "Inputs, calculations or generated outputs are correct for representative cases",
+        "Instructions, limitations and result explanations are clear",
+        "Tool is usable on mobile and keyboard-accessible",
+    ),
+    "video": (
+        "Video opens and plays successfully",
+        "Video content is relevant to the post title and stated topic",
+        "Description explains what viewers will learn and adds useful context",
+        "Page is readable and usable on mobile; referenced resources work",
+    ),
+}
+CATEGORY_ALIASES = {
+    "jobs": "job", "schemes": "scheme", "exams": "exam",
+    "admit_card": "admit-card", "admit_cards": "admit-card", "admit-cards": "admit-card",
+    "results": "result", "guides": "guide", "tools": "tool", "videos": "video",
+}
+DEFAULT_MANUAL_CHECKLIST = (
+    "Content is original, accurate and useful beyond a copied notice",
+    "Claims and referenced information are fact-checked",
+    "Referenced links work where applicable",
+    "Translations preserve the same facts where provided",
+    "Rendered page is complete, readable and accessible",
 )
+MANUAL_CHECKLIST = tuple(dict.fromkeys(
+    item for checklist in CATEGORY_MANUAL_CHECKLISTS.values() for item in checklist
+))
 MANUAL_PASS_DECISIONS = frozenset(("verified", "not_applicable"))
 MANUAL_DECISIONS = frozenset(("verified", "not_applicable", "correction_required", "unable_to_verify"))
-MANUAL_SOURCE_REQUIRED_CHECKS = frozenset((MANUAL_CHECKLIST[1], MANUAL_CHECKLIST[2]))
+MANUAL_SOURCE_REQUIRED_CHECKS = frozenset(
+    item for category, checklist in CATEGORY_MANUAL_CHECKLISTS.items()
+    if category not in {"tool", "video"}
+    for item in checklist if any(term in item.lower() for term in (
+        "official", "eligibility", "vacancies", "fees", "age limits", "deadlines",
+        "documents", "dates", "authority", "scheme rules", "requirements",
+    ))
+)
 NO_OFFICIAL_SOURCE_CATEGORIES = frozenset(("tool", "tools", "video", "videos"))
+
+
+def manual_checklist_for(post):
+    slug = (getattr(getattr(post, "category", None), "slug", "") or "").strip().lower()
+    category = CATEGORY_ALIASES.get(slug, slug)
+    return CATEGORY_MANUAL_CHECKLISTS.get(category, DEFAULT_MANUAL_CHECKLIST)
 
 
 def source_required_for_verification(post, finding):
@@ -55,6 +136,7 @@ def source_required_for_verification(post, finding):
 
 
 def manual_check_state(post, latest):
+    checklist = manual_checklist_for(post)
     entries = latest.get(post.pk, {})
     current = {name: record for name, record in entries.items()
                if record.post_revision == post.updated_at and record.audit_version == AUDIT_VERSION}
@@ -62,7 +144,7 @@ def manual_check_state(post, latest):
     if any(record.decision == "correction_required" for record in current.values()):
         status = "Failed"
     elif all(name in current and current[name].decision in MANUAL_PASS_DECISIONS
-             for name in MANUAL_CHECKLIST):
+             for name in checklist):
         status = "Passed"
     elif current:
         status = "In Progress"
@@ -203,7 +285,8 @@ class ContentVerificationView(PrivateStaffView):
         for record in history:
             latest.setdefault(record.finding, record)
         manual_checks = []
-        for item in MANUAL_CHECKLIST:
+        checklist = manual_checklist_for(post)
+        for item in checklist:
             record = latest.get(item)
             current = bool(record and record.post_revision == post.updated_at and record.audit_version == AUDIT_VERSION)
             manual_checks.append({"item": item, "status": record.decision if current else ("stale" if record else "pending"),
@@ -211,7 +294,7 @@ class ContentVerificationView(PrivateStaffView):
                                   "created_at": record.created_at if current else None})
         return Response({"revision": post.updated_at.isoformat(), "findings": finding_list(row),
                          "exception_findings": [item for item in finding_list(row) if eligible_exception(item)],
-                         "checklist": list(MANUAL_CHECKLIST), "manual_checks": manual_checks,
+                         "checklist": list(checklist), "manual_checks": manual_checks,
                          "manual_status": manual_check_state(post, {post.pk: latest})[0],
                          "can_record": bool(row and not snapshot_stale(post, report)),
                          "history": [serialize_record(item, post.updated_at) for item in history]})

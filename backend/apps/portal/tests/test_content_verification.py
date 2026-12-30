@@ -115,6 +115,10 @@ class ContentVerificationTests(APITestCase):
 
 
     def test_adsense_dashboard_counts_current_manual_passed_posts(self):
+        Post.objects.create(category=self.post.category, slug="pending-manual-post",
+                            title_en="Pending manual post", status=Post.Status.PUBLISHED,
+                            published_at=timezone.now())
+
         from apps.portal.content_verification import manual_checklist_for
 
         checklist = manual_checklist_for(self.post)
@@ -136,6 +140,10 @@ class ContentVerificationTests(APITestCase):
             self.assertEqual(response.data["manual_verified_items"], len(checklist))
 
     def test_adsense_dashboard_counts_partial_manual_verification_as_in_progress(self):
+        Post.objects.create(category=self.post.category, slug="pending-manual-post",
+                            title_en="Pending manual post", status=Post.Status.PUBLISHED,
+                            published_at=timezone.now())
+
         from apps.portal.content_verification import manual_checklist_for
 
         item = manual_checklist_for(self.post)[0]

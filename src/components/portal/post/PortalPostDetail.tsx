@@ -43,6 +43,7 @@ import {
   CategoryBadge,
   getPortalApiUrl,
   getCategoryTitle,
+  getCategorySlugForType,
   STATIC_PORTAL_CATEGORIES,
   type Language as CategoryLanguage,
 } from "../category/CategoryGrid";
@@ -99,6 +100,7 @@ import { NewsletterSubscribeButton } from "./NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "./post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { FreshPostBadge } from "../utils/FreshPostBadge";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import { getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline, isHomepagePostVisible } from "../utils/job-deadline";
 
@@ -1745,8 +1747,8 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
     const orderKey = category;
     const categoryOrder = POST_DETAIL_SIDEBAR_CATEGORY_ORDER[orderKey];
     return categoryOrder.filter((entry) => isPortalCategoryEnabled(entry)).map((entry) => {
-      const type = categoryItemTypes[entry];
-      const matchingPosts = rowsByType.get(type) || [];
+      // Use canonical category slugs so legacy type aliases cannot hide a sidebar section.
+      const matchingPosts = data.items.filter((item) => getCategorySlugForType(item.type) === entry);
       const eligiblePosts = matchingPosts.filter((item) => String(item.id) !== String(post?.postId));
       const posts = selectSmartSidebarPosts(eligiblePosts, entry);
       const categorySlug = entry;
@@ -1763,7 +1765,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
         totalPosts: eligiblePosts.filter((item) => isHomepagePostVisible(item)).length,
       };
     }).filter((section) => section.posts.length > 0);
-  }, [category, rowsByType, language, post?.postId]);
+  }, [category, rowsByType, data.items, language, post?.postId]);
 
   const categoryPosts = useMemo(() => {
     if (category === "videos") {
@@ -3612,7 +3614,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                           key={item.id}
                         >
                           <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
-                          <span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}</span>
+                          <span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}<FreshPostBadge item={item} language={language} /></span>
                           <SidebarListingBadge item={item} language={language} />
                         </Link>
                       ))}

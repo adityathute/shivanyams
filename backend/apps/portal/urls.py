@@ -35,7 +35,7 @@ from .admin_live_views import AdminLiveWebsiteViews
 from .admin_live_terminal import AdminLiveTerminal, AdminLiveTerminalPage
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .admin_vps_health import AdminVpsHealth
-from .adsense_readiness import AdsenseReadiness
+from .adsense_readiness import AdsenseReadiness, WebsiteReadinessVerification
 from .content_verification import ContentVerificationView
 from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
 from .article_images import ArticleImageFile, ArticleImageUpload
@@ -265,6 +265,7 @@ urlpatterns = [
     path("seo/audit/<str:kind>/<int:item_id>/", PostSeoAudit.as_view(), name="post-seo-audit"),
     path("admin/seo/metrics/<str:service>/", AdminSeoMetrics.as_view(), name="admin-seo-metrics"),
     path("seo/adsense-readiness/", AdsenseReadiness.as_view(), name="adsense-readiness"),
+    path("seo/adsense-readiness/website-verification/", WebsiteReadinessVerification.as_view(), name="website-readiness-verification"),
     path("admin/seo/content-audit/", AdminContentAudit.as_view(), name="admin-content-audit"),
     path("admin/seo/content-verification/<int:post_id>/", ContentVerificationView.as_view(), name="content-verification"),
     path("seo/content-audit/post/<int:post_id>/", PublishedContentAuditDetail.as_view(), name="published-content-audit-detail"),

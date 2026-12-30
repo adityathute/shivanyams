@@ -35,6 +35,7 @@ import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config"
 import { getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { FreshPostBadge } from "../utils/FreshPostBadge";
 import { isHomepagePostVisible } from "../utils/job-deadline";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import "./../../../styles/legacy/components/portal/post/PortalPostSidebar.css";
@@ -252,20 +253,11 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
   const sidebarCategories = enabledCategoryCount > 0 && enabledCategoryCount <= 2;
 
   const sidebarCategorySections = useMemo(() => {
-    const categoryTypes = {
-      jobs: "job",
-      schemes: "scheme",
-      exams: "examination",
-      results: "result",
-      "admit-cards": "admit",
-      guides: "guide",
-      videos: "video",
-      tools: "tool",
-    } as const;
-
     return POST_DETAIL_SIDEBAR_CATEGORY_ORDER.jobs.map((slug) => {
-      const type = categoryTypes[slug];
-      const matchingPosts = activePosts.filter((item) => item.type === type);
+      // Match the public category slug, not a single legacy type spelling.
+      // This keeps canonical and legacy exam rows together and prevents a
+      // category from disappearing when API type aliases are present.
+      const matchingPosts = activePosts.filter((item) => getCategorySlugForType(item.type) === slug);
       const posts = selectSmartSidebarPosts(matchingPosts, slug, homeNow || Date.now());
       const categorySlug = slug;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
@@ -437,7 +429,7 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
                       key={item.id}
                     >
                       <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
-                      <span>{getHomePostTitle(item, selectedLanguage)}</span>
+                      <span>{getHomePostTitle(item, selectedLanguage)}<FreshPostBadge item={item} language={selectedLanguage} now={homeNow || Date.now()} /></span>
                       <SidebarListingBadge item={item} language={selectedLanguage} />
                     </Link>
                   ))}

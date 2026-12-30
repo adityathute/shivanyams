@@ -30,7 +30,8 @@ export function createAdminPostFilter<T extends AdminFilterRow>(
       if (!(updatedAt > 0 && filters.now - updatedAt <= maxAge)) return false;
     }
     if (/^#\d+$/.test(query)) return String(post.id) === query.slice(1).replace(/^0+(?=\d)/, "");
-    return !query || [post.title_en, post.title_mr, post.slug].some(value => value?.toLowerCase().includes(query));
+    const numericId = /^\d+$/.test(query) ? query.replace(/^0+(?=\d)/, "") : "";
+    return !query || (numericId !== "" && String(post.id) === numericId) || [post.title_en, post.title_mr, post.slug].some(value => value?.toLowerCase().includes(query));
   };
 }
 

@@ -245,7 +245,7 @@ export function UpdatesSection({
       if (excludedTypes?.includes(item.type)) return false;
       // Homepage only: hide closed applications and completed exam schedules.
       // Match existing badge semantics without excluding result statuses.
-      if (homePagination && !isHomepagePostVisible(item, publicationNow || Date.now())) return false;
+      if (homePagination && !isHomepagePostVisible(item, publicationNow)) return false;
       if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;
       if (matchesAllFields) return matchesAllFields(item);
       if (!term) return true;

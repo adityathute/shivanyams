@@ -230,3 +230,11 @@
 .content-audit-evidence .cae-tags .cae-tag-list{gap:8px}
 .content-audit-evidence .cae-tags .cae-tag-list>span{font-size:12px;padding:6px 9px}
 .content-audit-evidence .cae-tag-actions{display:flex;justify-content:flex-start}
+
+/* Explicit score and verification states in the post audit dialog. */
+.content-quality-score{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--cae-border,var(--admin-border,#e0e5ec));border-radius:9px;background:var(--cae-soft,#f4f8ff);min-width:0}
+.content-quality-score>div{display:grid;gap:3px;min-width:0}
+.content-quality-score>div>strong{font-size:20px;line-height:1.2;font-weight:750;color:var(--cae-text,var(--admin-text,#172033));font-variant-numeric:tabular-nums}
+.content-quality-score>div>small{font-size:11px;color:var(--cae-muted,var(--admin-muted,#64748b))}
+.content-quality-score>.seo-audit-status{flex:none}
+@media(max-width:560px){.content-quality-score{padding:10px 11px}.content-quality-score>div>strong{font-size:18px}}

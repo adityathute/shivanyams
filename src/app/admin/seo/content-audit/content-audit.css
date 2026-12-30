@@ -407,3 +407,23 @@
 .admin-content-audit .audit-post-name>a{display:block;white-space:normal;overflow-wrap:anywhere;}
 .admin-content-audit .audit-post-name>small{display:block;white-space:normal;overflow-wrap:anywhere;}
 @media(min-width:1101px){.admin-content-audit .audit-summary{grid-template-columns:repeat(9,minmax(0,1fr));}}
+
+
+/* Shared manual-status pill: Manual label inside, semantic text/background/border. */
+.content-audit .manual-status-pill{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:3px;
+ min-height:26px!important;width:fit-content!important;max-width:100%;
+ box-sizing:border-box;margin:0!important;padding:4px 9px!important;
+ border:1px solid color-mix(in srgb,var(--manual-status-tone) 28%,var(--audit-border))!important;
+ border-radius:7px!important;
+ color:var(--manual-status-tone)!important;
+ background:color-mix(in srgb,var(--manual-status-tone) 10%,var(--audit-surface))!important;
+ font-size:11px!important;font-weight:700!important;line-height:1.35!important;
+ text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+.content-audit .manual-status-pill[data-status="passed"]{--manual-status-tone:var(--audit-clear,#15803d);}
+.content-audit .manual-status-pill[data-status="failed"]{--manual-status-tone:var(--audit-high,#b91c1c);}
+.content-audit .manual-status-pill[data-status="pending"]{--manual-status-tone:var(--audit-review,#a16207);}
+.content-audit .manual-status-pill[data-status="in-progress"]{--manual-status-tone:var(--audit-accent,#075be8);}
+.content-audit .manual-status-pill[data-status="needs-recheck"]{--manual-status-tone:var(--audit-review,#a16207);}
+.content-audit .manual-status-pill .readiness-manual-label{color:var(--audit-muted)!important;font-size:inherit;font-weight:500;}

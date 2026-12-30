@@ -9,7 +9,7 @@ import { readSeoMetricsCache, saveSeoMetricsCache, clearSeoMetricsCache } from "
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { AlertCircleIcon, ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select } from "shivanya-ui";
+import { AlertCircleIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "./index-coverage.css";

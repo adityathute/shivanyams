@@ -2562,7 +2562,7 @@ class ContentVerification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        indexes = [models.Index(fields=("post", "-id"), name="portal_content_verify_idx")]
+        indexes = (models.Index(fields=("post", "-id"), name="portal_content_verify_idx"),)
 
 
 class ContentIndexRevision(models.Model):
@@ -2578,7 +2578,7 @@ class ContentIndexKey(models.Model):
     key = models.CharField(max_length=64)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=("key", "post"), name="portal_content_key_unique")]
+        constraints = (models.UniqueConstraint(fields=("key", "post"), name="portal_content_key_unique"),)
 
 
 class ContentComparisonInvalidation(models.Model):
@@ -2613,4 +2613,4 @@ class WebsiteVerification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        indexes = [models.Index(fields=("check_key", "-id"), name="portal_site_verify_idx")]
+        indexes = (models.Index(fields=("check_key", "-id"), name="portal_site_verify_idx"),)

@@ -132,7 +132,7 @@ class AdminLiveTerminalPage(PrivateStaffView):
 
     def get(self, request):
         path = request.query_params.get("path", "")
-        if not path or len(path) > 1000 or not (path.startswith("/") or path.startswith("admin:")):
+        if not path or len(path) > 1000 or not path.startswith(("/", "admin:")):
             return Response({"detail": "Recorded destination required."}, status=400)
         web, excluded = navigation_queries(timezone.now())
         web, excluded = web.filter(path=path), excluded.filter(path=path)

@@ -6,7 +6,7 @@ import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon } from "shivanya-ui";
+import { ArrowLeftIcon, SearchIcon, HistoryIcon, EditIcon } from "shivanya-ui";
 import { PostTableSkeleton } from "../../../components/admin/PostManagementTable";
 import { StaffRevisionsSkeleton } from "../../../components/admin/StaffRouteSkeletons";
 import { StaffCategoryBadge } from "../../../components/staff/StaffPostBadges";

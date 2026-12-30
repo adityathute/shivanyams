@@ -100,7 +100,7 @@ import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "./post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
-import { getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline, isHomepagePostVisible } from "../utils/job-deadline";
 
 export type CategorySlug =
   | "jobs"
@@ -1760,7 +1760,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
           ? getCategoryTitle(categoryDefinition, language as CategoryLanguage)
           : entry,
         posts,
-        totalPosts: matchingPosts.length,
+        totalPosts: eligiblePosts.filter((item) => isHomepagePostVisible(item)).length,
       };
     }).filter((section) => section.posts.length > 0);
   }, [category, rowsByType, language, post?.postId]);

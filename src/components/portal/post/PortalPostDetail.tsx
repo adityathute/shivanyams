@@ -1765,7 +1765,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
         totalPosts: eligiblePosts.filter((item) => isHomepagePostVisible(item)).length,
       };
     }).filter((section) => section.posts.length > 0);
-  }, [category, rowsByType, data.items, language, post?.postId]);
+  }, [category, data.items, language, post?.postId]);
 
   const categoryPosts = useMemo(() => {
     if (category === "videos") {

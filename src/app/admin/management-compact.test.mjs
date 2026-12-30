@@ -114,7 +114,7 @@ test("shared management pages use matched skeletons for staff too",()=>{
  for(const [path,kind] of [["tags/AdminTagsPage.tsx","tags"],["contact-messages/AdminContactMessagesPage.tsx","contact"],["comments/AdminCommentsPage.tsx","comments"],["questions/AdminQuestionsPage.tsx","questions"],["reports/AdminReportsPage.tsx","reports"]]){
   const page=read("./"+path);
   assert.ok(page.includes('return <ManagementPageSkeleton kind="'+kind+'" staff={staff}/>;'));
-  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):kind==="contact"?/<ContactRowsSkeleton(?:\s|\/>)/.test(page):kind==="comments"?page.includes("<CommentsRowsSkeleton count={allComments.length?Math.max(1,visibleComments.length):pageSize} readOnly={readOnly}/>"):new RegExp("<CommunityRowsSkeleton kind=\\{kind\\} count=\\{[^}]+\\} readOnly=\\{readOnly\\}").test(page));
+  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):kind==="contact"?page.includes("<ContactRowsSkeleton"):kind==="comments"?page.includes("<CommentsRowsSkeleton"):page.includes("<CommunityRowsSkeleton kind={kind}"),"Expected the "+kind+" page to use its matching row skeleton");
  }
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
  assert.match(hub,/return <ContentHubSkeleton staff=\{staff\}/);

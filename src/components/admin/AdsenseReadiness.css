@@ -232,3 +232,11 @@
 [data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="unable_to_verify"],[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#94a3b8;background:#1e293b;border-color:#475569}
 [data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="not_verified"]{color:#fbbf24;background:#451a03;border-color:#92400e}
 @media(max-width:650px){.adsense-readiness .readiness-website-check-fields{grid-template-columns:minmax(0,1fr)}.adsense-readiness .readiness-website-check-fields textarea{grid-column:auto}}
+
+.adsense-readiness .readiness-website-history{border-top:1px solid var(--audit-border);padding-top:7px}
+.adsense-readiness .readiness-website-history>summary{cursor:pointer;color:var(--audit-muted);font-size:11px;font-weight:700}
+.adsense-readiness .readiness-website-history article{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--audit-border);font-size:11px}
+.adsense-readiness .readiness-website-history article strong{color:var(--audit-text)}
+.adsense-readiness .readiness-website-history article p{color:var(--audit-muted);overflow-wrap:anywhere}
+.adsense-readiness .readiness-website-history article a{color:var(--audit-accent);overflow-wrap:anywhere}
+.adsense-readiness .readiness-website-history article small{color:var(--audit-muted)}

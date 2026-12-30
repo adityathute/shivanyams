@@ -114,7 +114,7 @@ test("shared management pages use matched skeletons for staff too",()=>{
  for(const [path,kind] of [["tags/AdminTagsPage.tsx","tags"],["contact-messages/AdminContactMessagesPage.tsx","contact"],["comments/AdminCommentsPage.tsx","comments"],["questions/AdminQuestionsPage.tsx","questions"],["reports/AdminReportsPage.tsx","reports"]]){
   const page=read("./"+path);
   assert.ok(page.includes('return <ManagementPageSkeleton kind="'+kind+'" staff={staff}/>;'));
-  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):kind==="contact"?page.includes("<ContactRowsSkeleton/>"):kind==="comments"?page.includes("<CommentsRowsSkeleton readOnly={staff}/>"):page.includes("<CommunityRowsSkeleton kind={kind} readOnly={staff}/>"));
+  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):kind==="contact"?page.includes("<ContactRowsSkeleton/>"):kind==="comments"?page.includes("<CommentsRowsSkeleton readOnly={readOnly}/>"):page.includes("<CommunityRowsSkeleton kind={kind} readOnly={staff}/>"));
  }
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
  assert.match(hub,/return <ContentHubSkeleton staff=\{staff\}/);

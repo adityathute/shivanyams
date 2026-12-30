@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.content_verification import eligible_exception
+from apps.portal.content_verification import eligible_exception, source_required_for_verification
 from apps.portal.duplicate_content import AUDIT_VERSION
 from apps.portal.models import Category, ContentVerification, Post
 
@@ -124,3 +124,34 @@ class ContentVerificationTests(APITestCase):
             self.assertEqual(response.status_code, 201, response.data)
             self.assertEqual(response.data["source_url"], "")
             self.assertEqual(self.client.get(self.url).data["manual_status"], "In Progress")
+
+    def test_source_url_is_required_only_for_source_dependent_checks(self):
+        from apps.portal.content_verification import MANUAL_CHECKLIST
+
+        self.assertFalse(source_required_for_verification(self.post, MANUAL_CHECKLIST[0]))
+        self.assertTrue(source_required_for_verification(self.post, MANUAL_CHECKLIST[1]))
+        self.assertTrue(source_required_for_verification(self.post, MANUAL_CHECKLIST[2]))
+        self.post.category.slug = "tools"
+        self.assertFalse(source_required_for_verification(self.post, MANUAL_CHECKLIST[1]))
+        self.post.category.slug = "videos"
+        self.assertFalse(source_required_for_verification(self.post, MANUAL_CHECKLIST[2]))
+
+    def test_verified_editorial_check_without_source_url_is_allowed_when_not_source_dependent(self):
+        from apps.portal.content_verification import MANUAL_CHECKLIST
+
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report):
+            payload = self.payload()
+            payload.update({"finding": MANUAL_CHECKLIST[0], "decision": "verified",
+                            "source_url": "", "reason": "Reviewed the published explanation for originality and usefulness."})
+            response = self.client.post(self.url, payload, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+
+    def test_verified_official_source_check_still_requires_url(self):
+        from apps.portal.content_verification import MANUAL_CHECKLIST
+
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report):
+            payload = self.payload()
+            payload.update({"finding": MANUAL_CHECKLIST[1], "decision": "verified",
+                            "source_url": "", "reason": "Checked the links and PDFs."})
+            response = self.client.post(self.url, payload, format="json")
+            self.assertEqual(response.status_code, 400)

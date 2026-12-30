@@ -104,7 +104,7 @@ export function shouldLoadPublicPortalData(pathname: string | null): boolean {
   const admin = path === "/admin" || path.startsWith("/admin/");
 
   const staff = path === "/staff" || path.startsWith("/staff/");
-  return !staff && !admin && path.replace(/\/+$/, "") !== "/search";
+  return !staff && !admin;
 }
 
 /** Only an initial document with usable SSR content can defer revalidation.

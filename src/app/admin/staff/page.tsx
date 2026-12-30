@@ -57,8 +57,8 @@ function label(value: string) {
   return value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
 function dateLabel(value: string) { return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }); }
-function identityLabel(name: string, _id: string) {
-  const value=name.trim();
+function identityLabel(name: string, id: string) {
+  const value=name.trim() || id.trim();
   return value ? (value===value.toLocaleLowerCase()?value.replace(/(^|\s)\p{L}/gu, letter=>letter.toLocaleUpperCase()):value) : "Unknown Account";
 }
 function CategoryLabel({slug}:{slug:string}) {

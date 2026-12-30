@@ -214,7 +214,7 @@ test("Content audit uses the existing modal, centered action columns and ordered
  assert.match(page,/<PostSeoAuditModal key=\{detailTarget.target.id/);
  assert.match(page,/initialTab=\{detailTarget.tab\}/);
  assert.doesNotMatch(page,/audit-evidence-cell|setExpanded/);
- assert.match(page,/window.addEventListener\(CONTENT_AUDIT_UPDATED,onUpdated\)/);
+ assert.match(read("@/lib/admin-audit-actions.ts"),/window.addEventListener\(CONTENT_AUDIT_UPDATED,refresh\)/);
  for(const source of [page,layout]){
   assert.match(source,/<PreviewAuditScoreButtons/);
   assert.match(source,/<PreviewActionIcon name="edit"\/>/);
@@ -326,7 +326,7 @@ test("Admin and Staff pagination share first/last and labeled previous/next",()=
  assert.match(layout,/<AuditPagination disabled\/>/);
  assert.match(css,/--management-page-height:34px/);
  assert.match(css,/--management-page-height:32px/);
- for(const path of ["./AdminDashboard.tsx","./tags/AdminTagsPage.tsx","./comments/AdminCommentsPage.tsx","./contact-messages/AdminContactMessagesPage.tsx","./questions/AdminQuestionsPage.tsx","./reports/AdminReportsPage.tsx","./staff/page.tsx","./staff/ManageStaff.tsx","./notifications/ContentNotificationsWorkspace.tsx","./statistics/StatisticsRecordClient.tsx","./seo/ExternalSeoMetrics.tsx","../staff/page.tsx","../staff/revisions/page.tsx","../staff/seo/content-audit/page.tsx","../../components/admin/StaffSubmissionsPanel.tsx","../../components/admin/StaffContentWorkspace.tsx","../../components/admin/StaffStatisticsPanel.tsx","../../components/admin/ContentHubSkeleton.tsx","../../components/admin/TagsLoadingSkeleton.tsx","../../components/admin/AdminLoadingSkeleton.tsx"])assert.match(read(path),/<ManagementPaginationNav/);
+ for(const path of ["./AdminDashboard.tsx","./tags/AdminTagsPage.tsx","./comments/AdminCommentsPage.tsx","./contact-messages/AdminContactMessagesPage.tsx","./questions/AdminQuestionsPage.tsx","./reports/AdminReportsPage.tsx","./staff/page.tsx","./notifications/ContentNotificationsWorkspace.tsx","./statistics/StatisticsRecordClient.tsx","./seo/ExternalSeoMetrics.tsx","../staff/page.tsx","../staff/revisions/page.tsx","../staff/seo/content-audit/page.tsx","../../components/admin/StaffSubmissionsPanel.tsx","../../components/admin/StaffContentWorkspace.tsx","../../components/admin/StaffStatisticsPanel.tsx","../../components/admin/ContentHubSkeleton.tsx","../../components/admin/TagsLoadingSkeleton.tsx","../../components/admin/AdminLoadingSkeleton.tsx"])assert.match(read(path),/<ManagementPaginationNav/);
  for(const path of ["./AdminDashboard.tsx","./CommandTraffic.tsx","./statistics/NonPublicStatistics.tsx","./statistics/StatisticsCards.tsx","./statistics/AdvancedStatistics.tsx","../../components/admin/StaffStatisticsPanel.tsx"])assert.match(read(path),/<ManagementLocalTable/);
 });
 

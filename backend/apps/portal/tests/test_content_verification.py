@@ -88,6 +88,7 @@ class ContentVerificationTests(APITestCase):
             self.assertEqual(response.data["manual_status"], "Pending")
             checklist = response.data["checklist"]
             self.assertEqual(len(checklist), 8)
+            self.assertIn("Official recruitment notification", checklist[1])
             payload = self.payload()
             payload["decision"] = "verified"
             payload["reason"] = "Checked against the current official notice and rendered page."
@@ -126,15 +127,16 @@ class ContentVerificationTests(APITestCase):
             self.assertEqual(self.client.get(self.url).data["manual_status"], "In Progress")
 
     def test_source_url_is_required_only_for_source_dependent_checks(self):
-        from apps.portal.content_verification import MANUAL_CHECKLIST
+        from apps.portal.content_verification import manual_checklist_for
 
-        self.assertFalse(source_required_for_verification(self.post, MANUAL_CHECKLIST[0]))
-        self.assertTrue(source_required_for_verification(self.post, MANUAL_CHECKLIST[1]))
-        self.assertTrue(source_required_for_verification(self.post, MANUAL_CHECKLIST[2]))
+        checklist = manual_checklist_for(self.post)
+        self.assertFalse(source_required_for_verification(self.post, checklist[0]))
+        self.assertTrue(source_required_for_verification(self.post, checklist[1]))
+        self.assertTrue(source_required_for_verification(self.post, checklist[2]))
         self.post.category.slug = "tools"
-        self.assertFalse(source_required_for_verification(self.post, MANUAL_CHECKLIST[1]))
+        self.assertFalse(source_required_for_verification(self.post, checklist[1]))
         self.post.category.slug = "videos"
-        self.assertFalse(source_required_for_verification(self.post, MANUAL_CHECKLIST[2]))
+        self.assertFalse(source_required_for_verification(self.post, checklist[2]))
 
     def test_verified_editorial_check_without_source_url_is_allowed_when_not_source_dependent(self):
         from apps.portal.content_verification import MANUAL_CHECKLIST
@@ -155,3 +157,17 @@ class ContentVerificationTests(APITestCase):
                             "source_url": "", "reason": "Checked the links and PDFs."})
             response = self.client.post(self.url, payload, format="json")
             self.assertEqual(response.status_code, 400)
+
+    def test_category_checklists_are_short_and_specific_for_tools_and_videos(self):
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report):
+            for slug, expected_count, expected_phrase in (
+                ("tools", 4, "Tool opens"),
+                ("videos", 4, "Video opens"),
+            ):
+                self.post.category.slug = slug
+                response = self.client.get(self.url)
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(len(response.data["checklist"]), expected_count)
+                self.assertTrue(response.data["checklist"][0].startswith(expected_phrase))
+                self.assertEqual(len(response.data["manual_checks"]), expected_count)
+                self.assertEqual(response.data["manual_status"], "Pending")

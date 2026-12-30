@@ -53,6 +53,28 @@ class ContentVerificationTests(APITestCase):
             row = self.client.get(reverse("adsense-readiness")).data["posts"][0]
             self.assertEqual(row["findings"][0]["status"], "review_required")
 
+    def test_stale_priority_is_kept_separate_from_freshness_and_new_posts_are_counted(self):
+        Post.objects.create(category=self.post.category, slug="new-published-post",
+                            title_en="New published post", status=Post.Status.PUBLISHED,
+                            published_at=timezone.now())
+        report = {"audit_version": AUDIT_VERSION,
+                  "checked_at": (timezone.now() - timedelta(days=1)).isoformat(),
+                  "compared_published_posts": 1,
+                  "rows": [{"post_id": self.post.pk, "priority": "High",
+                            "issues": "Placeholder title (en)"}]}
+        with patch("apps.portal.admin_content_audit.saved_report", return_value=report), \
+             patch("apps.portal.content_verification.snapshot_stale", return_value=True), \
+             patch("apps.portal.incremental_audit.current_results", return_value={}):
+            response = self.client.get(reverse("admin-content-audit"))
+        self.assertEqual(response.status_code, 200, response.data)
+        saved = response.data["report"]
+        self.assertEqual(saved["review_counts"]["High"], 1)
+        self.assertEqual(saved["freshness_counts"]["Stale"], 1)
+        self.assertEqual(saved["current_published_posts"], 2)
+        self.assertEqual(saved["not_checked_posts"], 1)
+        self.assertEqual(saved["rows"][0]["review_status"], "High")
+        self.assertEqual(saved["rows"][0]["freshness_status"], "Stale")
+
     def test_non_admin_and_non_exception_findings(self):
         self.assertFalse(eligible_exception("Missing title"))
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))

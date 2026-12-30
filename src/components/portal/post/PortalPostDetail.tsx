@@ -3586,7 +3586,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                     <span className="post-sidebar-category-count">{suggestedPosts.filter(row => !previewItem || row.path !== "videos").length}</span>
                   </div>
                   <div className="post-sidebar-category-list">
-                    {suggestedPosts.filter(row => !previewItem || row.path !== "videos").map(({item, path}) => <Link className="post-sidebar-category-link" key={item.id} href={`/${path}/${item.slug || createPostSlug(item.title)}`}>
+                    {suggestedPosts.filter(row => !previewItem || row.path !== "videos").map(({item, path}) => <Link className={`post-sidebar-category-link post-sidebar-category-${path}`} key={item.id} href={`/${path}/${item.slug || createPostSlug(item.title)}`}>
                       <CategoryBadge category={path} label="" toolKey={item.tool_details?.tool_key ?? null} />
                       <span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}<FreshPostBadge item={item} language={language} /></span>
                       <SidebarListingBadge item={item} language={language} />

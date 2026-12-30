@@ -1,16 +1,14 @@
 """Advisory AdSense readiness, not a Google approval score."""
 from collections import Counter, defaultdict
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
-
 from django.utils.dateparse import parse_datetime
+from django.utils.text import slugify
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from .admin_content_audit import saved_report, staff_safe_row
-from .duplicate_content import AUDIT_VERSION
-from .editorial_quality import editorial_severity
-from .models import ContentVerification, Post, WebsiteVerification
 from .content_verification import (
     MANUAL_CHECKLIST,
     local_evidence_current,
@@ -18,10 +16,12 @@ from .content_verification import (
     manual_checklist_for,
     resolves_finding,
 )
+from .duplicate_content import AUDIT_VERSION
+from .editorial_quality import editorial_severity
+from .models import ContentVerification, Post, WebsiteVerification
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
-from django.utils.text import slugify
 
 POLICIES = {
     "publisher": "https://support.google.com/publisherpolicies/answer/10502938",

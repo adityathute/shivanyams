@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta, timezone
+
 from django.test import SimpleTestCase
 
-from apps.portal.content_verification import local_evidence_current, unchanged_factual_document
+from apps.portal.content_verification import (
+    local_evidence_current,
+    unchanged_factual_document,
+)
 from apps.portal.duplicate_content import AUDIT_VERSION
 
 

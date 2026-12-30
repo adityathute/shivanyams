@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models.signals import post_save, pre_delete
 from django.dispatch import receiver
 
-from .models import Post, ContentIndexKey
+from .models import ContentIndexKey, Post
 
 logger = logging.getLogger(__name__)
 

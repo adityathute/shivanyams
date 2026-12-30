@@ -6,7 +6,10 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.content_verification import eligible_exception, source_required_for_verification
+from apps.portal.content_verification import (
+    eligible_exception,
+    source_required_for_verification,
+)
 from apps.portal.duplicate_content import AUDIT_VERSION
 from apps.portal.models import Category, ContentVerification, Post
 

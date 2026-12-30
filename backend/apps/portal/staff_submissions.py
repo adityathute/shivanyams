@@ -54,7 +54,7 @@ from .serializers import (
     RelatedPostSerializer,
 )
 from .staff_dashboard import PrivateStaffView, current_staff
-from .staff_management import PrivateAdminView, page_number, management_page_size
+from .staff_management import PrivateAdminView, management_page_size, page_number
 from .workflow import (
     is_public_workflow_post,
     propagate_parent_publication,

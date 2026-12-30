@@ -3,11 +3,22 @@ from collections import OrderedDict
 from hashlib import sha256
 
 from django.db import transaction
-from django.db.models import F, Count, Q
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
-from .duplicate_content import LANGUAGES, WORKFLOW, narrative_signature, substantial_passage, title_signature
-from .models import ContentComparisonInvalidation, ContentIndexKey, ContentIndexRevision, Post
+from .duplicate_content import (
+    LANGUAGES,
+    WORKFLOW,
+    narrative_signature,
+    substantial_passage,
+    title_signature,
+)
+from .models import (
+    ContentComparisonInvalidation,
+    ContentIndexKey,
+    ContentIndexRevision,
+    Post,
+)
 from .post_table_metadata import normalize
 from .public_content import public_post_filter
 
@@ -152,7 +163,10 @@ def compare_document(category, data, post_id=0, signature_cache=None):
     exact_pairs = set(matches.filter(post_id__in=candidate_ids, key__in=[key for key, item in keys.items() if item["kind"] == "narrative"]).values_list("post_id", "key"))
     exact_languages = {(pk, keys[key]["language"]) for pk, key in exact_pairs}
     near = []
-    from .management.commands.audit_published_content import audit_post_document, published_audit_posts
+    from .management.commands.audit_published_content import (
+        audit_post_document,
+        published_audit_posts,
+    )
     cache = signature_cache if signature_cache is not None else CandidateSignatures()
     candidates = list(current.filter(pk__in=candidate_ids).values_list("pk", "updated_at", "category__slug"))
     # Skip serialization entirely when no non-exact language can be compared.

@@ -10,7 +10,6 @@ from django.http import StreamingHttpResponse
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
-from .staff_management import management_page_size
 
 from .achievement_calculations import measurement, website_measurements
 from .achievement_external import optional_search_measurements
@@ -34,6 +33,7 @@ from .models import (
 from .permissions import IsPortalAdmin
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff
+from .staff_management import management_page_size
 from .statistics_auth import auth_statistics
 
 

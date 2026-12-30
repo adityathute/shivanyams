@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import label, post_label, pending_version, version_label
+from .content_versions import label, pending_version, post_label, version_label
 from .models import Post, StaffSubmission
 from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, revision_seo_payload

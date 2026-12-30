@@ -6,11 +6,18 @@ import os
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from subprocess import CompletedProcess
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
-from subprocess import CompletedProcess
 
-from apps.portal.vps_health import cpu_percent, network_rates, docker_services, nginx_service, read_snapshot, write_snapshot
+from apps.portal.vps_health import (
+    cpu_percent,
+    docker_services,
+    network_rates,
+    nginx_service,
+    read_snapshot,
+    write_snapshot,
+)
 
 
 class VpsHealthTests(TestCase):

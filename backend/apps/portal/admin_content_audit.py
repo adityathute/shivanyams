@@ -19,6 +19,7 @@ from .content_audit_score import (
     content_audit_summary,
     saved_score_index,
 )
+from .content_versions import latest_pending_rows, pending_version
 from .duplicate_content import AUDIT_VERSION
 from .management.commands.audit_published_content import (
     AuditCapacityError,
@@ -27,7 +28,6 @@ from .management.commands.audit_published_content import (
     build_published_audit,
 )
 from .models import ContentComparisonInvalidation, Post, SeoMeasurement, StaffSubmission
-from .content_versions import pending_version, latest_pending_rows
 from .permissions import IsPortalAdmin
 from .post_table_metadata import DETAILS
 from .public_content import public_post_filter
@@ -292,8 +292,8 @@ class ContentItemAudit(PrivateStaffView):
             if individual == "1":
                 result = document_result(post, pending)
                 if admin:
-                    from .incremental_audit import calculate, refresh_post
                     from .content_index import published
+                    from .incremental_audit import calculate, refresh_post
                     result = refresh_post(post) if pending is None and published().filter(pk=post.pk).exists() else calculate(post, pending)
                 return Response({**result, "snapshot": False,
                                  "can_refresh_catalogue": False,

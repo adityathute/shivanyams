@@ -11,8 +11,8 @@ from urllib.parse import parse_qs, urlsplit
 from django.core.cache import cache
 from django.utils.dateparse import parse_datetime
 
-from .models import Post
 from .content_versions import latest_pending_rows
+from .models import Post
 
 DETAILS = {
     "jobs": ("job_details", "department designation post_details educational_qualification selection_process exam_pattern syllabus posts"),

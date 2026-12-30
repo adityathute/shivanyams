@@ -3,9 +3,14 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from .content_audit_score import content_audit_score
-from .content_index import INDEX_VERSION, compare_document, published, pending_index, obsolete_index
+from .content_index import (
+    INDEX_VERSION,
+    compare_document,
+    obsolete_index,
+    pending_index,
+    published,
+)
 from .duplicate_content import AUDIT_VERSION, comparison_findings
-
 from .editorial_quality import editorial_priority
 from .models import ContentComparisonInvalidation, ContentIncrementalAudit
 
@@ -13,7 +18,10 @@ RESULT_VERSION = 2
 
 
 def calculate(post, pending=None, signature_cache=None):
-    from .management.commands.audit_published_content import audit_post_document, audit_rows
+    from .management.commands.audit_published_content import (
+        audit_post_document,
+        audit_rows,
+    )
     started = timezone.now()
     data = audit_post_document(post)
     if pending:
@@ -39,6 +47,7 @@ def calculate(post, pending=None, signature_cache=None):
 
 def refresh_post(post, signature_cache=None):
     from django.db import transaction
+
     from .models import Post
     # Capture before comparison; concurrent changes after this stamp remain stale.
     started = timezone.now()

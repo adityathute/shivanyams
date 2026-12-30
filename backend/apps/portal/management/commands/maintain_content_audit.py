@@ -4,7 +4,12 @@ from time import monotonic
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
-from apps.portal.content_index import CandidateSignatures, index_post, pending_index, obsolete_index
+from apps.portal.content_index import (
+    CandidateSignatures,
+    index_post,
+    obsolete_index,
+    pending_index,
+)
 from apps.portal.incremental_audit import pending_posts, refresh_post
 
 LOCK = 8312041202

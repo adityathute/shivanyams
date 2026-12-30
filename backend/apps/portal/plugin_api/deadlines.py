@@ -1,5 +1,6 @@
 """Read-only application status; use the Indian local clock for notices."""
 from zoneinfo import ZoneInfo
+
 from django.db.models import (
     Case,
     CharField,

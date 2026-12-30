@@ -29,8 +29,8 @@ from apps.portal.content_quality_checks import (
 from apps.portal.content_value import practical_value_notes, value_notes
 from apps.portal.duplicate_content import (
     AUDIT_VERSION,
-    duplicate_evidence,
     comparison_findings,
+    duplicate_evidence,
     narrative_signature,
     substantial_passage,
     title_signature,

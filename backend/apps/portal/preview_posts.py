@@ -4,7 +4,13 @@ from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import label, live_label, post_label, pending_versions, latest_pending_rows
+from .content_versions import (
+    label,
+    latest_pending_rows,
+    live_label,
+    pending_versions,
+    post_label,
+)
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView

@@ -4,10 +4,10 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.portal.content_index import CandidateSignatures, index_post, compare_document
-from apps.portal.incremental_audit import calculate, refresh_post, current_results
+from apps.portal.content_index import CandidateSignatures, compare_document, index_post
+from apps.portal.incremental_audit import calculate, current_results, refresh_post
 from apps.portal.management.commands.audit_published_content import audit_rows
-from apps.portal.models import Category, Post, ContentComparisonInvalidation
+from apps.portal.models import Category, ContentComparisonInvalidation, Post
 
 
 class IncrementalParityTests(TestCase):

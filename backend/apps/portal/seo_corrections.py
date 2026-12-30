@@ -18,8 +18,8 @@ from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
-from .staff_submissions import access, permitted_target
 from .staff_management import management_page_size
+from .staff_submissions import access, permitted_target
 
 FIELDS = ("meta_title_en", "meta_title_mr", "meta_title_hi", "meta_description_en",
           "meta_description_mr", "meta_description_hi", "meta_keywords")

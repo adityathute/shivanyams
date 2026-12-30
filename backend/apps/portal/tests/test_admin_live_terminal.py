@@ -1,5 +1,6 @@
 from django.urls import reverse
 from rest_framework.test import APITestCase
+
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import ExcludedTrafficEvent, WebsiteView, WebsiteVisitor
 from apps.portal.visitor_analytics import account_key

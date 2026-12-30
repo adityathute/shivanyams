@@ -10,8 +10,8 @@ from django.db.models import Count
 from django.utils import timezone
 from rest_framework.response import Response
 
-from .models import Post
 from .live_navigation_scope import navigation_queries
+from .models import Post
 from .permissions import IsPortalAdmin
 from .staff_dashboard import PrivateStaffView
 from .statistics_scope import tag_rows

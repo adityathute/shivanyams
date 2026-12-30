@@ -22,7 +22,7 @@ from .models import (
 )
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView
-from .staff_management import page_number, management_page_size
+from .staff_management import management_page_size, page_number
 from .staff_submissions import access
 
 

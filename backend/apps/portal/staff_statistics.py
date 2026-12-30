@@ -38,7 +38,7 @@ from .models import (
 )
 from .staff_access import valid_identity, website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
-from .staff_management import PrivateAdminView, page_number, management_page_size
+from .staff_management import PrivateAdminView, management_page_size, page_number
 from .staff_submissions import STATUSES
 from .visitor_analytics import VisitorAnalytics
 

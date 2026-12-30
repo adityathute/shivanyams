@@ -1,8 +1,10 @@
 """Bounded process-local cache for public, non-time-sensitive plugin responses."""
 import hashlib
 import json
+
 from django.core.cache import caches
 from django.db.models import Q
+
 from ..models import (
     Category,
     ImportantLink,

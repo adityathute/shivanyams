@@ -14,7 +14,7 @@ const source = await readFile(new URL("./job-deadline.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { sortAdmitCards, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline, getJobListingBadge } = await import(
+const { sortAdmitCards, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline, getJobListingBadge, isHomepagePostVisible } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -203,4 +203,20 @@ test("availability respects inherited dates, revised schedules and download expi
   ].map(row => ({ ...row, admit_card_details: details }));
   rows.push(card(6, day("2026-12-21")));
   assert.deepEqual(sortAdmitCards(rows, "available", noon).map(row => row.id), [2, 1]);
+});
+
+test("scheme deadlines and homepage filtering preserve open and unknown posts", () => {
+ const now = Date.parse("2026-12-30T05:30:00Z");
+ const scheme = date => ({type:"scheme", important_dates:[{date_type:"application_end",date_format:"single",date}]});
+ assert.equal(getWorkflowListingDate(scheme("2027-07-31"),"en",now).label,"Last Date");
+ assert.equal(getWorkflowListingDate(scheme("2026-12-31"),"en",now).label,"Closing Soon");
+ assert.equal(isHomepagePostVisible(scheme("2026-12-29"),now),false);
+ assert.equal(isHomepagePostVisible(scheme("2026-12-30"),now),true);
+ assert.equal(isHomepagePostVisible({type:"scheme",scheme_details:{scheme_status:"ongoing"}},now),true);
+ assert.equal(isHomepagePostVisible({type:"scheme",scheme_details:{scheme_status:"closed"}},now),false);
+ assert.equal(isHomepagePostVisible({type:"job",end_date:"2026-12-29"},now),false);
+ assert.equal(isHomepagePostVisible({type:"job",important_dates:[{date_type:"application_end",date_format:"single",date:"2026-12-30",time:"10:59"}]},now),false);
+ assert.equal(isHomepagePostVisible({type:"admit",admit_card_details:{examination_date:"2026-12-27"}},now),false);
+ assert.equal(isHomepagePostVisible({type:"admit",important_dates:[{date_type:"exam_date",date_format:"range",start_date:"2026-12-03",end_date:"2026-12-31"}]},now),true);
+ assert.equal(isHomepagePostVisible({type:"result",end_date:"2026-12-01"},now),true);
 });

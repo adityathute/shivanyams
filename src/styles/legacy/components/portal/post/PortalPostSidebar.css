@@ -144,11 +144,11 @@
   height: 15px;
 }
 
-.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon):not(.updates-fresh-badge) {
   flex: 1 1 auto;
 }
 
-.right-column .post-sidebar-category-link:hover > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+.right-column .post-sidebar-category-link:hover > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon):not(.updates-fresh-badge) {
   color: inherit;
 }
 
@@ -608,11 +608,17 @@
 
 .right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
   .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
-  flex: 0 0 clamp(126px, 42%, 164px);
-  width: auto;
+  flex: 0 1 124px;
+  width: 124px;
   min-width: 0;
-  max-width: none;
+  max-width: 124px;
 }
+.post-sidebar-category-link > .updates-fresh-badge {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-inline-start: 0;
+}
+
 
 .right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
   .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date {

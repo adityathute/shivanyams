@@ -126,7 +126,12 @@
 @media(min-width:851px){.adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr));}}
 
 
-/* Manual verification status remains plain text with no badge or status color. */
-.adsense-readiness .readiness-row-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.adsense-readiness .readiness-manual-status{display:inline;font-size:11px;font-weight:600;line-height:1.35;white-space:nowrap;color:var(--audit-text)}
-@media(max-width:650px){.adsense-readiness .readiness-row-meta{align-items:flex-end;gap:4px}.adsense-readiness .readiness-manual-status{font-size:10px}}
+/* Manual label is neutral; only the status value carries the shared semantic color. */
+.adsense-readiness .readiness-manual-label{display:inline;color:var(--audit-muted);font-size:11px;font-weight:500;line-height:1.35;white-space:nowrap}
+.adsense-readiness .readiness-manual-status{display:inline;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap}
+.adsense-readiness .readiness-manual-status[data-status="passed"]{color:var(--audit-clear,#15803d)}
+.adsense-readiness .readiness-manual-status[data-status="failed"]{color:var(--audit-high,#b91c1c)}
+.adsense-readiness .readiness-manual-status[data-status="pending"]{color:var(--audit-review,#a16207)}
+.adsense-readiness .readiness-manual-status[data-status="in-progress"]{color:var(--audit-accent,#075be8)}
+.adsense-readiness .readiness-manual-status[data-status="needs-recheck"]{color:var(--audit-review,#a16207)}
+@media(max-width:650px){.adsense-readiness .readiness-manual-label,.adsense-readiness .readiness-manual-status{font-size:10px}}

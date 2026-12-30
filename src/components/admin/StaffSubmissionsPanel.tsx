@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { AdminNotificationCount } from "./AdminNotificationCount";
 import { useAuth } from "shivanya-auth";
-import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon, ArrowLeftIcon, ClipboardIcon, ChevronLeftIcon, ChevronRightIcon, Input, Select, PlusIcon, EditIcon, FileTextIcon } from "shivanya-ui";
+import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon, ArrowLeftIcon, ClipboardIcon, Input, Select, PlusIcon, EditIcon, FileTextIcon } from "shivanya-ui";
 import StaffDocumentEditor from "./StaffDocumentEditor";
 import { ImportPostButton } from "./PostTransfer";
 import { StaffLoadingFooter } from "./AdminLoadingSkeleton";

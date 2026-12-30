@@ -116,3 +116,9 @@
 .adsense-readiness .readiness-skeleton-row .management-bone-wrap{display:inline-flex;align-items:center;max-width:100%;vertical-align:middle}
 .adsense-readiness .readiness-skeleton-row>summary>span:first-child strong>.management-bone-wrap{width:100%}
 .adsense-readiness .readiness-note-skeleton{display:grid;gap:4px;min-height:2.4em}
+
+
+/* Twelve readiness metrics: two balanced rows of six on desktop. */
+.adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr));}
+@media(max-width:850px){.adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr));}}

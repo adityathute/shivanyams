@@ -37,7 +37,7 @@ import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
 import { PortalEmptyState } from "../category/PortalEmptyState";
-import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, getJobListingBadge, getWorkflowListingDate, isHomepagePostVisible } from "../utils/job-deadline";
 import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
 import { paginateLatestUpdates, sortLatestUpdates, sortUpdatesByMode, isUpdateSortMode, isNewlyPublished, UPDATE_SORT_STORAGE_KEY, type UpdateSortMode } from "../utils/latest-updates-sort";
@@ -155,7 +155,7 @@ export function UpdatesSection({
   const [sortMode, setSortMode] = useState<UpdateSortMode>("published");
   const [publicationNow, setPublicationNow] = useState(0);
   useEffect(() => {
-    if (!showSort) return;
+    if (!showSort && !homePagination) return;
     const refreshTime = () => setPublicationNow(Date.now());
     const initial = window.setTimeout(() => {
       try {
@@ -166,7 +166,7 @@ export function UpdatesSection({
     }, 0);
     const interval = window.setInterval(refreshTime, 60_000);
     return () => { window.clearTimeout(initial); window.clearInterval(interval); };
-  }, [showSort]);
+  }, [showSort, homePagination]);
   const sortLabels = {
     en: { published: "Latest Published", updated: "Recently Updated", dates: "Important Dates", popular: "Most Viewed", label: "Sort updates" },
     mr: { published: "नवीन प्रकाशित", updated: "नुकतेच अद्ययावत", dates: "महत्त्वाच्या तारखा", popular: "सर्वाधिक पाहिलेले", label: "अपडेट क्रम" },
@@ -245,11 +245,7 @@ export function UpdatesSection({
       if (excludedTypes?.includes(item.type)) return false;
       // Homepage only: hide closed applications and completed exam schedules.
       // Match existing badge semantics without excluding result statuses.
-      if (homePagination && (!showSort || sortMode === "dates")) {
-        if (item.type === "job" && getJobListingBadge(item, language)?.kind === "closed") return false;
-        if ((item.type === "exam" || item.type === "examination" || item.type === "admit") &&
-            getWorkflowListingDate(item, language)?.status === "expired") return false;
-      }
+      if (homePagination && !isHomepagePostVisible(item, publicationNow || Date.now())) return false;
       if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;
       if (matchesAllFields) return matchesAllFields(item);
       if (!term) return true;
@@ -257,7 +253,7 @@ export function UpdatesSection({
       return [getItemTitle(item, language), getItemDescription(item, language), getItemCategory(item, language)]
         .some((value) => value.toLocaleLowerCase().includes(term));
     });
-  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination, showSort, sortMode, serverSearch, currentRemote]);
+  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination, publicationNow, serverSearch, currentRemote]);
 
   const filterCounts = useMemo(() => {
     const byType = new Map<ItemType, number>();

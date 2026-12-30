@@ -50,7 +50,7 @@ function Bone({width="70%",height="12px"}:{width?:string;height?:string}={}){
   return <span className="admin-post-placeholder audit-loading-bone" style={{width,height}} aria-hidden="true"/>;
 }
 export function AuditSummarySkeleton(){
-  return <><div className="audit-summary admin-post-skeleton" aria-busy="true">{["Published posts","Snapshot audited",...AUDIT_PRIORITIES,"Resolved manually","Stale evidence","Not checked","Normalized tags"].map(label=><div className="audit-stat" key={label}><small>{label}</small><strong><Bone width="48px" height="1em"/></strong></div>)}</div><p className="audit-note audit-loading-date admin-post-skeleton"><Bone width="300px"/></p></>;
+  return <><div className="audit-summary admin-post-skeleton" aria-busy="true">{["Published posts","Snapshot audited",...AUDIT_PRIORITIES,"Resolved manually","Stale evidence","Missing snapshot rows","Normalized tags"].map(label=><div className="audit-stat" key={label}><small>{label}</small><strong><Bone width="48px" height="1em"/></strong></div>)}</div><p className="audit-note audit-loading-date admin-post-skeleton"><Bone width="300px"/></p></>;
 }
 export function AuditPostHeaders({sort=null,onSort,disabled=false}:{sort?:AuditSort;onSort?:(field:AuditSortField)=>void;disabled?:boolean}={}){
   return <><th scope="col">Post</th><th scope="col">Category</th>{([["Priority","priority"],["Repeated","repeated"],["Tags","tags"]] as const).map(([label,field])=><PostSortHeader key={field} label={label} direction={auditSortDirection(sort,field)} disabled={disabled} onClick={()=>onSort?.(field)}/>)}<th scope="col">Actions</th></>;

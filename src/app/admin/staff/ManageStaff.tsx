@@ -43,7 +43,7 @@ const PERMISSION_LABELS: Record<string, string> = {
 function label(value: string) {
   return value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
-function identityLabel(name: string, _id: string) { return accountDisplayName(name); }
+function identityLabel(name: string, id: string) { return accountDisplayName(name || id); }
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Request failed."; }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -54,23 +54,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error(detail || "Request failed (" + response.status + ").");
   }
   return data as T;
-}
-
-function usePage<T>(path: string | null, revision: number) {
-  const key = path === null ? null : path + "#" + revision;
-  const [result, setResult] = useState<{ key: string; data: T | null; error: string } | null>(null);
-  useEffect(() => {
-    if (path === null || key === null) return;
-    const controller = new AbortController();
-    request<T>(path, { signal: controller.signal }).then(data => {
-      if (!controller.signal.aborted) setResult({ key, data, error: "" });
-    }).catch(error => {
-      if (!controller.signal.aborted) setResult({ key, data: null, error: errorMessage(error) });
-    });
-    return () => controller.abort();
-  }, [path, key]);
-  const current = result?.key === key ? result : null;
-  return { data: current?.data ?? null, error: current?.error ?? "", loading: key !== null && !current };
 }
 
 function toggleValue(values: string[], value: string) { return values.includes(value) ? values.filter(item => item !== value) : [...values, value]; }

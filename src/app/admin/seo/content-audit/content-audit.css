@@ -274,3 +274,28 @@
 
 .content-audit .audit-freshness-note{display:block;margin-top:5px;color:var(--audit-muted);font-size:10px;line-height:1.4;white-space:normal}
 .content-audit .audit-priority[data-priority="High"]+.audit-freshness-note{color:var(--audit-high)}
+
+
+/* TASK-009: keep audit priority separate from editorial/manual status. */
+.admin-content-audit .audit-post-table {min-width:1080px;}
+.admin-content-audit .audit-post-table th:nth-child(4),
+.admin-content-audit .audit-post-table td:nth-child(4) {width:92px;text-align:center;}
+.admin-content-audit .audit-post-table th:nth-child(5),
+.admin-content-audit .audit-post-table td:nth-child(5) {width:190px;text-align:center;}
+.admin-content-audit .audit-post-table th:nth-child(6),
+.admin-content-audit .audit-post-table td:nth-child(6) {width:90px;text-align:center;}
+.admin-content-audit .audit-post-table th:nth-child(7),
+.admin-content-audit .audit-post-table td:nth-child(7) {width:68px;text-align:center;}
+.admin-content-audit .audit-post-table th:nth-child(8),
+.admin-content-audit .audit-post-table td:nth-child(8) {width:210px;text-align:center;}
+.admin-content-audit .audit-status-cell {display:table-cell;vertical-align:middle;text-align:center;}
+.admin-content-audit .audit-status-cell > .audit-status-badge {display:table;width:max-content;max-width:100%;margin:2px auto;}
+.admin-content-audit .audit-status-badge {box-sizing:border-box;padding:4px 7px;border-radius:6px;border:1px solid transparent;font-size:10px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere;}
+.admin-content-audit .audit-status-badge[data-status="resolved"],
+.admin-content-audit .audit-status-badge[data-status="passed"] {color:var(--audit-clear);background:color-mix(in srgb,var(--audit-clear) 10%,var(--audit-surface));border-color:color-mix(in srgb,var(--audit-clear) 22%,var(--audit-border));}
+.admin-content-audit .audit-status-badge[data-status="in-progress"] {color:var(--audit-accent);background:color-mix(in srgb,var(--audit-accent) 10%,var(--audit-surface));border-color:color-mix(in srgb,var(--audit-accent) 22%,var(--audit-border));}
+.admin-content-audit .audit-status-badge[data-status="pending"] {color:var(--audit-muted);background:var(--audit-soft);border-color:var(--audit-border);}
+.admin-content-audit .audit-status-badge[data-status="failed"],
+.admin-content-audit .audit-status-badge[data-status="needs-recheck"] {color:var(--audit-high);background:color-mix(in srgb,var(--audit-high) 9%,var(--audit-surface));border-color:color-mix(in srgb,var(--audit-high) 22%,var(--audit-border));}
+.admin-content-audit .audit-status-cell .audit-freshness-note {text-align:center;}
+.admin-content-audit .audit-status-cell .audit-resolution-counts {justify-content:center;}

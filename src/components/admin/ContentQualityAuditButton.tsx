@@ -10,7 +10,7 @@ import type { SeoAuditTarget } from "./PostSeoAuditModal";
 import { RefreshGlyph } from "./RefreshGlyph";
 import { ModalCloseButton } from "./ModalCloseButton";
 import { ContentVerificationPanel } from "./ContentVerificationPanel";
-import { ContentAuditEvidence, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
+import { ContentAuditEvidence, auditScoreForRow, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
 
 type AuditRow = ContentAuditEvidenceRow & {priority: string};
 type IndexedComparison={published_posts:number;indexed_posts:number;coverage_complete:boolean;matched_posts:number;matches:{post_id:number;kind:string;language:string}[];evidence_limited?:boolean;near_matches?:{post_id:number;kind:string;language:string;similarity:number}[];candidate_limit_reached?:boolean;near_evidence_limited?:boolean;limitations:string};
@@ -31,6 +31,10 @@ function Findings({result, snapshot, onCorrect, editHref}: {result: Result; snap
   return <section className="seo-audit-check content-quality-findings">
     <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?(result.stale===false?"Saved catalogue snapshot":result.stale?"Outdated catalogue snapshot":"Saved snapshot; freshness unknown"):result.indexed_comparison?"Indexed exact comparison":"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
     {snapshot&&typeof result.compared_published_posts==="number"&&<p className="seo-audit-note">Catalogue snapshot: {result.compared_published_posts} published posts compared.</p>}
+    <div className="content-quality-score" aria-label="Internal advisory audit score">
+      <div><strong>{auditScoreForRow(row)===null?"—":auditScoreForRow(row)+" / 100"}</strong><small>Internal advisory score</small></div>
+      <span className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</span>
+    </div>
     {result.limitations&&<p className="seo-audit-note">{result.limitations}</p>}
     {result.cross_post_details_restricted&&<p className="seo-audit-note">Cross-post details are restricted for staff.</p>}
     {result.indexed_comparison&&<IndexedEvidence value={result.indexed_comparison}/>}

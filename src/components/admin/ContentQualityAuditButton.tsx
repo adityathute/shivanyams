@@ -122,7 +122,7 @@ export function PostContentAuditModal({target,onClose}:{target:SeoAuditTarget;on
       <div className="seo-audit-modal-body">
         <div className="seo-audit-post-meta"><div><small>{target.kind==="post"?"Post":"Submission"} #{target.id}</small><h3 className="seo-audit-post-title">{target.title}</h3></div></div>
         {error&&<p role="alert" className="admin-error">{error}</p>}
-        {!busy&&!refreshing&&result?.snapshot&&result.can_refresh_catalogue&&target.kind==="post"&&!target.preview&&<details className="content-verification-panel"><summary className="admin-secondary-button">Manual verification</summary><ContentVerificationPanel key={target.id+":"+revision} postId={target.id}/></details>}
+        {!busy&&!refreshing&&result?.snapshot&&result.can_refresh_catalogue&&target.kind==="post"&&!target.preview&&<details className="content-verification-disclosure"><summary><span>Manual verification</span><small>Record official evidence for this published revision</small></summary><ContentVerificationPanel key={target.id+":"+revision} postId={target.id} onSaved={()=>{setIndividual(false);reload();}}/></details>}
         {refreshing?<p role="status" className="seo-audit-note">Running the bounded full published catalogue audit…</p>:busy?<p role="status" className="seo-audit-note">Loading content audit…</p>:result&&<Findings result={result} snapshot={result.snapshot===true} editHref={target.editHref}/>}
 
       </div>

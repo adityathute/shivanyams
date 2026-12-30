@@ -2236,28 +2236,6 @@ export default function PostEditor({
     setActionBaselineReady(true);
   }, [editing, loading, currentSnapshot]);
 
-  async function leaveEditor() {
-    if(saveInFlightRef.current) return;
-    saveInFlightRef.current=true;
-    setNotice("");
-    setSaving(true);
-    try {
-      if (hasUnsavedChanges) {
-        if (!editing && (!currentTitle || !form.slug.trim() || slugAvailable !== true)) {
-          if (currentTitle) throw new Error("Wait until the URL slug is confirmed as available before leaving.");
-        } else {
-          await persistPost();
-        }
-      }
-      router.push(backHref);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Unable to save your changes.");
-    } finally {
-      saveInFlightRef.current=false;
-      setSaving(false);
-    }
-  }
-
   useEffect(() => {
     if (!hasUnsavedChanges && !autosaveBusy) return;
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {

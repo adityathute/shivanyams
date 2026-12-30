@@ -150,7 +150,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
         <div className="audit-stat"><small>Stale evidence</small><strong>{report.freshness_counts?.Stale??0}</strong></div>
         <div className="audit-stat"><small>Not checked</small><strong>{report.not_checked_posts??0}</strong></div>
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
-      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · {busy?"Refreshing…":error?"Refresh failed — previous snapshot retained":(report.freshness_counts?.Stale??0)+" saved rows have outdated evidence; "+(report.not_checked_posts??0)+" current published posts have no saved audit row. Refresh the catalogue to check current revisions."}</p></>}
+      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · {busy?"Refreshing…":error?"Refresh failed — previous snapshot retained":(report.freshness_counts?.Stale??0)+" saved rows have outdated evidence; "+(report.not_checked_posts??0)+" current published posts have no saved audit row. High/Review/No flags describe saved findings; stale is a separate freshness status and can overlap. Refresh the catalogue to check current revisions."}</p></>}
       {!report&&(restoring||busy)&&<AuditSummarySkeleton/>}
       <AuditLimitations/>
     </section>

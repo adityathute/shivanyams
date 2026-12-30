@@ -110,6 +110,43 @@ class ContentVerificationTests(APITestCase):
             self.assertEqual(response.data["manual_status"], "Needs Recheck")
 
 
+
+    def test_adsense_dashboard_counts_current_manual_passed_posts(self):
+        from apps.portal.content_verification import manual_checklist_for
+
+        checklist = manual_checklist_for(self.post)
+        payload = self.payload()
+        payload.update({"decision": "not_applicable", "source_url": "",
+                        "reason": "Reviewed; this item does not apply to the published post."})
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report), \
+             patch("apps.portal.adsense_readiness.saved_report", return_value=self.report):
+            for item in checklist:
+                payload["finding"] = item
+                saved = self.client.post(self.url, payload, format="json")
+                self.assertEqual(saved.status_code, 201, saved.data)
+
+            response = self.client.get(reverse("adsense-readiness"))
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(response.data["posts"][0]["manual_status"], "Passed")
+            self.assertEqual(response.data["manual_counts"]["Passed"], 1)
+            self.assertEqual(response.data["manual_counts"]["Pending"], 1)
+            self.assertEqual(response.data["manual_verified_items"], len(checklist))
+
+    def test_adsense_dashboard_counts_partial_manual_verification_as_in_progress(self):
+        from apps.portal.content_verification import manual_checklist_for
+
+        item = manual_checklist_for(self.post)[0]
+        payload = self.payload()
+        payload.update({"finding": item, "decision": "not_applicable", "source_url": "",
+                        "reason": "This item does not apply to the published post."})
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report), \
+             patch("apps.portal.adsense_readiness.saved_report", return_value=self.report):
+            self.assertEqual(self.client.post(self.url, payload, format="json").status_code, 201)
+            response = self.client.get(reverse("adsense-readiness"))
+            self.assertEqual(response.data["posts"][0]["manual_status"], "In Progress")
+            self.assertEqual(response.data["manual_counts"]["In Progress"], 1)
+            self.assertEqual(response.data["manual_counts"]["Pending"], 1)
+
     def test_manual_not_applicable_and_unable_to_verify_do_not_require_source_url(self):
         with patch("apps.portal.content_verification.saved_report", return_value=self.report):
             checklist = self.client.get(self.url).data["checklist"]

@@ -7,9 +7,9 @@ from rest_framework.response import Response
 
 from .admin_content_audit import saved_report, staff_safe_row
 from .duplicate_content import AUDIT_VERSION
-from .editorial_quality import MANUAL_EDITORIAL_CHECKS, editorial_severity
+from .editorial_quality import editorial_severity
 from .models import ContentVerification, Post
-from .content_verification import resolves_finding, local_evidence_current, manual_check_state, MANUAL_CHECKLIST
+from .content_verification import resolves_finding, local_evidence_current, manual_check_state, manual_checklist_for, MANUAL_CHECKLIST
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -76,7 +76,7 @@ def website_checks():
     ]
 
 
-def post_readiness(row, freshness, resolved=()):
+def post_readiness(row, freshness, resolved=(), manual_checks=None):
     flags = (row or {}).get("issues") or ""
     flags = flags.split(" | ") if isinstance(flags, str) else flags
     findings = []
@@ -93,7 +93,7 @@ def post_readiness(row, freshness, resolved=()):
         "status": "not_checked" if not row else "stale" if freshness == "stale"
                   else "review_required" if any(item["status"] == "review_required" for item in findings) else "manual_review_required",
         "findings": findings,
-        "manual_checks": list(MANUAL_EDITORIAL_CHECKS),
+        "manual_checks": manual_checks or [],
         "limitations": "Advisory saved evidence only; no Google approval prediction.",
     }
 
@@ -129,11 +129,21 @@ class AdsenseReadiness(PrivateStaffView):
             resolved = {finding for finding, record in latest.get(post.pk, {}).items()
                         if row and local_evidence_current(post.updated_at, checked, snapshot.get("audit_version")) and resolves_finding(record, post.updated_at)}
             bounded = indexed.get(post.pk) if not row or freshness == "stale" else None
-            manual_status, _ = manual_check_state(post, latest)
+            manual_status, current_manual = manual_check_state(post, latest)
+            manual_checks = []
+            for item in manual_checklist_for(post):
+                record = current_manual.get(item)
+                previous = latest.get(post.pk, {}).get(item)
+                manual_checks.append({
+                    "item": item,
+                    "status": record.decision if record else ("stale" if previous else "pending"),
+                    "reason": record.reason if record else "",
+                    "source_url": record.source_url if record else "",
+                })
             results.append({"incremental_summary": score_summary(bounded) if bounded else None,
                             "post_id": post.pk, "slug": post.slug, "title": post.title_en,
                             "category": post.category.slug, "manual_status": manual_status,
-                            **post_readiness(row, freshness, resolved)})
+                            **post_readiness(row, freshness, resolved, manual_checks)})
         manual_counts = Counter(row["manual_status"] for row in results)
         manual_verified_items = sum(
             1 for post_id, records in latest.items()

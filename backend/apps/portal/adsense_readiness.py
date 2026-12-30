@@ -9,7 +9,13 @@ from .admin_content_audit import saved_report, staff_safe_row
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import editorial_severity
 from .models import ContentVerification, Post
-from .content_verification import resolves_finding, local_evidence_current, manual_check_state, manual_checklist_for, MANUAL_CHECKLIST
+from .content_verification import (
+    MANUAL_CHECKLIST,
+    local_evidence_current,
+    manual_check_state,
+    manual_checklist_for,
+    resolves_finding,
+)
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff

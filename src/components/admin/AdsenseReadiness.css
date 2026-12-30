@@ -43,6 +43,19 @@
 .adsense-readiness .readiness-manual-checks>li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .adsense-readiness .readiness-verification-status{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;padding:4px 7px;border:1px solid var(--audit-border);border-radius:6px;background:var(--audit-soft);color:var(--audit-muted);font-size:10px;font-weight:650;line-height:1.4;white-space:nowrap;text-transform:capitalize}
 .adsense-readiness .readiness-verification-status::before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid currentColor;flex:none}
+.adsense-readiness .readiness-verification-status[data-status="verified"],
+.adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#15803d;background:#f0fdf4;border-color:#bbf7d0}
+.adsense-readiness .readiness-verification-status[data-status="correction_required"]{color:#dc2626;background:#fef2f2;border-color:#fecaca}
+.adsense-readiness .readiness-verification-status[data-status="stale"]{color:#c2410c;background:#fff7ed;border-color:#fed7aa}
+.adsense-readiness .readiness-verification-status[data-status="pending"]{color:#b45309;background:#fffbeb;border-color:#fde68a}
+.adsense-readiness .readiness-verification-status[data-status="unable_to_verify"]{color:#64748b;background:#f1f5f9;border-color:#cbd5e1}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="verified"],
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#4ade80;background:#052e16;border-color:#166534}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="correction_required"]{color:#f87171;background:#450a0a;border-color:#991b1b}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="stale"]{color:#fb923c;background:#431407;border-color:#9a3412}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="pending"]{color:#fbbf24;background:#451a03;border-color:#92400e}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="unable_to_verify"]{color:#94a3b8;background:#1e293b;border-color:#475569}
+
 .adsense-readiness .readiness-row-meta small{line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:850px){.adsense-readiness .readiness-manual-checks{grid-template-columns:1fr}}
 @media(max-width:650px){.adsense-readiness .readiness-evidence-grid{grid-template-columns:1fr}.adsense-readiness .readiness-evidence{padding:9px;gap:9px}.adsense-readiness .readiness-evidence-card{padding:10px}.adsense-readiness .readiness-manual-checks>li{flex-wrap:wrap;gap:6px}.adsense-readiness .readiness-row-meta{max-width:42%}}

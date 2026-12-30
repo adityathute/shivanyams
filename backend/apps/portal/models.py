@@ -2595,3 +2595,22 @@ class ContentIncrementalAudit(models.Model):
     index_version = models.PositiveIntegerField()
     audit_version = models.PositiveIntegerField()
     result = models.JSONField(default=dict)
+
+class WebsiteVerification(models.Model):
+    """Append-only evidence record for a site-wide publisher readiness check."""
+    check_key = models.SlugField(max_length=180, db_index=True)
+    group = models.CharField(max_length=120)
+    label = models.CharField(max_length=240)
+    decision = models.CharField(max_length=24, choices=[
+        ("verified", "Verified"),
+        ("correction_required", "Correction required"),
+        ("unable_to_verify", "Unable to verify"),
+        ("not_applicable", "Not applicable"),
+    ])
+    source_url = models.URLField(max_length=1000, blank=True)
+    reason = models.TextField()
+    reviewer_auth_id = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("check_key", "-id"), name="portal_site_verify_idx")]

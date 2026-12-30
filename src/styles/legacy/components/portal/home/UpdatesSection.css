@@ -1411,7 +1411,7 @@
   --home-update-date-width: 180px;
   grid-template-columns: max-content minmax(0, 1fr) var(--home-update-date-width);
   align-items: center;
-  padding-right: 5px;
+  padding-right: 16px;
 }
 .updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group,
 .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
@@ -1484,10 +1484,10 @@
     min-width: 0;
   }
   .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-has-deadline:not(:has(> .utility-tool-icon)) {
-    /* All dated homepage rows must share one axis, including long schedules. */
+    /* Keep the date axis inset consistently with the mobile row padding. */
     --home-update-date-width: clamp(126px, 40vw, 164px);
     grid-template-columns: minmax(0, 1fr) var(--home-update-date-width);
-    padding-right: 5px;
+    padding-right: 10px;
   }
   .home-updates-stretch .updates-panel-home .update-list > .update-row:not(:has(> .utility-tool-icon)) > .update-title {
     grid-column: 1;

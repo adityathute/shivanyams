@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
-import { CONTENT_AUDIT_UPDATED } from "../../lib/admin-audit-actions";
+import { CONTENT_AUDIT_UPDATED, runContentAudit } from "../../lib/admin-audit-actions";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { Select, Textarea } from "shivanya-ui";
 import "./ContentVerification.css";
@@ -26,6 +26,7 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
+  const [refreshing,setRefreshing]=useState(false);
   const [generation,setGeneration]=useState(0);
   const endpoint=getPortalApiUrl("admin/seo/content-verification/"+postId+"/");
   useEffect(()=>{
@@ -40,6 +41,19 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
     })();
     return()=>controller.abort();
   },[endpoint,generation]);
+  async function refreshCatalogue(){
+    if(refreshing||busy)return;
+    const controller=new AbortController();
+    setRefreshing(true);setError("");setNotice("");
+    try{
+      await runContentAudit(controller.signal);
+      setNotice("Catalogue refreshed. Loading the current published revision…");
+      setGeneration(value=>value+1);
+      onSaved?.();
+    }catch(err){
+      setError(err instanceof Error?err.message:"Unable to refresh the catalogue.");
+    }finally{setRefreshing(false);}
+  }
   async function save(){
     if(!report?.can_record||!finding||!reason.trim()||busy)return;
     setBusy(true);setError("");setNotice("");
@@ -57,7 +71,12 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
     <p className="audit-note">Record evidence for this published revision. Exceptions do not change the original automated score or verify Google approval.</p>
     {error&&<p role="alert" className="admin-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {!report&&!error&&<p role="status">Loading verification…</p>}
-    {report&&!report.can_record&&<p className="audit-note">Refresh the catalogue before recording a decision.</p>}
+    {report&&!report.can_record&&<div className="content-verification-stale">
+      <strong>Current revision needs a fresh catalogue check</strong>
+      <p>The saved full-catalogue evidence is older than this post revision, or this post was added after the last audit. Refresh before recording a manual decision so the finding matches the published version.</p>
+      <button type="button" className="admin-secondary-button" disabled={refreshing||busy} onClick={()=>void refreshCatalogue()}>{refreshing?"Refreshing catalogue…":"Refresh catalogue"}</button>
+    </div>}
+    {report?.can_record&&report.findings.length===0&&<p className="audit-note">No scoring findings are recorded for this post in the current catalogue snapshot. Complete the separate manual editorial checks in AdSense Readiness; there is no automated finding to resolve here.</p>}
     {report?.can_record&&report.findings.length>0&&<div className="content-verification-fields">
       <Select fullWidth size="sm" aria-label="Audit finding" value={finding} options={report.findings.map(value=>({value,label:value}))} onChange={e=>{setFinding(e.target.value);setDecision("verified");}} disabled={busy}/>
       <Select fullWidth size="sm" aria-label="Verification decision" value={decision} options={decisions.filter(d=>!["not_specified","not_applicable","context_confirmed"].includes(d.value)||report.exception_findings?.includes(finding))} onChange={e=>setDecision(e.target.value)} disabled={busy}/>
@@ -65,6 +84,6 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
       <Textarea fullWidth label="Verification reason" value={reason} maxLength={2000} rows={3} onChange={e=>setReason(e.target.value)} disabled={busy}/>
       <button type="button" className="admin-primary-button" disabled={busy||!finding||!reason.trim()||(["verified","not_specified","not_applicable","context_confirmed"].includes(decision)&&!source.trim())} onClick={()=>void save()}>{busy?"Saving…":"Save verification"}</button>
     </div>}
-    {report&&<details><summary>Verification history ({report.history.length})</summary>{report.history.map(entry=><article key={entry.id} className="content-verification-entry"><strong>{decisions.find(d=>d.value===entry.decision)?.label??entry.decision} · {entry.state}</strong><small>{entry.finding} · {new Date(entry.created_at).toLocaleString()}</small><p>{entry.reason}</p>{entry.source_url&&<a href={entry.source_url} target="_blank" rel="noopener noreferrer">Source evidence</a>}<small>Reviewer: {entry.reviewer_auth_id}</small></article>)}</details>}
+    {report&&<details className="content-verification-history"><summary>Verification history ({report.history.length})</summary>{!report.history.length&&<p className="audit-note">No manual verification decisions recorded for this post yet.</p>}{report.history.map(entry=><article key={entry.id} className="content-verification-entry"><strong>{decisions.find(d=>d.value===entry.decision)?.label??entry.decision} · {entry.state}</strong><small>{entry.finding} · {new Date(entry.created_at).toLocaleString()}</small><p>{entry.reason}</p>{entry.source_url&&<a href={entry.source_url} target="_blank" rel="noopener noreferrer">Source evidence</a>}<small>Reviewer: {entry.reviewer_auth_id}</small></article>)}</details>}
   </section>;
 }

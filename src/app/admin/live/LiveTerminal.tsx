@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
 import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
-import { count, type Row, type Snapshot } from "./terminal-types";
+import { count, type PageDetails, type Row, type Snapshot } from "./terminal-types";
 import { createDemo, speeds, demoModes, demoBudget, type DemoSpeed } from "./terminal-demo";
 import { TerminalPageDetails } from "./TerminalPageDetails";
 import { compareRecent, mergeRecent, moreTrafficOptions, type TrafficFilter } from "./terminal-filters";
@@ -20,7 +20,7 @@ export function LiveTerminalLoading(){return <main className="live-terminal"><he
 function Stream({account,demo}:{account:string;demo:boolean}){
  const router=useRouter(), viewport=useRef<HTMLDivElement>(null), tableHead=useRef<HTMLTableSectionElement>(null);
  const [rows,setRows]=useState<Row[]>([]),[capacity,setCapacity]=useState(15),[state,setState]=useState("CONNECTING"),[rate,setRate]=useState(0),[total,setTotal]=useState<number|null>(null),[fresh,setFresh]=useState(""),[duration,setDuration]=useState(350);
- const [speed,setSpeed]=useState<DemoSpeed>("slow"),[selected,setSelected]=useState<Row|null>(null);
+ const [speed,setSpeed]=useState<DemoSpeed>("slow"),[selected,setSelected]=useState<{row:Row;demoDetails?:PageDetails}|null>(null);
  const [filter,setFilter]=useState<TrafficFilter>("all");
  const [history,setHistory]=useState<{filter:TrafficFilter;rows:Row[]}|null>(null);
  const [historyState,setHistoryState]=useState<"loading"|"ready"|"error">("ready");
@@ -186,16 +186,16 @@ function Stream({account,demo}:{account:string;demo:boolean}){
   <div className="live-terminal-viewport" ref={viewport}>
    <table><colgroup><col className="lt-time"/><col className="lt-page"/><col className="lt-traffic"/><col className="lt-ip"/><col className="lt-ref"/><col className="lt-count"/><col className="lt-count"/></colgroup>
    <thead ref={tableHead}><tr>{["TIME IST","PAGE / POST","TRAFFIC","IP ADDRESS","REFERRER","PAGE VIEWS","USER VIEWS"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-   <tbody>{visible.map(row=><tr key={row.id} data-event-id={row.id} data-kind={row.traffic} className={fresh===row.id?"lt-incoming":undefined} onClick={()=>setSelected(row)}>
+   <tbody>{visible.map(row=><tr key={row.id} data-event-id={row.id} data-kind={row.traffic} className={fresh===row.id?"lt-incoming":undefined} onClick={()=>setSelected({row,demoDetails:demo?simulator.current?.details(row):undefined})}>
     <td title={dateTime.format(new Date(row.time))+" IST"}>{time(row.time)}</td>
-    <td className="lt-name"><button type="button" title={row.page+(row.path?" · "+row.path:"")} onClick={event=>{event.stopPropagation();setSelected(row);}}>{row.page}</button></td>
+    <td className="lt-name"><button type="button" title={row.page+(row.path?" · "+row.path:"")} onClick={event=>{event.stopPropagation();setSelected({row,demoDetails:demo?simulator.current?.details(row):undefined});}}>{row.page}</button></td>
     <td><Traffic row={row}/></td><td title={row.ip??"IP not retained"}>{row.ip??"-"}</td><td title={row.referrer??"Referrer not retained"}>{row.referrer??"-"}</td>
     <td className="lt-page-views">{count(row.total_views)}</td><td className="lt-user-views">{count(row.user_views)}</td>
    </tr>)}</tbody></table>
    {!visible.length&&<p className="live-terminal-wait">{state==="RECONNECTING"?"Stream unavailable; retrying":filter==="all"?"Waiting for recorded traffic":historyState==="loading"?"Loading matching records":historyState==="error"?"Matching history unavailable; retrying":"No matching recorded events; listening"}<span className="live-terminal-cursor">▌</span></p>}
   </div>
   <footer><span><span className="live-terminal-cursor">▌</span> {demo?"Simulated traffic":state==="LIVE"?"Listening for recorded events":state.toLowerCase()}</span><span>{visible.length} Rows</span></footer>
-  {selected&&<TerminalPageDetails key={selected.id} row={selected} onClose={()=>setSelected(null)} demoDetails={demo?simulator.current?.details(selected):undefined}/>}
+  {selected&&<TerminalPageDetails key={selected.row.id} row={selected.row} onClose={()=>setSelected(null)} demoDetails={selected.demoDetails}/>} 
  </main>;
 }
 export default function LiveTerminal({demo=false}:{demo?:boolean}){

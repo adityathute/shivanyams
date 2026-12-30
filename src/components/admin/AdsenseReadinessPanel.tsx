@@ -38,7 +38,9 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   const [category,setCategory]=useState("");
   const [tab,setTab]=useState<"posts"|"website"|"policies">("posts");
   const [page,setPage]=useState(0);
-  const [pageSize,setPageSize]=useState(15);\n  const [websiteDrafts,setWebsiteDrafts]=useState<Record<string,{decision:string;source_url:string;reason:string}>>({});\n  const [websiteSaving,setWebsiteSaving]=useState<string>("");
+  const [pageSize,setPageSize]=useState(15);
+  const [websiteDrafts,setWebsiteDrafts]=useState<Record<string,{decision:string;source_url:string;reason:string}>>({});
+  const [websiteSaving,setWebsiteSaving]=useState<string>("");
   useEffect(()=>{
     const controller=new AbortController();
     async function restore(){
@@ -58,6 +60,21 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   function download(){
     if(!report)return;
     downloadAdsenseReport(report);
+  }
+  async function saveWebsiteCheck(check:WebsiteCheck){
+    const draft=websiteDrafts[check.key]??{decision:check.status==="not_verified"?"verified":check.status,source_url:check.source_url??"",reason:""};
+    setWebsiteSaving(check.key);setError("");
+    try{
+      const response=await authenticatedFetch(getPortalApiUrl("seo/adsense-readiness/website-verification/"),{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({key:check.key,decision:draft.decision,source_url:draft.source_url,reason:draft.reason})
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:"Unable to save website verification.");
+      setRevision(value=>value+1);
+      setWebsiteDrafts(current=>({...current,[check.key]:{...draft,reason:""}}));
+    }catch(err){setError(err instanceof Error?err.message:"Unable to save website verification.");}
+    finally{setWebsiteSaving("");}
   }
   const rows=(report?.posts??[]).filter(row=>(filter==="all"||(filter==="high"?row.findings.some(f=>f.priority==="high"):row.status===filter))&&(!category||row.category===category)&&(!query.trim()||[row.title,row.slug,String(row.post_id)].some(s=>s.toLowerCase().includes(query.trim().toLowerCase().replace(/^#/,"")))));
   const pages=Math.max(1,Math.ceil(rows.length/pageSize)),current=Math.min(page,pages-1);

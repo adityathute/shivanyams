@@ -45,3 +45,10 @@
 .content-verification-check-item strong[data-status=verified],.content-verification-check-item strong[data-status=not_applicable]{color:#16804a}
 .content-verification-check-item strong[data-status=correction_required]{color:#b42318}
 @media(max-width:620px){.content-verification-check-item{align-items:flex-start;flex-direction:column;gap:5px}}
+
+/* Manual verification form: give the evidence, reason and primary action full width. */
+.content-verification-fields>label:has(textarea),
+.content-verification-fields>:has(textarea){grid-column:1/-1;width:100%;min-width:0}
+.content-verification-fields textarea{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.content-verification-fields .content-verification-help{color:var(--audit-muted,#64748b);font-size:11px;font-weight:400;line-height:1.45}
+.content-verification-fields>button{justify-self:stretch;width:100%;min-height:40px}

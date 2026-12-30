@@ -638,3 +638,12 @@
 
 }
 
+
+@media (max-width: 390px) {
+  .right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
+    .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+    flex-basis: 108px;
+    width: 108px;
+    max-width: 108px;
+  }
+}

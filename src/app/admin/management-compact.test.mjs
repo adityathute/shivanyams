@@ -34,11 +34,11 @@ test("remaining detailed records, achievements and VPS pages use matched loading
  assert.match(records,/StatisticsRecordPageSkeleton metric=\{metric\}/);
  assert.match(records,/RecordMobileSkeleton columns=\{columns\}/);
  const vps=read("./vps-health/VpsHealthClient.tsx");
- assert.match(vps,/management-icon-refresh/);
+ assert.match(vps,/workspace-panel-refresh/);
  assert.match(vps,/loading&&!report\?<HealthSkeleton/);
  const achievements=read("../../components/achievements/AchievementsDashboard.tsx");
  assert.match(achievements,/management-compact-header/);
- assert.match(achievements,/management-icon-refresh/);
+ assert.match(achievements,/achievement-refresh-website/);
  assert.match(achievements,/Refresh website totals/);
 });
 
@@ -114,7 +114,7 @@ test("shared management pages use matched skeletons for staff too",()=>{
  for(const [path,kind] of [["tags/AdminTagsPage.tsx","tags"],["contact-messages/AdminContactMessagesPage.tsx","contact"],["comments/AdminCommentsPage.tsx","comments"],["questions/AdminQuestionsPage.tsx","questions"],["reports/AdminReportsPage.tsx","reports"]]){
   const page=read("./"+path);
   assert.ok(page.includes('return <ManagementPageSkeleton kind="'+kind+'" staff={staff}/>;'));
-  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):page.includes('<ManagementRowsSkeleton kind="'+kind+'"/>'));
+  assert.ok(kind==="tags"?page.includes("<TagsRowsSkeleton readOnly={readOnly}/>"):kind==="contact"?page.includes("<ContactRowsSkeleton/>"):kind==="comments"?page.includes("<CommentsRowsSkeleton readOnly={staff}/>"):page.includes("<CommunityRowsSkeleton kind={kind} readOnly={staff}/>"));
  }
  const hub=read("./notifications/ContentNotificationsWorkspace.tsx");
  assert.match(hub,/return <ContentHubSkeleton staff=\{staff\}/);
@@ -162,7 +162,7 @@ test("Manage Tags skeleton shares the live table, controls and 15-row page size"
  const full=read("../../components/admin/ManagementPageSkeleton.tsx");
  for(const cls of ["admin-tags-filters","admin-tags-table-wrap","admin-tags-table","admin-tag-actions","admin-table-footer","admin-pagination"]){assert.ok(live.includes(cls));assert.ok(skeleton.includes(cls));}
  assert.match(skeleton,/TAGS_PAGE_SIZE = 15/);
- assert.match(live,/const pageSize = TAGS_PAGE_SIZE/);
+ assert.match(live,/const \[pageSize,setPageSize\]=useState\(TAGS_PAGE_SIZE\)/);\n  assert.match(live,/<ManagementPageSize value=\{pageSize\}/);
  assert.match(full,/<TagsFiltersSkeleton\/><TagsRowsSkeleton readOnly=\{staff\}\/><TagsPaginationSkeleton\/>/);
  assert.match(live,/loadingTags && !hasLoadedTags \? \(/);
  assert.match(live,/<AnimatedNumber value=\{tags.length\} fromCurrent\/>/);
@@ -214,7 +214,7 @@ test("Content audit uses the existing modal, centered action columns and ordered
  assert.match(page,/<PostSeoAuditModal key=\{detailTarget.target.id/);
  assert.match(page,/initialTab=\{detailTarget.tab\}/);
  assert.doesNotMatch(page,/audit-evidence-cell|setExpanded/);
- assert.match(read("@/lib/admin-audit-actions.ts"),/window.addEventListener\(CONTENT_AUDIT_UPDATED,refresh\)/);
+ assert.match(read("../../lib/admin-audit-actions.ts"),/window.addEventListener\(CONTENT_AUDIT_UPDATED,refresh\)/);
  for(const source of [page,layout]){
   assert.match(source,/<PreviewAuditScoreButtons/);
   assert.match(source,/<PreviewActionIcon name="edit"\/>/);

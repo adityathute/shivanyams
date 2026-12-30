@@ -35,6 +35,23 @@ MANUAL_CHECKLIST = (
 )
 MANUAL_PASS_DECISIONS = frozenset(("verified", "not_applicable"))
 MANUAL_DECISIONS = frozenset(("verified", "not_applicable", "correction_required", "unable_to_verify"))
+MANUAL_SOURCE_REQUIRED_CHECKS = frozenset((MANUAL_CHECKLIST[1], MANUAL_CHECKLIST[2]))
+NO_OFFICIAL_SOURCE_CATEGORIES = frozenset(("tool", "tools", "video", "videos"))
+
+
+def source_required_for_verification(post, finding):
+    category_slug = (getattr(getattr(post, "category", None), "slug", "") or "").strip().lower()
+    if category_slug in NO_OFFICIAL_SOURCE_CATEGORIES:
+        return False
+    if finding in MANUAL_CHECKLIST:
+        return finding in MANUAL_SOURCE_REQUIRED_CHECKS
+    normalized = finding.lower()
+    source_dependent_terms = (
+        "official link", "official source", "source url", "pdf", "eligibility",
+        "vacanc", "fee", "deadline", "closing date", "age", "authority",
+        "notification", "advertisement number", "required documents",
+    )
+    return any(term in normalized for term in source_dependent_terms)
 
 
 def manual_check_state(post, latest):
@@ -222,8 +239,8 @@ class ContentVerificationView(PrivateStaffView):
             raise ValidationError("Manual checklist decisions must be verified, not applicable, correction required or unable to verify.")
         if decision in RESOLVED and not is_manual_check and not eligible_exception(finding):
             raise ValidationError("This finding requires correction, not a missing-information exception.")
-        if decision == "verified" and not source:
-            raise ValidationError("Source evidence is required.")
+        if decision == "verified" and source_required_for_verification(post, finding) and not source:
+            raise ValidationError("An official source URL is required for this verification item.")
         if source:
             try:
                 if len(source) > 1000:

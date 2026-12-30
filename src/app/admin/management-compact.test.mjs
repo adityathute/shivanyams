@@ -272,7 +272,7 @@ test("Content Quality Audit uses preview score actions and seven matching column
  const preview=read("../../components/admin/PreviewAuditActions.tsx");
  assert.match(page,/<PreviewAuditScoreButtons seo=\{row.seo_score\} audit=\{row.audit_score\?\?null\}/);
  assert.match(page,/initialTab=\{detailTarget.tab\}/);
- assert.match(page,/colSpan=\{7\} className="audit-empty"/);
+ assert.match(page,/colSpan=\{8\} className="audit-empty"/);
  assert.match(layout,/<PreviewAuditScoreButtons disabled\/>/);
  assert.match(preview,/export function PreviewAuditScoreButtons/);
  assert.match(preview,/<PreviewAuditScoreButtons seo=\{scores.seo\} audit=\{scores.audit\}/);

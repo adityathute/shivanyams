@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SHIVANYAMS application expiry daily at 00:05 IST
+
+[Timer]
+OnCalendar=*-*-* 00:05:00 Asia/Kolkata
+AccuracySec=1s
+Persistent=true
+Unit=shivanyams-expiry.service
+
+[Install]
+WantedBy=timers.target

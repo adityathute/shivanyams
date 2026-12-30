@@ -107,3 +107,20 @@ class ContentVerificationTests(APITestCase):
             self.post.save(update_fields=["title_en", "updated_at"])
             response = self.client.get(self.url)
             self.assertEqual(response.data["manual_status"], "Needs Recheck")
+
+
+    def test_manual_not_applicable_and_unable_to_verify_do_not_require_source_url(self):
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report):
+            checklist = self.client.get(self.url).data["checklist"]
+            payload = self.payload()
+            payload.update({"finding": checklist[0], "decision": "not_applicable",
+                            "source_url": "", "reason": "This item genuinely does not apply to this post."})
+            response = self.client.post(self.url, payload, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(response.data["source_url"], "")
+            payload.update({"finding": checklist[1], "decision": "unable_to_verify",
+                            "reason": "No authoritative public source is available to verify this claim."})
+            response = self.client.post(self.url, payload, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(response.data["source_url"], "")
+            self.assertEqual(self.client.get(self.url).data["manual_status"], "In Progress")

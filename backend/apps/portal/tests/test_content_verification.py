@@ -165,6 +165,7 @@ class ContentVerificationTests(APITestCase):
                 ("videos", 4, "Video opens"),
             ):
                 self.post.category.slug = slug
+                self.post.category.save(update_fields=["slug"])
                 response = self.client.get(self.url)
                 self.assertEqual(response.status_code, 200, response.data)
                 self.assertEqual(len(response.data["checklist"]), expected_count)

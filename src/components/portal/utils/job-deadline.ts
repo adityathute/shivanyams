@@ -209,7 +209,8 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   const exam = item.type === "examination" || item.type === "exam";
   const admit = item.type === "admit";
   const result = item.type === "result";
-  if (!exam && !admit && !result) return null;
+  const scheme = item.type === "scheme";
+  if (!exam && !admit && !result && !scheme) return null;
   const answerKey = result && item.result_details?.result_type === "answer_key";
   // Admit card listings switch from the release date to the examination schedule.
   // Never interpret an unknown month/year or tentative day as an exact deadline.
@@ -316,13 +317,13 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     return { label: badge, date: displayDate, displayDate: displaySchedule || undefined,
       status, extended: false, badgeTone };
   }
-  const kind = exam ? "application_end" : answerKey ? "answer_key" : "result";
+  const kind = exam || scheme ? "application_end" : answerKey ? "answer_key" : "result";
   const entry = item.important_dates?.find(row => row.date_type === kind);
   const window = confirmedWindow(entry);
   const detailDate = result ? item.result_details?.result_date : item.end_date;
   // A confirmed detail date may replace an explicitly tentative/unknown release,
   // but never an incomplete revised date or an incomplete download range.
-  const fallbackAllowed = !entry || (!exam && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
+  const fallbackAllowed = !entry || (!exam && !scheme && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
   const date = window.date || (fallbackAllowed ? confirmedDay(detailDate) : "");
   if (!date) return null;
   if (result && !answerKey) {
@@ -366,7 +367,7 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   }
   let status: WorkflowListingDate["status"] = getJobDeadlineStatus(date, now);
   const cutoffTime = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;
-  if (exam && cutoffTime && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(cutoffTime)) {
+  if ((exam || scheme) && cutoffTime && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(cutoffTime)) {
     const cutoff = Date.parse(date + "T" + (cutoffTime.length === 5 ? cutoffTime + ":00" : cutoffTime) + "+05:30");
     if (Number.isFinite(cutoff) && now >= cutoff) status = "expired";
   }
@@ -378,8 +379,9 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
       ? status === "upcoming" ? label("Answer Key Date", "उत्तरतालिका तारीख", "उत्तर कुंजी तिथि") : label("Answer Key Released", "उत्तरतालिका प्रसिद्ध", "उत्तर कुंजी जारी")
       : status === "upcoming" ? label("Result Date", "निकालाची तारीख", "परिणाम की तिथि") : label("Result Declared", "निकाल जाहीर", "परिणाम घोषित");
   }
-  const extended = exam && window.revised && hasActiveExtendedDeadline(item, now);
-  if (exam) {
+  const extended = (exam || scheme) && window.revised && hasActiveExtendedDeadline(item, now);
+  if (exam || scheme) {
+    if (scheme && item.scheme_details?.scheme_status === "closed") status = "expired";
     // Examination listing always represents the application closing date, not the exam date.
     // Match the exclusive Jobs badge priority, including a same-day time cutoff.
     if (status === "expired") badge = label("Applications Closed", "अर्ज बंद", "आवेदन बंद");
@@ -388,7 +390,7 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     else if (status === "soon") badge = label("Closing Soon", "लवकरच संपणार", "जल्द समाप्त");
     else badge = label("Last Date", "शेवटची तारीख", "अंतिम तिथि");
   }
-  return { label: badge, date, status, extended: exam ? extended && status !== "urgent" && status !== "expired" : extended };
+  return { label: badge, date, status, extended: exam || scheme ? extended && status !== "urgent" && status !== "expired" : extended };
 }
 
 
@@ -411,4 +413,21 @@ export function getCurrentRecruitmentDeadline(item: Item, now = Date.now()): str
     if (!Number.isFinite(cutoff) || now >= cutoff) return "";
   }
   return end;
+}
+
+/** Homepage visibility only: do not delete or hide archived content elsewhere. */
+export function isHomepagePostVisible(item: Item, now = Date.now()): boolean {
+  if (item.type === "job") {
+    const entry = item.important_dates?.find(row => row.date_type === "application_end");
+    const date = entry ? confirmedWindow(entry).date : confirmedDay(item.end_date);
+    if (!date) return true;
+    const time = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;
+    const cutoff = time && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(time) ? Date.parse(date + "T" + time + "+05:30") : NaN;
+    return getJobDeadlineStatus(date, now) !== "expired" && !(Number.isFinite(cutoff) && now >= cutoff);
+  }
+  if (item.type === "scheme" && item.scheme_details?.scheme_status === "closed") return false;
+  if (item.type === "scheme" || item.type === "exam" || item.type === "examination" || item.type === "admit") {
+    return getWorkflowListingDate(item, "en", now)?.status !== "expired";
+  }
+  return true;
 }

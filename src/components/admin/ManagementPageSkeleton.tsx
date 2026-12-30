@@ -1,7 +1,7 @@
 import { ManagementPageSize, ManagementPaginationNav } from "./ManagementPagination";
 import { StaffRegistrySkeleton } from "../../app/admin/staff/StaffRegistrySkeleton";
 import { ManagementSearch } from "@/components/admin/ManagementSearch";
-import { ArrowLeftIcon, UsersIcon, HistoryIcon, ClipboardIcon, Input, EyeIcon, FileTextIcon, DownloadIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, Select, TagIcon } from "shivanya-ui";
+import { ArrowLeftIcon, ClipboardIcon, Input, EyeIcon, FileTextIcon, DownloadIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, Select, TagIcon } from "shivanya-ui";
 import "./seo-correction-queue.css";
 import "./AdsenseReadiness.css";
 import "./ManagementSegmentedTabs.css";

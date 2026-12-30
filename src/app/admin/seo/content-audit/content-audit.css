@@ -372,6 +372,34 @@
 }
 
 
+/* Keep Content Quality Audit status words visually neutral, matching AdSense Readiness. */
+.admin-content-audit .audit-status-badge,
+.admin-content-audit .audit-status-stack > .audit-status-badge,
+.admin-content-audit .audit-status-badge[data-status="resolved"],
+.admin-content-audit .audit-status-badge[data-status="passed"],
+.admin-content-audit .audit-status-badge[data-status="in-progress"],
+.admin-content-audit .audit-status-badge[data-status="pending"],
+.admin-content-audit .audit-status-badge[data-status="failed"],
+.admin-content-audit .audit-status-badge[data-status="needs-recheck"] {
+  display: inline;
+  min-height: 0;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--audit-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-content-audit .audit-status-stack { gap: 5px; }
+
 /* Preserve readable post titles when the dedicated Status column is present. */
 .admin-content-audit .audit-post-table{table-layout:fixed;min-width:1212px;width:100%;}
 .admin-content-audit .audit-post-table th:nth-child(1),.admin-content-audit .audit-post-table td:nth-child(1){width:42px;}

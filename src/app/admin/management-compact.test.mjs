@@ -162,7 +162,8 @@ test("Manage Tags skeleton shares the live table, controls and 15-row page size"
  const full=read("../../components/admin/ManagementPageSkeleton.tsx");
  for(const cls of ["admin-tags-filters","admin-tags-table-wrap","admin-tags-table","admin-tag-actions","admin-table-footer","admin-pagination"]){assert.ok(live.includes(cls));assert.ok(skeleton.includes(cls));}
  assert.match(skeleton,/TAGS_PAGE_SIZE = 15/);
- assert.match(live,/const \[pageSize,setPageSize\]=useState\(TAGS_PAGE_SIZE\)/);\n  assert.match(live,/<ManagementPageSize value=\{pageSize\}/);
+ assert.match(live,/const \[pageSize,setPageSize\]=useState\(TAGS_PAGE_SIZE\)/);
+  assert.match(live,/<ManagementPageSize value=\{pageSize\}/);
  assert.match(full,/<TagsFiltersSkeleton\/><TagsRowsSkeleton readOnly=\{staff\}\/><TagsPaginationSkeleton\/>/);
  assert.match(live,/loadingTags && !hasLoadedTags \? \(/);
  assert.match(live,/<AnimatedNumber value=\{tags.length\} fromCurrent\/>/);

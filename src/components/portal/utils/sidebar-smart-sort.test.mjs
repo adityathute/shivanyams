@@ -15,7 +15,18 @@ const exports = {};
 vm.runInNewContext(js, {
   exports,
   require(name) {
-    if (name === "./job-deadline") return { getJobApplicationDeadline: item => item.end_date || "" };
+    if (name === "./job-deadline") return {
+      getJobApplicationDeadline: item => item.end_date || item.important_dates?.find(row => row.date_type === "application_end")?.date || "",
+      isHomepagePostVisible: item => {
+        if (item.type === "job" || item.type === "scheme" || item.type === "exam" || item.type === "examination") {
+          if (item.type === "scheme" && item.scheme_details?.scheme_status === "closed") return false;
+          const deadline = item.end_date || item.important_dates?.find(row => row.date_type === "application_end")?.date || "";
+          return !deadline || deadline >= "2026-12-09";
+        }
+        if (item.type === "admit") return item.completed !== true;
+        return true;
+      },
+    };
     if (name === "./latest-updates-sort") return {
       sortLatestUpdates: (items) => [...items].sort((a, b) => (a.end_date || "9999").localeCompare(b.end_date || "9999")),
     };
@@ -53,4 +64,20 @@ test("popularity uses actual views and freshness, tools seven", () => {
   assert.equal(selectSmartSidebarPosts(posts, "tools", now).length, 7);
   assert.equal(selectSmartSidebarPosts(posts, "tools", now)[0].id, "11");
   assert.equal(selectSmartSidebarPosts(posts, "guides", now).length, 5);
+});
+
+
+test("all sidebar categories exclude expired applications and completed admit cards", () => {
+  const posts = [
+    post("open-job", "job", "2026-12-12"),
+    post("closed-job", "job", "2026-12-08"),
+    post("open-scheme", "scheme", "2026-12-12"),
+    post("closed-scheme", "scheme", "2026-12-12", { scheme_details: { scheme_status: "closed" } }),
+    post("open-admit", "admit", ""),
+    post("completed-admit", "admit", "", { completed: true }),
+    post("guide", "guide", ""),
+  ];
+  assert.deepEqual(selectSmartSidebarPosts(posts, "jobs", now).map(row => row.id), ["open-job", "open-scheme", "open-admit", "guide"]);
+  assert.deepEqual(selectSmartSidebarPosts(posts, "schemes", now).map(row => row.id), ["open-scheme", "open-job", "open-admit", "guide"]);
+  assert.equal(selectSmartSidebarPosts(posts, "admit-cards", now).some(row => row.id === "completed-admit"), false);
 });

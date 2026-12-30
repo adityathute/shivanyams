@@ -4,11 +4,11 @@
  */
 import type { Item } from "../data/portal-data";
 import { sortLatestUpdates } from "./latest-updates-sort";
-import { getJobApplicationDeadline } from "./job-deadline";
+import { getJobApplicationDeadline, isHomepagePostVisible } from "./job-deadline";
 
 const IST = 19_800_000;
 const DAY = 86_400_000;
-const WORKFLOW = new Set(["jobs", "exams", "admit-cards", "results"]);
+const WORKFLOW = new Set(["jobs", "schemes", "exams", "admit-cards", "results"]);
 
 function dateDay(value?: string | null): number | null {
   const date = (value || "").slice(0, 10);
@@ -22,7 +22,7 @@ function effectiveDate(row: NonNullable<Item["important_dates"]>[number]): numbe
   return row.date_format === "single" ? dateDay(row.date) : null;
 }
 function isToday(item: Item, slug: string, today: number): boolean {
-  if (slug === "jobs" || slug === "exams") return dateDay(getJobApplicationDeadline(item)) === today;
+  if (slug === "jobs" || slug === "schemes" || slug === "exams") return dateDay(getJobApplicationDeadline(item)) === today;
   if (slug === "admit-cards") {
     const dates = (item.important_dates || []).filter(row =>
       ["exam_date", "preliminary_exam", "main_exam", "other_exam"].includes(row.date_type));
@@ -49,16 +49,17 @@ function popularity(item: Item, now: number): number {
   return Math.log1p(views) * 10 + (age <= 7 ? 25 : age <= 30 ? 12 : age <= 90 ? 4 : 0);
 }
 export function selectSmartSidebarPosts(items: readonly Item[], slug: string, now = Date.now()): Item[] {
+  const eligible = items.filter(item => isHomepagePostVisible(item, now));
   if (WORKFLOW.has(slug)) {
     const today = Math.floor((now + IST) / DAY);
-    const sorted = sortLatestUpdates(items, false, now);
+    const sorted = sortLatestUpdates(eligible, false, now);
     const urgent = sorted.filter(item => isToday(item, slug, today));
     const urgentIds = new Set(urgent.map(item => item.id));
     const ordered = [...urgent, ...sorted.filter(item => !urgentIds.has(item.id))];
     return ordered.slice(0, Math.min(10, Math.max(5, urgent.length)));
   }
   const limit = slug === "tools" ? 7 : 5;
-  return [...items].sort((a, b) => popularity(b, now) - popularity(a, now) ||
+  return [...eligible].sort((a, b) => popularity(b, now) - popularity(a, now) ||
     (b.published_at || b.date || "").localeCompare(a.published_at || a.date || "") ||
     String(a.id).localeCompare(String(b.id))).slice(0, limit);
 }

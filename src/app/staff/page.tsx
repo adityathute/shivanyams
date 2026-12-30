@@ -23,7 +23,7 @@ import { PostManagementTable, PostTableSkeleton } from "../../components/admin/P
 import { postMetricSortOptions } from "../../lib/post-management-sort";
 import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
-import { adminFetch, formatCompactNumber } from "../admin/admin-utils";
+import { adminFetch } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 

@@ -17,7 +17,8 @@ type PostRow={post_id:number;title:string;slug:string;category:string;status:str
 type Report={checked_at:string|null;audit_version?:number|null;policies:Record<string,string>;website_checks:{group:string;label:string;status:string;evidence:string}[];summary:Record<string,number>;manual_counts?:Record<string,number>;manual_verified_items?:number;posts:PostRow[];limitations:string};
 const labels:Record<string,string>={all:"All posts",high:"High priority",stale:"Stale evidence",not_checked:"Not checked",review_required:"Current review required",manual_review_required:"No scoring findings"};
 const label=(value:string)=>labels[value]??value.replaceAll("_"," ");
-const verificationLabel=(value:string)=>({verified:"Passed",not_applicable:"Not applicable",correction_required:"Failed",unable_to_verify:"Unable to verify",stale:"Needs recheck",pending:"Pending"}[value]??label(value));
+const verificationLabels:Record<string,string>={verified:"Passed",not_applicable:"Not applicable",correction_required:"Failed",unable_to_verify:"Unable to verify",stale:"Needs recheck",pending:"Pending"};
+const verificationLabel=(value:string)=>verificationLabels[value]??label(value);
 
 function LazyVerification({postId,categorySlug,onSaved}:{postId:number;categorySlug:string;onSaved:()=>void}){
   const [open,setOpen]=useState(false);

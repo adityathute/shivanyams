@@ -23,6 +23,38 @@ RESOLVABLE_PREFIXES = ("Review missing ", "Review application closing date",
                        "Review recruitment advertisement number", "Review age eligibility",
                        "Review scheme required documents")
 
+MANUAL_CHECKLIST = (
+    "Original, useful explanation beyond the source notice",
+    "Official links and PDFs open and match the current notice",
+    "Eligibility, vacancies, fees, deadlines and revisions match the authority",
+    "English, Marathi and Hindi preserve the same facts where translations are provided",
+    "Content is original, fact-checked and free of invented claims or generic filler",
+    "The page has a distinct practical purpose and gives readers useful next steps",
+    "Rendered page is complete, readable, accessible and has the correct canonical/indexing policy",
+    "Tools work as described and videos have useful supporting context where applicable",
+)
+MANUAL_PASS_DECISIONS = frozenset(("verified", "not_applicable"))
+MANUAL_DECISIONS = frozenset(("verified", "not_applicable", "correction_required", "unable_to_verify"))
+
+
+def manual_check_state(post, latest):
+    entries = latest.get(post.pk, {})
+    current = {name: record for name, record in entries.items()
+               if record.post_revision == post.updated_at and record.audit_version == AUDIT_VERSION}
+    stale = bool(entries) and not current
+    if any(record.decision == "correction_required" for record in current.values()):
+        status = "Failed"
+    elif all(name in current and current[name].decision in MANUAL_PASS_DECISIONS
+             for name in MANUAL_CHECKLIST):
+        status = "Passed"
+    elif current:
+        status = "In Progress"
+    elif stale:
+        status = "Needs Recheck"
+    else:
+        status = "Pending"
+    return status, current
+
 
 def finding_list(row):
     value = (row or {}).get("issues") or ""
@@ -105,8 +137,10 @@ def decorate_catalogue(report):
         return report
     ids = [row["post_id"] for row in report.get("rows", [])]
     posts = {post.pk: post for post in Post.objects.filter(public_post_filter(), category__is_active=True, pk__in=ids).only("id", "updated_at")}
+    current_posts = {post.pk: post for post in Post.objects.filter(
+        public_post_filter(), category__is_active=True).only("id", "updated_at")}
     latest = {}
-    for record in ContentVerification.objects.filter(post_id__in=posts).order_by("-id").iterator(chunk_size=500):
+    for record in ContentVerification.objects.filter(post_id__in=current_posts).order_by("-id").iterator(chunk_size=500):
         latest.setdefault(record.post_id, {}).setdefault(record.finding, record)
     from .incremental_audit import current_results, score_summary
     indexed = current_results(ids)
@@ -125,13 +159,15 @@ def decorate_catalogue(report):
         status = ("Resolved manually" if resolved and not remaining else editorial_priority(remaining))
         freshness = "Current" if fresh else "Stale"
         bounded = indexed.get(row["post_id"]) if not fresh else None
+        manual_status, _ = manual_check_state(post, latest) if post is not None else ("Pending", {})
         rows.append({**row, "incremental_summary": score_summary(bounded) if bounded else None,
                      "review_status": status, "freshness_status": freshness,
+                     "manual_status": manual_status,
                      "resolved_findings": resolved, "unresolved_findings": remaining})
-    current_ids = set(Post.objects.filter(public_post_filter(), category__is_active=True)
-                      .values_list("pk", flat=True))
+    current_ids = set(current_posts)
     snapshot_ids = {row["post_id"] for row in report.get("rows", [])}
-    return {**report, "rows": rows,
+    manual_counts = Counter(manual_check_state(post, latest)[0] for post in current_posts.values())
+    return {**report, "rows": rows, "manual_counts": dict(manual_counts),
             "review_counts": dict(Counter(row["review_status"] for row in rows)),
             "freshness_counts": dict(Counter(row["freshness_status"] for row in rows)),
             "current_published_posts": len(current_ids),
@@ -145,11 +181,23 @@ class ContentVerificationView(PrivateStaffView):
         post = get_object_or_404(Post.objects.filter(public_post_filter(), category__is_active=True), pk=post_id)
         report = saved_report() or {}
         row = next((item for item in report.get("rows", []) if item["post_id"] == post.pk), None)
+        history = list(post.content_verifications.order_by("-id")[:200])
+        latest = {}
+        for record in history:
+            latest.setdefault(record.finding, record)
+        manual_checks = []
+        for item in MANUAL_CHECKLIST:
+            record = latest.get(item)
+            current = bool(record and record.post_revision == post.updated_at and record.audit_version == AUDIT_VERSION)
+            manual_checks.append({"item": item, "status": record.decision if current else ("stale" if record else "pending"),
+                                  "reason": record.reason if current else "", "source_url": record.source_url if current else "",
+                                  "created_at": record.created_at if current else None})
         return Response({"revision": post.updated_at.isoformat(), "findings": finding_list(row),
                          "exception_findings": [item for item in finding_list(row) if eligible_exception(item)],
+                         "checklist": list(MANUAL_CHECKLIST), "manual_checks": manual_checks,
+                         "manual_status": manual_check_state(post, {post.pk: latest})[0],
                          "can_record": bool(row and not snapshot_stale(post, report)),
-                         "history": [serialize_record(item, post.updated_at) for item in
-                                     post.content_verifications.order_by("-id")[:100]]})
+                         "history": [serialize_record(item, post.updated_at) for item in history]})
 
     @transaction.atomic
     def post(self, request, post_id):
@@ -167,11 +215,14 @@ class ContentVerificationView(PrivateStaffView):
             raise ValidationError("Refresh the published catalogue before recording verification.")
         finding, decision = data["finding"], data["decision"]
         source, reason = data["source_url"].strip(), data["reason"].strip()
-        if finding not in finding_list(row) or decision not in DECISIONS or not reason or len(reason) > 2000:
-            raise ValidationError("Select an existing finding, valid decision and reason (maximum 2000 characters).")
-        if decision in RESOLVED and not eligible_exception(finding):
+        is_manual_check = finding in MANUAL_CHECKLIST
+        if (not is_manual_check and finding not in finding_list(row)) or decision not in DECISIONS or not reason or len(reason) > 2000:
+            raise ValidationError("Select an existing audit finding or manual checklist item, valid decision and reason (maximum 2000 characters).")
+        if is_manual_check and decision not in MANUAL_DECISIONS:
+            raise ValidationError("Manual checklist decisions must be verified, not applicable, correction required or unable to verify.")
+        if decision in RESOLVED and not is_manual_check and not eligible_exception(finding):
             raise ValidationError("This finding requires correction, not a missing-information exception.")
-        if decision in RESOLVED | {"verified"} and not source:
+        if (decision in RESOLVED | {"verified"} or (is_manual_check and decision == "not_applicable")) and not source:
             raise ValidationError("Source evidence is required.")
         if source:
             try:

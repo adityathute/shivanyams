@@ -35,6 +35,7 @@ import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config"
 import { getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { isHomepagePostVisible } from "../utils/job-deadline";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import "./../../../styles/legacy/components/portal/post/PortalPostSidebar.css";
 
@@ -237,7 +238,15 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
   const [active, setActive] = useState<ItemType | "all">("all");
   const [search, setSearch] = useState("");
   const { data } = usePortalData();
-  const tickerItems = useMemo(() => data.items.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [data.items]);
+  const [homeNow, setHomeNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setHomeNow(Date.now());
+    const initial = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 60_000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, []);
+  const activePosts = useMemo(() => data.items.filter(item => isHomepagePostVisible(item, homeNow || Date.now())), [data.items, homeNow]);
+  const tickerItems = useMemo(() => activePosts.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [activePosts]);
   const { links, getLinkTitle } = useImportantLinks(true, true, true, initialLinks);
   const enabledCategoryCount = STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)).length;
   const sidebarCategories = enabledCategoryCount > 0 && enabledCategoryCount <= 2;
@@ -256,8 +265,8 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
 
     return POST_DETAIL_SIDEBAR_CATEGORY_ORDER.jobs.map((slug) => {
       const type = categoryTypes[slug];
-      const matchingPosts = data.items.filter((item) => item.type === type);
-      const posts = selectSmartSidebarPosts(matchingPosts, slug);
+      const matchingPosts = activePosts.filter((item) => item.type === type);
+      const posts = selectSmartSidebarPosts(matchingPosts, slug, homeNow || Date.now());
       const categorySlug = slug;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
         (item) => item.slug === categorySlug,
@@ -272,7 +281,7 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
         totalPosts: matchingPosts.length,
       };
     }).filter((section) => section.posts.length > 0 && isPortalCategoryEnabled(section.slug));
-  }, [data.items, selectedLanguage]);
+  }, [activePosts, selectedLanguage, homeNow]);
 
   const t = (key: Parameters<typeof getBaseText>[0]) =>
     getBaseText(key, selectedLanguage);

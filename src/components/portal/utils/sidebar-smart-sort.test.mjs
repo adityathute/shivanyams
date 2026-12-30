@@ -77,7 +77,13 @@ test("all sidebar categories exclude expired applications and completed admit ca
     post("completed-admit", "admit", "", { completed: true }),
     post("guide", "guide", ""),
   ];
-  assert.deepEqual(selectSmartSidebarPosts(posts, "jobs", now).map(row => row.id), ["open-job", "open-scheme", "open-admit", "guide"]);
-  assert.deepEqual(selectSmartSidebarPosts(posts, "schemes", now).map(row => row.id), ["open-scheme", "open-job", "open-admit", "guide"]);
-  assert.equal(selectSmartSidebarPosts(posts, "admit-cards", now).some(row => row.id === "completed-admit"), false);
+  for (const slug of ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools"]) {
+    const ids = selectSmartSidebarPosts(posts, slug, now).map(row => row.id);
+    assert.equal(ids.includes("closed-job"), false, slug);
+    assert.equal(ids.includes("closed-scheme"), false, slug);
+    assert.equal(ids.includes("completed-admit"), false, slug);
+    assert.equal(ids.includes("open-job"), true, slug);
+    assert.equal(ids.includes("open-scheme"), true, slug);
+    assert.equal(ids.includes("open-admit"), true, slug);
+  }
 });

@@ -124,3 +124,15 @@
 @media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 @media(min-width:851px){.adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr));}}
+
+
+/* Compact, semantic manual verification status pills in each readiness row. */
+.adsense-readiness .readiness-row-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.adsense-readiness .readiness-manual-status{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:2px 9px;border:1px solid transparent;border-radius:999px;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap}
+.adsense-readiness .readiness-manual-status[data-status="passed"]{color:#166534;background:#dcfce7;border-color:#86efac}
+.adsense-readiness .readiness-manual-status[data-status="failed"]{color:#991b1b;background:#fee2e2;border-color:#fca5a5}
+.adsense-readiness .readiness-manual-status[data-status="pending"]{color:#92400e;background:#fef3c7;border-color:#fcd34d}
+.adsense-readiness .readiness-manual-status[data-status="in-progress"]{color:#1d4ed8;background:#dbeafe;border-color:#93c5fd}
+.adsense-readiness .readiness-manual-status[data-status="needs-recheck"]{color:#9a3412;background:#ffedd5;border-color:#fdba74}
+.adsense-readiness .readiness-manual-status[data-status="needs-recheck"]{text-transform:none}
+@media(max-width:650px){.adsense-readiness .readiness-row-meta{align-items:flex-end;gap:4px}.adsense-readiness .readiness-manual-status{font-size:10px;padding-inline:7px}}

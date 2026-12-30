@@ -80,3 +80,30 @@ class ContentVerificationTests(APITestCase):
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.post(self.url, self.payload(), format="json").status_code, 403)
+
+
+    def test_manual_checklist_requires_all_current_revision_items(self):
+        with patch("apps.portal.content_verification.saved_report", return_value=self.report):
+            response = self.client.get(self.url)
+            self.assertEqual(response.data["manual_status"], "Pending")
+            checklist = response.data["checklist"]
+            self.assertEqual(len(checklist), 8)
+            payload = self.payload()
+            payload["decision"] = "verified"
+            payload["reason"] = "Checked against the current official notice and rendered page."
+            for item in checklist[:-1]:
+                payload["finding"] = item
+                saved = self.client.post(self.url, payload, format="json")
+                self.assertEqual(saved.status_code, 201, saved.data)
+            response = self.client.get(self.url)
+            self.assertEqual(response.data["manual_status"], "In Progress")
+            payload["finding"] = checklist[-1]
+            saved = self.client.post(self.url, payload, format="json")
+            self.assertEqual(saved.status_code, 201, saved.data)
+            response = self.client.get(self.url)
+            self.assertEqual(response.data["manual_status"], "Passed")
+            self.assertTrue(all(item["status"] == "verified" for item in response.data["manual_checks"]))
+            self.post.title_en = "Changed after verification"
+            self.post.save(update_fields=["title_en", "updated_at"])
+            response = self.client.get(self.url)
+            self.assertEqual(response.data["manual_status"], "Needs Recheck")

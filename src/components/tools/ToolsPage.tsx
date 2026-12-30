@@ -27,6 +27,7 @@ import { ToolsCharacters } from "./ToolsCharacters";
 import { ToolQuickUseDialog } from "./ToolQuickUseDialog";
 import { ToolIcon } from "./icons";
 import { getQuickUtility } from "./utilities";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 
 const pageCopy = {
   en: {
@@ -86,7 +87,7 @@ export function ToolsPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(tools);
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(tools);
   const isLoading = data.loading && tools.length === 0;
   const hasLoadError = !data.loading && tools.length === 0 && data.failedTypes?.includes("tool") && Boolean(data.error);
   const [activePostId, setActivePostId] = useState<string | null>(null);
@@ -173,6 +174,7 @@ export function ToolsPage() {
                 visiblePosts.map((item) => {
                   const utility = getQuickUtility(item.tool_details);
                   const title = getLocalizedPostTitle(item, language);
+                  const freshBadge = <FreshPostBadge item={item} language={language} now={now} />;
                   return (
                     <div className="update-row tools-post-row" key={item.id}>
                       <Link prefetch={false}
@@ -182,6 +184,7 @@ export function ToolsPage() {
                         <ToolIcon toolKey={item.tool_details?.tool_key} />
                         <span className="update-title">
                           {title}
+                          {freshBadge}
                           <small>{getLocalizedPostSummary(item, language)}</small>
                         </span>
                       </Link>

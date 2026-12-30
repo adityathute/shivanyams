@@ -1,5 +1,7 @@
 """Advisory AdSense readiness, not a Google approval score."""
-from collections import Counter
+from collections import Counter, defaultdict
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 
 from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import PermissionDenied
@@ -81,9 +83,11 @@ def website_check_key(group, label):
 
 
 def website_checks():
-    latest = {}
+    history = defaultdict(list)
     for record in WebsiteVerification.objects.order_by("-id").iterator(chunk_size=250):
-        latest.setdefault(record.check_key, record)
+        if len(history[record.check_key]) < 10:
+            history[record.check_key].append(record)
+    latest = {key: records[0] for key, records in history.items()}
     rows = []
     for group, labels in WEBSITE_CHECKS.items():
         for label in labels:
@@ -96,6 +100,11 @@ def website_checks():
                 "source_url": record.source_url if record else "",
                 "reviewer_auth_id": record.reviewer_auth_id if record else "",
                 "verified_at": record.created_at.isoformat() if record else None,
+                "history": [{
+                    "decision": entry.decision, "reason": entry.reason,
+                    "source_url": entry.source_url, "reviewer_auth_id": entry.reviewer_auth_id,
+                    "created_at": entry.created_at.isoformat(),
+                } for entry in history.get(key, [])],
             })
     return rows
 
@@ -127,8 +136,13 @@ class WebsiteReadinessVerification(PrivateStaffView):
             return Response({"detail": "A reason of 1–2000 characters is required."}, status=400)
         if decision == "verified" and not source_url:
             return Response({"detail": "Evidence URL is required for a verified website check."}, status=400)
-        if len(source_url) > 1000 or (source_url and not source_url.startswith(("https://", "http://"))):
+        if len(source_url) > 1000:
             return Response({"detail": "Evidence URL must be a valid HTTP(S) URL."}, status=400)
+        if source_url:
+            try:
+                URLValidator(schemes=["http", "https"])(source_url)
+            except DjangoValidationError:
+                return Response({"detail": "Evidence URL must be a valid HTTP(S) URL."}, status=400)
         record = WebsiteVerification.objects.create(
             check_key=key, group=check["group"], label=check["label"],
             decision=decision, source_url=source_url, reason=reason,

@@ -222,7 +222,7 @@ class ContentVerificationView(PrivateStaffView):
             raise ValidationError("Manual checklist decisions must be verified, not applicable, correction required or unable to verify.")
         if decision in RESOLVED and not is_manual_check and not eligible_exception(finding):
             raise ValidationError("This finding requires correction, not a missing-information exception.")
-        if (decision in RESOLVED | {"verified"} or (is_manual_check and decision == "not_applicable")) and not source:
+        if (decision == "verified" and not source:
             raise ValidationError("Source evidence is required.")
         if source:
             try:

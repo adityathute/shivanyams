@@ -271,3 +271,6 @@
  .admin-content-audit .audit-stat small {font-size:12px;}
  .admin-content-audit .audit-stat strong {font-size:22px;}
 }
+
+.content-audit .audit-freshness-note{display:block;margin-top:5px;color:var(--audit-muted);font-size:10px;line-height:1.4;white-space:normal}
+.content-audit .audit-priority[data-priority="High"]+.audit-freshness-note{color:var(--audit-high)}

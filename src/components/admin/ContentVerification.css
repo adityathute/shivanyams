@@ -56,7 +56,8 @@
 /* Semantic status treatment shared by verification summary, checklist and history. */
 .content-verification-overall strong,
 .content-verification-check-item strong,
-.content-verification-entry .content-verification-state{
+.content-verification-entry .content-verification-state,
+.content-verification-entry .content-verification-decision{
  display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:3px 8px;
  border:1px solid var(--verification-border,#cbd5e1);border-radius:6px;
  background:var(--verification-bg,#f1f5f9);color:var(--verification-fg,#475569);
@@ -64,12 +65,13 @@
 }
 .content-verification-overall strong[data-status="passed"],
 .content-verification-check-item strong[data-status="verified"],
-
-.content-verification-entry .content-verification-state[data-status="current"]{
+.content-verification-entry .content-verification-state[data-status="current"],
+.content-verification-entry .content-verification-decision[data-status="verified"]{
  --verification-fg:#15803d;--verification-bg:#f0fdf4;--verification-border:#bbf7d0;
 }
 .content-verification-overall strong[data-status="failed"],
-.content-verification-check-item strong[data-status="correction_required"]{
+.content-verification-check-item strong[data-status="correction_required"],
+.content-verification-entry .content-verification-decision[data-status="correction_required"]{
  --verification-fg:#dc2626;--verification-bg:#fef2f2;--verification-border:#fecaca;
 }
 .content-verification-overall strong[data-status="in-progress"],
@@ -85,43 +87,40 @@
 .content-verification-entry .content-verification-state[data-status="stale"]{
  --verification-fg:#c2410c;--verification-bg:#fff7ed;--verification-border:#fed7aa;
 }
-[data-theme="dark"] .content-verification-overall strong[data-status="passed"],
-[data-theme="dark"] .content-verification-check-item strong[data-status="verified"],
-[data-theme="dark"] 
-[data-theme="dark"] .content-verification-entry .content-verification-state[data-status="current"]{--verification-fg:#4ade80;--verification-bg:#052e16;--verification-border:#166534}
-[data-theme="dark"] .content-verification-overall strong[data-status="failed"],
-[data-theme="dark"] .content-verification-check-item strong[data-status="correction_required"]{--verification-fg:#f87171;--verification-bg:#450a0a;--verification-border:#991b1b}
-[data-theme="dark"] .content-verification-overall strong[data-status="in-progress"],
-[data-theme="dark"] .content-verification-check-item strong[data-status="in_progress"]{--verification-fg:#60a5fa;--verification-bg:#172554;--verification-border:#1d4ed8}
-[data-theme="dark"] .content-verification-overall strong[data-status="pending"],
-[data-theme="dark"] .content-verification-check-item strong[data-status="pending"],
-[data-theme="dark"] {--verification-fg:#fbbf24;--verification-bg:#451a03;--verification-border:#92400e}
-[data-theme="dark"] .content-verification-overall strong[data-status="needs-recheck"],
-[data-theme="dark"] .content-verification-check-item strong[data-status="stale"],
-[data-theme="dark"] .content-verification-entry .content-verification-state[data-status="stale"]{--verification-fg:#fb923c;--verification-bg:#431407;--verification-border:#9a3412}
-.content-verification-entry .content-verification-state{margin-inline-start:4px}
-
 .content-verification-check-item strong[data-status="not_applicable"],
 .content-verification-check-item strong[data-status="unable_to_verify"],
 .content-verification-entry .content-verification-decision[data-status="unable_to_verify"],
 .content-verification-entry .content-verification-decision[data-status="not_applicable"]{
  --verification-fg:#64748b;--verification-bg:#f1f5f9;--verification-border:#cbd5e1;
 }
-.content-verification-entry .content-verification-decision[data-status="verified"]{
- --verification-fg:#15803d;--verification-bg:#f0fdf4;--verification-border:#bbf7d0;
+.content-verification-entry .content-verification-state{margin-inline-start:4px}
+[data-theme="dark"] .content-verification-overall strong[data-status="passed"],
+[data-theme="dark"] .content-verification-check-item strong[data-status="verified"],
+[data-theme="dark"] .content-verification-entry .content-verification-state[data-status="current"],
+[data-theme="dark"] .content-verification-entry .content-verification-decision[data-status="verified"]{
+ --verification-fg:#4ade80;--verification-bg:#052e16;--verification-border:#166534;
 }
-.content-verification-entry .content-verification-decision[data-status="correction_required"]{
- --verification-fg:#dc2626;--verification-bg:#fef2f2;--verification-border:#fecaca;
+[data-theme="dark"] .content-verification-overall strong[data-status="failed"],
+[data-theme="dark"] .content-verification-check-item strong[data-status="correction_required"],
+[data-theme="dark"] .content-verification-entry .content-verification-decision[data-status="correction_required"]{
+ --verification-fg:#f87171;--verification-bg:#450a0a;--verification-border:#991b1b;
+}
+[data-theme="dark"] .content-verification-overall strong[data-status="in-progress"],
+[data-theme="dark"] .content-verification-check-item strong[data-status="in_progress"]{
+ --verification-fg:#60a5fa;--verification-bg:#172554;--verification-border:#1d4ed8;
+}
+[data-theme="dark"] .content-verification-overall strong[data-status="pending"],
+[data-theme="dark"] .content-verification-check-item strong[data-status="pending"]{
+ --verification-fg:#fbbf24;--verification-bg:#451a03;--verification-border:#92400e;
+}
+[data-theme="dark"] .content-verification-overall strong[data-status="needs-recheck"],
+[data-theme="dark"] .content-verification-check-item strong[data-status="stale"],
+[data-theme="dark"] .content-verification-entry .content-verification-state[data-status="stale"]{
+ --verification-fg:#fb923c;--verification-bg:#431407;--verification-border:#9a3412;
 }
 [data-theme="dark"] .content-verification-check-item strong[data-status="not_applicable"],
 [data-theme="dark"] .content-verification-check-item strong[data-status="unable_to_verify"],
 [data-theme="dark"] .content-verification-entry .content-verification-decision[data-status="unable_to_verify"],
 [data-theme="dark"] .content-verification-entry .content-verification-decision[data-status="not_applicable"]{
  --verification-fg:#94a3b8;--verification-bg:#1e293b;--verification-border:#475569;
-}
-[data-theme="dark"] .content-verification-entry .content-verification-decision[data-status="verified"]{
- --verification-fg:#4ade80;--verification-bg:#052e16;--verification-border:#166534;
-}
-[data-theme="dark"] .content-verification-entry .content-verification-decision[data-status="correction_required"]{
- --verification-fg:#f87171;--verification-bg:#450a0a;--verification-border:#991b1b;
 }

@@ -194,7 +194,7 @@
   .admin-content-audit .audit-page-header > .admin-top-actions {display:flex;width:auto;flex:0 0 34px;margin:0;}
   .admin-content-audit .audit-page-header .audit-back,.admin-content-audit .audit-overview-heading .audit-refresh {position:static;display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;margin:0;gap:0;}
   .admin-content-audit :is(.audit-back,.audit-refresh)>span:not(.management-refresh-glyph) {display:none;}
-  .admin-content-audit .audit-summary > .audit-stat:last-child {display:flex;align-items:center;justify-content:space-between;min-height:48px;}
+  .admin-content-audit .audit-summary > .audit-stat:last-child:nth-child(odd) {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;}
   .admin-content-audit .audit-pagination-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;}
   .admin-content-audit .audit-page-range {margin:0;text-align:start;}
   .admin-content-audit .audit-page-nav {grid-column:1/-1;justify-content:space-between;}
@@ -253,3 +253,21 @@
 
 
 .admin-content-audit .audit-page-nav > .management-pagination-nav {width:100%;}
+
+/* TASK-009: compact admin audit summary and finding counts. */
+.admin-content-audit .audit-summary {grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;}
+.admin-content-audit .audit-stat {padding:clamp(6px,0.8vw,12px);gap:6px;min-width:0;}
+.admin-content-audit .audit-stat small {overflow-wrap:anywhere;font-size:clamp(10px,0.85vw,12px);}
+.admin-content-audit .audit-stat strong {font-size:clamp(18px,1.8vw,29px);overflow-wrap:anywhere;}
+.admin-content-audit .audit-resolution-counts {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px;margin-top:4px;font-size:10px;line-height:1.4;font-variant-numeric:tabular-nums;}
+.admin-content-audit .audit-resolution-counts > span {white-space:nowrap;padding:2px 4px;border-radius:4px;}
+.admin-content-audit .audit-resolved-count {color:var(--audit-clear);background:color-mix(in srgb,var(--audit-clear) 9%,var(--audit-surface));}
+.admin-content-audit .audit-open-count {color:var(--audit-muted);background:var(--audit-soft);}
+.admin-content-audit .audit-open-count[data-has-open="true"] {color:var(--audit-review);background:color-mix(in srgb,var(--audit-review) 10%,var(--audit-surface));}
+@media(max-width:700px){
+ .admin-content-audit .audit-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+ .admin-content-audit .audit-summary > .audit-stat:last-child:nth-child(odd) {grid-column:1/-1;}
+ .admin-content-audit .audit-stat {padding:10px;min-height:72px;}
+ .admin-content-audit .audit-stat small {font-size:12px;}
+ .admin-content-audit .audit-stat strong {font-size:22px;}
+}

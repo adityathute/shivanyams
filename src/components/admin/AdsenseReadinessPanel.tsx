@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon, DownloadIcon, Select } from "shivanya-ui";
 import { loadAdsenseReport, downloadAdsenseReport } from "@/lib/admin-audit-actions";
+import { authenticatedFetch } from "@/lib/authenticated-fetch";
+import { getPortalApiUrl } from "@/components/portal/category/CategoryGrid";
 import { ContentVerificationPanel } from "./ContentVerificationPanel";
 import "./AdsenseReadiness.css";
 

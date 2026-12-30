@@ -17,7 +17,7 @@ import "./content-audit.css";
 
 type Priority = "High" | "Review" | "No flags";
 type PostRow = {
-  incremental_summary?:{score:number|null;checked_at:string}|null; review_status?:string; resolved_findings?:string[]; unresolved_findings?:string[];
+  incremental_summary?:{score:number|null;checked_at:string}|null; review_status?:string; freshness_status?:"Current"|"Stale"; resolved_findings?:string[]; unresolved_findings?:string[];
   seo_review_checks?: string; seo_unverified_checks?: string;
   image_references?:number; invalid_image_references?:number; missing_image_titles?:number; pdf_reference_candidates?:number; http_asset_references?:number; local_asset_references?:number; reused_image_references?:number; asset_evidence?:string;
   editorial_notes?:string; quality_evidence?:string; shared_narrative_pct_en?:number; shared_narrative_pct_mr?:number; shared_narrative_pct_hi?:number;
@@ -30,10 +30,10 @@ type PostRow = {
 };
 type TagRow = { normalized_tag: string; preferred_existing_label: string; variants: string; published_posts: number;
   categories: string; post_ids: string; review: string };
-type Report = { audit_version?:number; checked_at: string; compared_published_posts: number; priorities: Partial<Record<Priority, number>>;
-  rows: PostRow[]; tags: TagRow[]; review_counts?:Record<string,number> };
+type Report = { audit_version?:number; checked_at: string; compared_published_posts: number; current_published_posts?:number; not_checked_posts?:number; priorities: Partial<Record<Priority, number>>;
+  rows: PostRow[]; tags: TagRow[]; review_counts?:Record<string,number>; freshness_counts?:Record<string,number> };
 
-const postColumns: (keyof PostRow)[] = ["audit_version", "priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
+const postColumns: (keyof PostRow)[] = ["audit_version", "priority", "freshness_status", "audit_score", "post_id", "category", "slug", "title", "public_path",
   "words_en", "words_mr", "words_hi", "source_links", "invalid_links", "repeated_passages", "repeated_with",
   "repeated_examples", "duplicate_metadata", "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks",
   "government_domain_links", "link_evidence", "structured_dates", "structured_documents", "tag_count",
@@ -111,7 +111,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
   }
   const rows=useMemo(()=>{
     const q=query.trim().toLowerCase();
-    return (report?.rows??[]).filter(row=>(!category||row.category===category)&&(!priority||(row.review_status??row.priority)===priority)
+    return (report?.rows??[]).filter(row=>(!category||row.category===category)&&(!priority||(priority==="Stale"?row.freshness_status==="Stale":(row.review_status??row.priority)===priority))
       &&(!q||[row.title,row.slug,String(row.post_id),row.current_tags].some(value=>value.toLowerCase().includes(q))));
   },[report,query,category,priority]);
   const tags=useMemo(()=>(report?.tags??[]).filter(row=>!query.trim()||[row.normalized_tag,row.variants,row.categories].some(value=>value.toLowerCase().includes(query.trim().toLowerCase()))),[report,query]);
@@ -143,12 +143,14 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
       {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
       {report&&(report.audit_version??3)<9&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the V9 editorial and quality findings.</p>}
       {report&&<><div className="audit-summary">
-        <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
+        <div className="audit-stat"><small>Published posts</small><strong>{report.current_published_posts??report.compared_published_posts}</strong></div>
+        <div className="audit-stat"><small>Snapshot audited</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.review_counts?.[key]??(report.review_counts?0:report.priorities[key]??0)}</strong></div>)}
         <div className="audit-stat"><small>Resolved manually</small><strong>{report.review_counts?.["Resolved manually"]??0}</strong></div>
-        <div className="audit-stat"><small>Stale</small><strong>{report.review_counts?.Stale??0}</strong></div>
+        <div className="audit-stat"><small>Stale evidence</small><strong>{report.freshness_counts?.Stale??0}</strong></div>
+        <div className="audit-stat"><small>Not checked</small><strong>{report.not_checked_posts??0}</strong></div>
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
-      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Saved catalogue snapshot · {busy?"Refreshing…":error?"Refresh failed — evidence not current":"Current post revisions not verified"}</p></>}
+      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · {busy?"Refreshing…":error?"Refresh failed — previous snapshot retained":(report.freshness_counts?.Stale??0)+" saved rows have outdated evidence; "+(report.not_checked_posts??0)+" current published posts have no saved audit row. Refresh the catalogue to check current revisions."}</p></>}
       {!report&&(restoring||busy)&&<AuditSummarySkeleton/>}
       <AuditLimitations/>
     </section>
@@ -161,7 +163,7 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
           <AuditPostHeaders sort={sort} onSort={field=>{setSort(old=>nextAuditSort(old,field));setPage(0);}}/>
         </tr></thead><tbody>{visible.map(row=><tr key={row.post_id} data-selected={selected.includes(row.post_id)}>
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
-          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category"><span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(row.category)]?.type || "tool"}`}>{formatAdminCategoryLabel(row.category)}</span></td><td><span className="audit-priority" data-priority={row.review_status==="Resolved manually"?"No flags":row.review_status==="Stale"?"Review":row.review_status??row.priority}>{row.review_status??row.priority}</span>{!!row.resolved_findings?.length&&<small className="audit-resolution-counts"><span className="audit-resolved-count">{row.resolved_findings.length} resolved</span><span className="audit-open-count" data-has-open={!!row.unresolved_findings?.length}>{row.unresolved_findings?.length??0} open</span></small>}</td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
+          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category"><span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(row.category)]?.type || "tool"}`}>{formatAdminCategoryLabel(row.category)}</span></td><td><span className="audit-priority" data-priority={row.review_status==="Resolved manually"?"No flags":row.review_status??row.priority}>{row.review_status??row.priority}</span>{row.freshness_status==="Stale"&&<small className="audit-freshness-note">Stale evidence · refresh required</small>}{!!row.resolved_findings?.length&&<small className="audit-resolution-counts"><span className="audit-resolved-count">{row.resolved_findings.length} resolved</span><span className="audit-open-count" data-has-open={!!row.unresolved_findings?.length}>{row.unresolved_findings?.length??0} open</span></small>}</td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
           <td><div className="audit-row-actions" title="Scores from the saved catalogue snapshot; open details for individual evidence."><PreviewAuditScoreButtons seo={row.seo_score} audit={row.audit_score??null} onOpen={tab=>setDetailTarget({target:{kind:"post",id:row.post_id,title:row.title,score:row.seo_score,editHref:editHref(row)},tab})}/><Link className="admin-secondary-button" href={editHref(row)}><PreviewActionIcon name="edit"/>Edit post</Link></div></td>
         </tr>)}
         {!visible.length&&<tr><td colSpan={7} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>

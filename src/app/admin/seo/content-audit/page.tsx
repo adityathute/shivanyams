@@ -148,9 +148,9 @@ function ContentAudit({initialPriority}:{initialPriority:string}) {
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.review_counts?.[key]??(report.review_counts?0:report.priorities[key]??0)}</strong></div>)}
         <div className="audit-stat"><small>Resolved manually</small><strong>{report.review_counts?.["Resolved manually"]??0}</strong></div>
         <div className="audit-stat"><small>Stale evidence</small><strong>{report.freshness_counts?.Stale??0}</strong></div>
-        <div className="audit-stat"><small>Not checked</small><strong>{report.not_checked_posts??0}</strong></div>
+        <div className="audit-stat"><small>Missing snapshot rows</small><strong>{report.not_checked_posts??0}</strong></div>
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
-      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · {busy?"Refreshing…":error?"Refresh failed — previous snapshot retained":(report.freshness_counts?.Stale??0)+" saved rows have outdated evidence; "+(report.not_checked_posts??0)+" current published posts have no saved audit row. High/Review/No flags describe saved findings; stale is a separate freshness status and can overlap. Refresh the catalogue to check current revisions."}</p></>}
+      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · {busy?"Refreshing…":error?"Refresh failed — previous snapshot retained":(report.freshness_counts?.Stale??0)+" saved rows have outdated evidence; "+(report.not_checked_posts??0)+" current published posts are missing from this saved audit snapshot. This is a snapshot-coverage gap, NOT a count of posts awaiting human review. Refresh the catalogue to create/update automated findings; then inspect High/Review rows and verify facts, official links and translations manually."}</p></>}
       {!report&&(restoring||busy)&&<AuditSummarySkeleton/>}
       <AuditLimitations/>
     </section>

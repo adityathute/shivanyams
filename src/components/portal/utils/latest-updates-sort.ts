@@ -144,7 +144,9 @@ function timestamp(value?: string | null): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 export function isNewlyPublished(item: Item, now = Date.now()): boolean {
-  const stamp = timestamp(item.published_at);
+  // Some older/public API records have created_at but no published_at.
+  // Use creation time only as a fallback; never let edits refresh the NEW badge.
+  const stamp = timestamp(item.published_at) || timestamp(item.created_at);
   return stamp > 0 && now >= stamp && now - stamp < DAY;
 }
 export function sortUpdatesByMode(items: readonly Item[], mode: UpdateSortMode, all: boolean, now = Date.now()): Item[] {

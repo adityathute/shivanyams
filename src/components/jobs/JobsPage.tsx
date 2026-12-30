@@ -46,6 +46,7 @@ import {
   getJobListingBadge,
 } from "../portal/utils/job-deadline";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 
 export function JobsPage() {
   useRefreshPortalDataOnMount();
@@ -60,7 +61,7 @@ export function JobsPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(
     jobs,
     "current-recruitment",
   );
@@ -195,6 +196,7 @@ export function JobsPage() {
 
                       <span className="update-title">
                         {getLocalizedPostTitle(item, language)}
+                        <FreshPostBadge item={item} language={language} now={now} />
                         <small>{getLocalizedPostSummary(item, language)}</small>
                       </span>
 

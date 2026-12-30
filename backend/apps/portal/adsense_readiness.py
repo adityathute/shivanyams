@@ -129,7 +129,7 @@ class AdsenseReadiness(PrivateStaffView):
             resolved = {finding for finding, record in latest.get(post.pk, {}).items()
                         if row and local_evidence_current(post.updated_at, checked, snapshot.get("audit_version")) and resolves_finding(record, post.updated_at)}
             bounded = indexed.get(post.pk) if not row or freshness == "stale" else None
-            manual_status, current_manual = manual_check_state(post, latest)
+            manual_status, _ = manual_check_state(post, latest)
             results.append({"incremental_summary": score_summary(bounded) if bounded else None,
                             "post_id": post.pk, "slug": post.slug, "title": post.title_en,
                             "category": post.category.slug, "manual_status": manual_status,

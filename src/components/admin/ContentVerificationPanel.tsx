@@ -7,6 +7,17 @@ import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { Select, Textarea } from "shivanya-ui";
 import "./ContentVerification.css";
 
+const sourceRequiredChecks = new Set([
+  "Official links and PDFs open and match the current notice",
+  "Eligibility, vacancies, fees, deadlines and revisions match the authority",
+]);
+const noOfficialSourceCategories = new Set(["tool","tools","video","videos"]);
+function sourceRequiredForVerification(categorySlug:string|undefined,finding:string){
+  if(noOfficialSourceCategories.has((categorySlug??"").trim().toLowerCase()))return false;
+  if(sourceRequiredChecks.has(finding))return true;
+  const text=finding.toLowerCase();
+  return ["official link","official source","source url","pdf","eligibility","vacanc","fee","deadline","closing date","age","authority","notification","advertisement number","required documents"].some(term=>text.includes(term));
+}
 const decisions = [
   {value:"verified",label:"Verified — evidence recorded"},
   {value:"not_specified",label:"Not specified by authority"},
@@ -18,7 +29,7 @@ const decisions = [
 type Entry={id:number;finding:string;decision:string;source_url:string;reason:string;reviewer_auth_id:string;created_at:string;state:string};
 type ManualCheck={item:string;status:string;reason:string;source_url:string;created_at:string|null};
 type Report={revision:string;findings:string[];exception_findings:string[];checklist:string[];manual_checks:ManualCheck[];manual_status:string;can_record:boolean;history:Entry[]};
-export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved?:()=>void}){
+export function ContentVerificationPanel({postId,categorySlug,onSaved}:{postId:number;categorySlug?:string;onSaved?:()=>void}){
   const [report,setReport]=useState<Report|null>(null);
   const [finding,setFinding]=useState("");
   const [mode,setMode]=useState<"checklist"|"findings">("checklist");
@@ -31,6 +42,7 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
   const [refreshing,setRefreshing]=useState(false);
   const [generation,setGeneration]=useState(0);
   const endpoint=getPortalApiUrl("admin/seo/content-verification/"+postId+"/");
+  const requiresSource=decision==="verified"&&sourceRequiredForVerification(categorySlug,finding);
   useEffect(()=>{
     const controller=new AbortController();
     void(async()=>{
@@ -85,9 +97,9 @@ export function ContentVerificationPanel({postId,onSaved}:{postId:number;onSaved
     {report?.can_record&&(mode==="checklist"||report.findings.length>0)&&<div className="content-verification-fields">
       <Select fullWidth size="sm" aria-label={mode==="checklist"?"Manual checklist item":"Audit finding"} value={finding} options={(mode==="checklist"?report.checklist:report.findings).map(value=>({value,label:value}))} onChange={e=>{setFinding(e.target.value);setDecision("verified");}} disabled={busy}/>
       <Select fullWidth size="sm" aria-label="Verification decision" value={decision} options={decisions.filter(d=>mode==="checklist"?["verified","not_applicable","correction_required","unable_to_verify"].includes(d.value):(!["not_specified","not_applicable","context_confirmed"].includes(d.value)||report.exception_findings?.includes(finding)))} onChange={e=>setDecision(e.target.value)} disabled={busy}/>
-      <label>Official source URL {decision==="verified"?"(required for Verified)":"(optional for this decision)"}<input type="url" value={source} maxLength={1000} onChange={e=>setSource(e.target.value)} disabled={busy} placeholder="https://…"/><small className="content-verification-help">{decision==="verified"?"Add the official notification or authoritative page used to verify this item.":decision==="not_applicable"?"If this check genuinely does not apply to this post, explain why below; a source URL is not required.":"If no official source is available, select Unable to verify and explain what you checked. This will not count as Passed."}</small></label>
+      <label>Official source URL {requiresSource?"(required for this check)":"(optional for this check)"}<input type="url" value={source} maxLength={1000} onChange={e=>setSource(e.target.value)} disabled={busy} placeholder="https://…"/><small className="content-verification-help">{requiresSource?"Add the official notification or authoritative page used to verify this item.":"Add a source URL only if one is relevant; this verification item does not require one.":decision==="not_applicable"?"If this check genuinely does not apply to this post, explain why below; a source URL is not required.":"If no official source is available, select Unable to verify and explain what you checked. This will not count as Passed."}</small></label>
       <Textarea fullWidth label="Verification reason" value={reason} maxLength={2000} rows={3} onChange={e=>setReason(e.target.value)} disabled={busy}/>
-      <button type="button" className="admin-primary-button" disabled={busy||!finding||!reason.trim()||(decision==="verified"&&!source.trim())} onClick={()=>void save()}>{busy?"Saving…":"Save verification"}</button>
+      <button type="button" className="admin-primary-button" disabled={busy||!finding||!reason.trim()||(requiresSource&&!source.trim())} onClick={()=>void save()}>{busy?"Saving…":"Save verification"}</button>
     </div>}
     {report&&<details className="content-verification-history"><summary>Verification history ({report.history.length})</summary>{!report.history.length&&<p className="audit-note">No manual verification decisions recorded for this post yet.</p>}{report.history.map(entry=><article key={entry.id} className="content-verification-entry"><strong>{decisions.find(d=>d.value===entry.decision)?.label??entry.decision} · {entry.state}</strong><small>{entry.finding} · {new Date(entry.created_at).toLocaleString()}</small><p>{entry.reason}</p>{entry.source_url&&<a href={entry.source_url} target="_blank" rel="noopener noreferrer">Source evidence</a>}<small>Reviewer: {entry.reviewer_auth_id}</small></article>)}</details>}
   </section>;

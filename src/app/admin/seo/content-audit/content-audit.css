@@ -255,8 +255,8 @@
 .admin-content-audit .audit-page-nav > .management-pagination-nav {width:100%;}
 
 /* TASK-009: compact admin audit summary and finding counts. */
-.admin-content-audit .audit-summary {grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;}
-.admin-content-audit .audit-stat {padding:clamp(6px,0.8vw,12px);gap:6px;min-width:0;}
+.admin-content-audit .audit-summary {grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;}
+.admin-content-audit .audit-stat {padding:clamp(5px,0.55vw,9px);gap:5px;min-width:0;}
 .admin-content-audit .audit-stat small {overflow-wrap:anywhere;font-size:clamp(10px,0.85vw,12px);}
 .admin-content-audit .audit-stat strong {font-size:clamp(18px,1.8vw,29px);overflow-wrap:anywhere;}
 .admin-content-audit .audit-resolution-counts {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px;margin-top:4px;font-size:10px;line-height:1.4;font-variant-numeric:tabular-nums;}

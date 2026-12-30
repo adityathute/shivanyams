@@ -118,13 +118,23 @@ def decorate_catalogue(report):
         resolved = [item for item in findings if local_current and item in latest.get(post.pk, {})
                     and resolves_finding(latest[post.pk][item], post.updated_at)]
         remaining = [item for item in findings if item not in resolved]
-        status = ("Stale" if not fresh else "Resolved manually" if resolved and not remaining
-                  else editorial_priority(remaining))
+        # Priority and freshness are separate dimensions. A stale row must not
+        # erase its saved High/Review classification from the overview; it only
+        # means the saved finding needs a fresh catalogue check.
+        status = ("Resolved manually" if resolved and not remaining else editorial_priority(remaining))
+        freshness = "Current" if fresh else "Stale"
         bounded = indexed.get(row["post_id"]) if not fresh else None
         rows.append({**row, "incremental_summary": score_summary(bounded) if bounded else None,
-                     "review_status": status, "resolved_findings": resolved,
-                     "unresolved_findings": remaining})
-    return {**report, "rows": rows, "review_counts": dict(Counter(row["review_status"] for row in rows))}
+                     "review_status": status, "freshness_status": freshness,
+                     "resolved_findings": resolved, "unresolved_findings": remaining})
+    current_ids = set(Post.objects.filter(public_post_filter(), category__is_active=True)
+                      .values_list("pk", flat=True))
+    snapshot_ids = {row["post_id"] for row in report.get("rows", [])}
+    return {**report, "rows": rows,
+            "review_counts": dict(Counter(row["review_status"] for row in rows)),
+            "freshness_counts": dict(Counter(row["freshness_status"] for row in rows)),
+            "current_published_posts": len(current_ids),
+            "not_checked_posts": len(current_ids - snapshot_ids)}
 
 
 class ContentVerificationView(PrivateStaffView):

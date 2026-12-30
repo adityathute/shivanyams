@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from .admin_content_audit import saved_report, staff_safe_row
 from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import editorial_severity
-from .models import ContentVerification, Post
+from .models import ContentVerification, Post, WebsiteVerification
 from .content_verification import (
     MANUAL_CHECKLIST,
     local_evidence_current,
@@ -19,6 +19,7 @@ from .content_verification import (
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
+from django.utils.text import slugify
 
 POLICIES = {
     "publisher": "https://support.google.com/publisherpolicies/answer/10502938",
@@ -74,12 +75,67 @@ WEBSITE_CHECKS = {
 }
 
 
+
+def website_check_key(group, label):
+    return slugify("{}-{}".format(group, label))[:180]
+
+
 def website_checks():
-    return [
-        {"group": group, "label": label, "status": "not_verified",
-         "evidence": "Manual production verification required."}
-        for group, labels in WEBSITE_CHECKS.items() for label in labels
-    ]
+    latest = {}
+    for record in WebsiteVerification.objects.order_by("-id").iterator(chunk_size=250):
+        latest.setdefault(record.check_key, record)
+    rows = []
+    for group, labels in WEBSITE_CHECKS.items():
+        for label in labels:
+            key = website_check_key(group, label)
+            record = latest.get(key)
+            rows.append({
+                "key": key, "group": group, "label": label,
+                "status": record.decision if record else "not_verified",
+                "evidence": record.reason if record else "Manual production verification required.",
+                "source_url": record.source_url if record else "",
+                "reviewer_auth_id": record.reviewer_auth_id if record else "",
+                "verified_at": record.created_at.isoformat() if record else None,
+            })
+    return rows
+
+
+class WebsiteReadinessVerification(PrivateStaffView):
+    """Admin-only append-only evidence workflow for site-wide readiness checks."""
+
+    def get(self, request):
+        if not IsPortalAdmin().has_permission(request, self):
+            raise PermissionDenied("Administrator access is required.")
+        return Response({"website_checks": website_checks(), "decisions": [
+            "verified", "correction_required", "unable_to_verify", "not_applicable"
+        ]})
+
+    def post(self, request):
+        if not IsPortalAdmin().has_permission(request, self):
+            raise PermissionDenied("Administrator access is required.")
+        key = str(request.data.get("key", "")).strip()
+        decision = str(request.data.get("decision", "")).strip()
+        source_url = str(request.data.get("source_url", "")).strip()
+        reason = str(request.data.get("reason", "")).strip()
+        allowed = {"verified", "correction_required", "unable_to_verify", "not_applicable"}
+        check = next((item for item in website_checks() if item["key"] == key), None)
+        if not check:
+            return Response({"detail": "Unknown website check."}, status=400)
+        if decision not in allowed:
+            return Response({"detail": "Invalid verification decision."}, status=400)
+        if not reason or len(reason) > 2000:
+            return Response({"detail": "A reason of 1–2000 characters is required."}, status=400)
+        if decision == "verified" and not source_url:
+            return Response({"detail": "Evidence URL is required for a verified website check."}, status=400)
+        if len(source_url) > 1000 or (source_url and not source_url.startswith(("https://", "http://"))):
+            return Response({"detail": "Evidence URL must be a valid HTTP(S) URL."}, status=400)
+        record = WebsiteVerification.objects.create(
+            check_key=key, group=check["group"], label=check["label"],
+            decision=decision, source_url=source_url, reason=reason,
+            reviewer_auth_id=str(getattr(request.user, "auth_user_id", "") or getattr(request.user, "id", "admin")),
+        )
+        return Response({"id": record.pk, "key": key, "status": decision,
+                         "verified_at": record.created_at.isoformat()}, status=201)
 
 
 def post_readiness(row, freshness, resolved=(), manual_checks=None):

@@ -43,6 +43,52 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(response.data["tags"][0]["preferred_existing_label"], "Aadhaar")
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
 
+    def test_comparison_progress_preserves_duplicate_findings(self):
+        from apps.portal.duplicate_content import duplicate_evidence
+
+        signatures = [
+            (1, "guides", "en", "same", frozenset(range(30)), frozenset(("one", "two", "three", "four"))),
+            (2, "guides", "en", "same", frozenset(range(30)), frozenset(("one", "two", "three", "four"))),
+            (3, "jobs", "mr", "different", frozenset(range(40, 70)), frozenset(("a", "b", "c", "d"))),
+        ]
+        updates = []
+        result = duplicate_evidence(signatures, progress=lambda done, total: updates.append((done, total)))
+        self.assertEqual(result, duplicate_evidence(signatures))
+        self.assertTrue(updates)
+        total = updates[-1][1]
+        self.assertGreater(total, 0)
+        self.assertEqual(updates, [(done, total) for done in range(total + 1)])
+
+    def test_audit_progress_reports_all_work_phases(self):
+        from apps.portal.management.commands.audit_published_content import (
+            build_published_audit,
+        )
+
+        updates = []
+        rows, _ = build_published_audit(max_posts=10, progress=lambda *args: updates.append(args))
+        self.assertEqual(len(rows), 1)
+        phases = {update[2] for update in updates}
+        self.assertTrue({"scanning", "comparing", "finalizing", "saving"}.issubset(phases))
+        self.assertEqual(updates[-1], (1, 1, "saving"))
+
+    def test_progress_uses_real_counts_and_requires_admin(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from uuid import uuid4
+
+        run_id = str(uuid4())
+        self.admin()
+        with TemporaryDirectory() as directory, patch("apps.portal.audit_run_progress.progress_path", return_value=Path(directory) / "progress.json"):
+            self.assertEqual(self.client.get(self.url, {"progress": run_id}).data, {"progress": None})
+            self.assertEqual(self.client.post(self.url, {"manual": True, "run_id": "invalid"}, format="json").status_code, 400)
+            response = self.client.post(self.url, {"manual": True, "run_id": run_id}, format="json")
+            self.assertEqual(response.status_code, 200)
+            progress = self.client.get(self.url, {"progress": run_id}).data["progress"]
+            self.assertEqual((progress["processed"], progress["total"], progress["phase"]), (1, 1, "complete"))
+            self.assertIsNone(self.client.get(self.url, {"progress": str(uuid4())}).data["progress"])
+            self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
+            self.assertEqual(self.client.get(self.url, {"progress": run_id}).status_code, 403)
+
     def test_interactive_capacity_and_busy_guard(self):
         self.admin()
         with patch("apps.portal.admin_content_audit.MAX_POSTS", 0):
@@ -113,7 +159,7 @@ class AdminContentAuditTests(TestCase):
         response = self.client.get(queue)
         self.assertEqual(response.status_code, 200)
         report = response.data["report"]
-        self.assertEqual(report["audit_version"], 8)
+        self.assertEqual(report["audit_version"], 9)
         self.assertEqual([row["post_id"] for row in report["rows"]], [self.post.pk])
         self.assertTrue(report["rows"][0]["can_edit"])
         self.assertNotIn(hidden.pk, [row["post_id"] for row in report["rows"]])
@@ -125,6 +171,35 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(self.client.get(queue).status_code, 403)
 
 
+
+    def test_table_score_snapshot_stale_after_edit_and_refreshes_after_audit(self):
+        self.admin()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        endpoint = reverse("content-audit-scores")
+        params = {"ids": str(self.post.pk)}
+        key = str(self.post.pk)
+        first = self.client.get(endpoint, params).data["scores"][key]
+        self.assertFalse(first["stale"])
+        published = reverse("published-content-audit-detail", kwargs={"post_id": self.post.pk})
+        self.assertFalse(self.client.get(published).data["stale"])
+        self.post.title_en = "Updated guide"
+        self.post.save(update_fields=["title_en", "updated_at"])
+        stale = self.client.get(endpoint, params).data["scores"][key]
+        self.assertTrue(stale["stale"])
+        self.assertEqual(stale["score"], first["score"])
+        self.assertTrue(self.client.get(published).data["stale"])
+        individual = self.client.get(reverse("content-item-audit", args=["post", self.post.pk]), {"individual": "1"})
+        self.assertEqual(individual.status_code, 200)
+        self.assertFalse(individual.data["snapshot"])
+        self.assertFalse(individual.data["can_refresh_catalogue"])
+        self.assertTrue(self.client.get(published).data["stale"])
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        latest = self.client.get(endpoint, params).data["scores"][key]
+        self.assertFalse(latest["stale"])
+        self.assertNotEqual(latest["checked_at"], first["checked_at"])
+        self.assertFalse(self.client.get(published).data["stale"])
+        detail = self.client.get(reverse("content-item-audit", args=["post", self.post.pk]))
+        self.assertEqual(latest["score"], detail.data["row"]["audit_score"])
 
     def test_content_scores_are_scoped_and_match_saved_modal(self):
         from apps.portal.content_audit_score import content_audit_score
@@ -145,6 +220,7 @@ class AdminContentAuditTests(TestCase):
         result = self.client.get(scores, params)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(set(result.data["scores"]), {str(self.post.pk), str(hidden.pk)})
+        self.assertEqual(self.client.get(scores, {"all": "1"}).data, result.data)
         self.assertEqual(result.data["scores"][str(self.post.pk)]["score"],
                          self.client.get(detail).data["row"]["audit_score"])
         self.assertEqual(self.client.get(scores, {"ids": "invalid"}).status_code, 400)
@@ -161,6 +237,7 @@ class AdminContentAuditTests(TestCase):
             "roles": ["user"], "email_verified": True, "is_deletion_scheduled": False,
         }))
         self.assertEqual(set(self.client.get(scores, params).data["scores"]), {str(self.post.pk)})
+        self.assertEqual(self.client.get(scores, {"all": "1"}).status_code, 403)
         self.assertEqual(self.client.get(reverse("content-item-audit", args=["post", hidden.pk])).status_code, 404)
         draft = Post.objects.get(slug="private-draft")
         self.assertEqual(self.client.get(reverse("content-item-audit", args=["post", draft.pk])).status_code, 404)
@@ -171,3 +248,20 @@ class AdminContentAuditTests(TestCase):
         self.assertFalse(result.data["snapshot"])
         self.assertIsInstance(result.data["row"]["audit_score"], int)
         self.assertEqual(self.client.get(scores, {"ids": str(draft.pk)}).data["scores"], {})
+
+    def test_new_published_post_has_document_score_until_catalogue_refresh(self):
+        self.admin()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        new = Post.objects.create(category=self.category, slug="new-guide", title_en="New guide",
+                                  status=Post.Status.PUBLISHED, published_at=timezone.now())
+        endpoint = reverse("content-audit-scores")
+        detail = reverse("content-item-audit", args=["post", new.pk])
+        with patch("apps.portal.admin_content_audit.build_published_audit") as builder:
+            score = self.client.get(endpoint, {"ids": str(new.pk)}).data["scores"][str(new.pk)]
+            self.assertTrue(score["document_only"])
+            self.assertEqual(score["score"], self.client.get(detail).data["row"]["audit_score"])
+            builder.assert_not_called()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        score = self.client.get(endpoint, {"ids": str(new.pk)}).data["scores"][str(new.pk)]
+        self.assertNotIn("document_only", score)
+        self.assertTrue(self.client.get(detail).data["snapshot"])

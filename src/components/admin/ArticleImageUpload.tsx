@@ -9,8 +9,8 @@ import { getArticleImageUrl } from "../../lib/article-image";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 
 const MAX_ORIGINAL = 10 * 1024 * 1024;
-const MAX_UPLOAD = 384 * 1024;
-const MAX_EDGE = 1600;
+const MAX_UPLOAD = 256 * 1024;
+const MAX_EDGE = 1280;
 
 async function prepareImage(file: File): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || !file.size || file.size > MAX_ORIGINAL) {
@@ -48,6 +48,7 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
   onChange: (value: string) => void; onBusy: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [metadata, setMetadata] = useState<{url:string; width:number; height:number; bytes:number; originalBytes:number} | null>(null);
@@ -58,6 +59,10 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
 
   async function upload(file: File) {
     if (controller.current) return;
+    if (!rightsConfirmed) {
+      setError("Confirm your image publishing rights before uploading.");
+      return;
+    }
     const current = new AbortController();
     controller.current = current;
     setBusy(true);
@@ -69,6 +74,7 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
       current.signal.throwIfAborted();
       const data = new FormData();
       data.append("image", blob, "article.webp");
+      data.append("rights_confirmed", "true");
       const response = await adminFetch(getPortalApiUrl("editor/article-images/" + encodeURIComponent(category) + "/"), {
         method: "POST", body: data, signal: current.signal,
       });
@@ -85,6 +91,7 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
       setFailed("");
       setMetadata({url,width:Number(result.width),height:Number(result.height),bytes:Number(result.bytes),originalBytes:file.size});
       setNotice("Image uploaded. Save the post to keep this selection.");
+      setRightsConfirmed(false);
     } catch (err) {
       if (!current.signal.aborted) setError(err instanceof Error ? err.message : "Image upload failed.");
     } finally {
@@ -112,16 +119,21 @@ export function ArticleImageUpload({ value, category, label, onChange, onBusy }:
           <div><small>Resolution</small><strong>{info.width} × {info.height}</strong></div>
           {info.originalBytes > info.bytes && <div><small>Size saved</small><strong>{Math.round((1 - info.bytes / info.originalBytes) * 100)}%</strong></div>}
         </div>}
-        <label className="article-upload-picker" data-disabled={busy}>
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+        <label className="article-upload-rights">
+          <input type="checkbox" checked={rightsConfirmed} disabled={busy}
+            onChange={event => setRightsConfirmed(event.currentTarget.checked)} />
+          <span>I confirm that SHIVANYAMS has the necessary rights to publish this image, including commercial use where applicable. I will retain the source and license evidence.</span>
+        </label>
+        <label className="article-upload-picker" data-disabled={busy || !rightsConfirmed}>
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !rightsConfirmed}
             aria-label={value ? "Replace " + label : "Select " + label}
             onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file); }} />
           <span className="article-upload-symbol"><ImageIcon size={24} decorative /></span>
           <span className="article-upload-picker-copy"><strong>{busy ? "Optimizing and uploading…" : value ? "Replace image" : "Choose an image"}</strong><small>JPEG, PNG or WebP · Up to 10 MiB</small></span>
           <span className="article-upload-browse">{busy ? "Processing" : "Browse"}</span>
         </label>
-        <div className="article-upload-help"><small>Automatically resized to 1600 px or smaller and compressed to at most 256 KiB. Use public-safe images only.</small>
-          {value && <button type="button" className="article-upload-remove" disabled={busy} onClick={() => { onChange(""); setMetadata(null); setNotice(""); setError(""); }}><CloseIcon size={14} decorative /> Remove</button>}
+        <div className="article-upload-help"><small>Automatically resized to 1280 px or smaller. Target: 100 KiB; maximum: 150 KiB. Only upload images you own or are authorized to use. Images are optional.</small>
+          {value && <button type="button" className="article-upload-remove" disabled={busy} onClick={() => { onChange(""); setMetadata(null); setNotice(""); setError(""); setRightsConfirmed(false); }}><CloseIcon size={14} decorative /> Remove</button>}
         </div>
       </div>
     </div>

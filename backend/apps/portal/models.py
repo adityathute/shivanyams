@@ -2385,6 +2385,7 @@ class PortalStaff(TimestampedModel):
     permissions = models.JSONField(default=list, blank=True)
     categories = models.JSONField(default=list, blank=True)
     welcome_completed_at = models.DateTimeField(null=True, blank=True)
+    welcome_v140_completed_at = models.DateTimeField(null=True, blank=True)
     role = models.CharField(max_length=24, default="custom", choices=[["administrator","Administrator"],["manager","Manager"],["post_editor","Post Editor"],["seo_manager","SEO Manager"],["statistics","Statistics"],["viewer","Viewer"],["family_member","Family Member"],["custom","Custom"]])
 
 
@@ -2546,3 +2547,70 @@ class StaffFeatureAudit(models.Model):
     before = models.JSONField(default=dict)
     after = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ContentVerification(models.Model):
+    """Append-only administrator disposition of a published audit finding."""
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="content_verifications")
+    finding = models.TextField()
+    decision = models.CharField(max_length=24)
+    source_url = models.URLField(max_length=1000, blank=True)
+    reason = models.TextField()
+    reviewer_auth_id = models.CharField(max_length=128)
+    post_revision = models.DateTimeField()
+    audit_version = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = (models.Index(fields=("post", "-id"), name="portal_content_verify_idx"),)
+
+
+class ContentIndexRevision(models.Model):
+    """Published revision represented by the incremental exact-match index."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
+    revision = models.DateTimeField()
+    audit_version = models.PositiveIntegerField()
+
+
+class ContentIndexKey(models.Model):
+    """Indexed digest of a substantive passage, narrative or metadata value."""
+    post = models.ForeignKey(Post, on_delete=models.CASCADE)
+    key = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = (models.UniqueConstraint(fields=("key", "post"), name="portal_content_key_unique"),)
+
+
+class ContentComparisonInvalidation(models.Model):
+    """A post whose saved cross-post evidence may have changed."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
+    changed_at = models.DateTimeField(db_index=True)
+
+
+class ContentIncrementalAudit(models.Model):
+    """Bounded indexed evidence, distinct from the full catalogue snapshot."""
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, primary_key=True)
+    revision = models.DateTimeField()
+    checked_at = models.DateTimeField()
+    index_version = models.PositiveIntegerField()
+    audit_version = models.PositiveIntegerField()
+    result = models.JSONField(default=dict)
+
+class WebsiteVerification(models.Model):
+    """Append-only evidence record for a site-wide publisher readiness check."""
+    check_key = models.SlugField(max_length=180, db_index=True)
+    group = models.CharField(max_length=120)
+    label = models.CharField(max_length=240)
+    decision = models.CharField(max_length=24, choices=[
+        ("verified", "Verified"),
+        ("correction_required", "Correction required"),
+        ("unable_to_verify", "Unable to verify"),
+        ("not_applicable", "Not applicable"),
+    ])
+    source_url = models.URLField(max_length=1000, blank=True)
+    reason = models.TextField()
+    reviewer_auth_id = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = (models.Index(fields=("check_key", "-id"), name="portal_site_verify_idx"),)

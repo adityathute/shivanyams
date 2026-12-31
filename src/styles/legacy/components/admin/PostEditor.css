@@ -76,7 +76,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.post-editor-form input:not(.shivanya-input),
+.post-editor-form input:not(.shivanya-input):not(:where(.shivanya-password > input, .shivanya-number-main > input)),
 .post-editor-form textarea:not(.shivanya-textarea),
 .post-editor-form select:not(.shivanya-select) {
   box-sizing: border-box;
@@ -93,7 +93,7 @@
     sans-serif;
   outline: none;
 }
-.post-editor-form input:not(.shivanya-input):focus,
+.post-editor-form input:not(.shivanya-input):not(:where(.shivanya-password > input, .shivanya-number-main > input)):focus,
 .post-editor-form textarea:not(.shivanya-textarea):focus,
 .post-editor-form select:not(.shivanya-select):focus {
   border-color: #6da0ff;
@@ -277,7 +277,7 @@
   gap: 5px;
   font-size: 11px;
 }
-.post-editor-form input:not(.shivanya-input),
+.post-editor-form input:not(.shivanya-input):not(:where(.shivanya-password > input, .shivanya-number-main > input)),
 .post-editor-form textarea:not(.shivanya-textarea),
 .post-editor-form select:not(.shivanya-select) {
   padding: 8px 10px;
@@ -2873,3 +2873,18 @@ padding-right: 24px;
   .post-editor-history-controls > .post-editor-version-history { flex: 1 1 150px; }
   .post-editor-history-controls > .post-editor-preview-action { flex: 1 1 80px; }
 }
+
+/* Related tags: match editor SEO surfaces, preserve focus keyword ordering. */
+.post-editor-form .post-editor-tags-field{display:grid;gap:12px;padding:12px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--shivanya-color-surface-secondary,#f8fafc)}
+.post-editor-tags-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.post-editor-tags-heading label{font-size:12px;font-weight:700;color:var(--shivanya-color-text,#334762)}
+.post-editor-tags-heading>span{font-size:12px;color:var(--shivanya-color-text-secondary,#64748b)}
+.post-editor-form .post-editor-tags-input{background:var(--shivanya-color-surface,#fff);border-color:var(--shivanya-color-border,#dce4ee);padding:8px;gap:8px}
+.post-editor-form .post-editor-tag-chip{background:var(--shivanya-color-surface-secondary,#f1f5f9);border-color:var(--shivanya-color-border,#dce4ee);color:var(--shivanya-color-text,#46566b);font-size:12px;white-space:normal;min-width:0;max-width:100%}
+.post-editor-form .post-editor-tag-chip>span{min-width:0;overflow-wrap:anywhere}
+.post-editor-form .post-editor-tag-chip[data-focus="true"]{border-color:#60a5fa}
+.post-editor-form .post-editor-focus-tag{font-size:10px;font-weight:600;color:#2563eb;flex-shrink:0}
+[data-theme="dark"] .post-editor-form .post-editor-focus-tag{color:#93c5fd}
+.post-editor-form .post-editor-tag-chip button{width:24px;height:24px;flex-basis:24px;color:var(--shivanya-color-text-secondary,#64748b)}
+.post-editor-form .post-editor-tags-input input{color:var(--shivanya-color-text,#1d304b);font-size:12px}
+.post-editor-form .post-editor-tags-field>small{font-size:12px;color:var(--shivanya-color-text-secondary,#64748b)}

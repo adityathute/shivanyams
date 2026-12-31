@@ -1,7 +1,11 @@
 /* Shared Admin and Staff readiness workspace. */
 .adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
 .adsense-readiness .readiness-rows,.adsense-readiness .readiness-policy-grid{display:grid;gap:8px;min-width:0}
-.adsense-readiness .readiness-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.adsense-readiness .readiness-policy-grid{grid-template-columns:minmax(0,1fr);align-items:start}
+.adsense-readiness .readiness-policy-grid > .readiness-row > summary > strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.adsense-readiness .readiness-policy-grid > .readiness-row > summary > small{flex:none;margin:0 0 0 auto;white-space:nowrap;text-align:right}
+.adsense-readiness .readiness-policy-grid > .readiness-policy-link{min-width:0;gap:8px}
+.adsense-readiness .readiness-policy-grid > .readiness-policy-link > span{flex:none;margin-inline-start:auto}
 .adsense-readiness .readiness-row{min-width:0;border:1px solid var(--audit-border);border-radius:9px;background:var(--audit-surface);overflow-wrap:anywhere}
 .adsense-readiness .readiness-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;cursor:pointer;font-size:13px;list-style:none}
 .adsense-readiness .readiness-row summary::-webkit-details-marker{display:none}
@@ -21,7 +25,7 @@
 .adsense-readiness .readiness-policy-link{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--audit-border);border-radius:8px;color:var(--audit-accent);text-transform:capitalize;text-decoration:none;font-size:13px}
 .adsense-readiness .readiness-policy-link:hover{background:var(--audit-soft)}
 @media(max-width:1100px){.adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .audit-tabs{flex-wrap:wrap}.adsense-readiness .admin-topbar>.admin-top-actions>:last-child{grid-column:1/-1}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}
+@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}
 
 /* Evidence panels shared by both workspaces. */
 .adsense-readiness .readiness-row[open]{border-color:color-mix(in srgb,var(--audit-accent) 28%,var(--audit-border))}
@@ -39,6 +43,200 @@
 .adsense-readiness .readiness-manual-checks>li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .adsense-readiness .readiness-verification-status{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;padding:4px 7px;border:1px solid var(--audit-border);border-radius:6px;background:var(--audit-soft);color:var(--audit-muted);font-size:10px;font-weight:650;line-height:1.4;white-space:nowrap;text-transform:capitalize}
 .adsense-readiness .readiness-verification-status::before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid currentColor;flex:none}
+.adsense-readiness .readiness-verification-status[data-status="verified"],
+.adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#15803d;background:#f0fdf4;border-color:#bbf7d0}
+.adsense-readiness .readiness-verification-status[data-status="correction_required"]{color:#dc2626;background:#fef2f2;border-color:#fecaca}
+.adsense-readiness .readiness-verification-status[data-status="stale"]{color:#c2410c;background:#fff7ed;border-color:#fed7aa}
+.adsense-readiness .readiness-verification-status[data-status="pending"]{color:#b45309;background:#fffbeb;border-color:#fde68a}
+.adsense-readiness .readiness-verification-status[data-status="unable_to_verify"]{color:#64748b;background:#f1f5f9;border-color:#cbd5e1}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="verified"],
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#4ade80;background:#052e16;border-color:#166534}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="correction_required"]{color:#f87171;background:#450a0a;border-color:#991b1b}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="stale"]{color:#fb923c;background:#431407;border-color:#9a3412}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="pending"]{color:#fbbf24;background:#451a03;border-color:#92400e}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="unable_to_verify"]{color:#94a3b8;background:#1e293b;border-color:#475569}
+
 .adsense-readiness .readiness-row-meta small{line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:850px){.adsense-readiness .readiness-manual-checks{grid-template-columns:1fr}}
 @media(max-width:650px){.adsense-readiness .readiness-evidence-grid{grid-template-columns:1fr}.adsense-readiness .readiness-evidence{padding:9px;gap:9px}.adsense-readiness .readiness-evidence-card{padding:10px}.adsense-readiness .readiness-manual-checks>li{flex-wrap:wrap;gap:6px}.adsense-readiness .readiness-row-meta{max-width:42%}}
+
+/* Match compact management headers and keep report actions in the overview. */
+.adsense-readiness .readiness-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:nowrap;min-width:0}
+.adsense-readiness .readiness-overview-heading>div:first-child{flex:1;min-width:0;text-align:start}
+.adsense-readiness .readiness-overview-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.adsense-readiness .readiness-overview-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-height:34px;box-sizing:border-box;padding:0 10px;white-space:nowrap}
+.adsense-readiness .readiness-overview-actions>button svg{flex:none}
+@media(max-width:700px){
+ .adsense-readiness .readiness-overview-actions{gap:6px}
+ .adsense-readiness .readiness-overview-actions>button{width:34px;min-width:34px;padding:0}
+ .adsense-readiness .readiness-overview-actions>button>span:not(.management-refresh-glyph){display:none}
+ .management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header>div:first-child,.management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header-copy{padding-inline-end:40px}
+ .management-route[data-workspace="admin"] .adsense-readiness .readiness-page-header .management-icon-back{inset-inline-end:0}
+}
+
+/* One compact desktop toolbar; keep the existing stacked mobile filters. */
+.adsense-readiness .readiness-toolbar{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:8px}
+.adsense-readiness .readiness-tabs{flex:0 0 auto;width:auto;flex-wrap:nowrap;padding:3px;box-sizing:border-box}
+.adsense-readiness .readiness-toolbar {--readiness-control-height:38px;}
+.adsense-readiness .readiness-toolbar > .readiness-tabs {height:var(--readiness-control-height);min-height:var(--readiness-control-height);max-height:var(--readiness-control-height);box-sizing:border-box;align-items:stretch;}
+.adsense-readiness .readiness-toolbar .readiness-tabs button{white-space:nowrap;height:100%;min-height:0;box-sizing:border-box;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;}
+.adsense-readiness .readiness-tab-short{display:none}
+.adsense-readiness .readiness-toolbar > .readiness-filters{display:grid;grid-template-columns:minmax(100px,1fr) minmax(130px,160px) minmax(130px,160px);flex:1;gap:8px;min-width:0;align-items:center}
+.adsense-readiness .readiness-filters .management-search{--management-search-height:var(--readiness-control-height);min-width:0;width:100%;height:var(--readiness-control-height);box-sizing:border-box}
+.adsense-readiness .readiness-toolbar .readiness-filters > .shivanya-select-field{min-width:0;max-width:none;width:100%}
+.adsense-readiness .readiness-toolbar .readiness-filters .shivanya-select-control{position:relative;width:100%;min-width:0}
+.adsense-readiness .readiness-toolbar .readiness-filters select.shivanya-select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;max-width:none;height:var(--readiness-control-height);min-height:var(--readiness-control-height);box-sizing:border-box;padding:0 28px 0 10px;cursor:pointer;display:block;margin:0}
+.adsense-readiness .readiness-filters .shivanya-select-arrow{right:12px;pointer-events:none}
+@media(max-width:1050px){.adsense-readiness .readiness-toolbar{flex-wrap:wrap}.adsense-readiness .readiness-toolbar > .readiness-filters{flex:1 1 100%}}
+@media(max-width:700px){
+ .adsense-readiness .readiness-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+ .adsense-readiness .readiness-tabs{width:100%;gap:4px}
+ .adsense-readiness .readiness-tabs button{flex:1;min-width:0;padding-inline:5px}
+ .adsense-readiness .readiness-tab-full{display:none}
+ .adsense-readiness .readiness-tab-short{display:inline}
+ .adsense-readiness .readiness-toolbar > .readiness-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adsense-readiness .readiness-toolbar .readiness-filters > .management-search{grid-column:1/-1}
+}
+
+/* Readiness counters use semantic number colors only. */
+.adsense-readiness .audit-summary > .audit-stat > strong{color:var(--readiness-number,var(--audit-text));font-weight:750}
+.adsense-readiness .audit-stat[data-priority="Total"]{--readiness-number:#2563eb}
+.adsense-readiness .audit-stat[data-priority="High"]{--readiness-number:#dc2626}
+.adsense-readiness .audit-stat[data-priority="Review"]{--readiness-number:#b45309}
+.adsense-readiness .audit-stat[data-priority="Stale"]{--readiness-number:#c2410c}
+.adsense-readiness .audit-stat[data-priority="Unchecked"]{--readiness-number:#64748b}
+.adsense-readiness .audit-stat[data-priority="Manual"]{--readiness-number:#7c3aed}
+.adsense-readiness .audit-stat[data-priority="Passed"],
+.adsense-readiness .audit-stat[data-priority="Resolved"],
+.adsense-readiness .audit-stat[data-priority="Verified"]{--readiness-number:#15803d}
+.adsense-readiness .audit-stat[data-priority="Progress"]{--readiness-number:#2563eb}
+.adsense-readiness .audit-stat[data-priority="Failed"]{--readiness-number:#dc2626}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Total"]{--readiness-number:#60a5fa}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="High"]{--readiness-number:#f87171}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Review"]{--readiness-number:#fbbf24}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Stale"]{--readiness-number:#fb923c}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Unchecked"]{--readiness-number:#94a3b8}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Manual"]{--readiness-number:#c4b5fd}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Passed"],
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Resolved"],
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Verified"]{--readiness-number:#4ade80}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Progress"]{--readiness-number:#60a5fa}
+[data-theme="dark"] .adsense-readiness .audit-stat[data-priority="Failed"]{--readiness-number:#f87171}
+@media(max-width:700px){
+ .adsense-readiness .audit-panel > .admin-panel-heading.readiness-overview-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;text-align:start}
+ .adsense-readiness .readiness-overview-heading > .readiness-overview-actions{grid-column:2;grid-row:1;justify-self:end;width:auto;min-width:0;margin:0;flex-wrap:nowrap}
+ .adsense-readiness .audit-summary > .audit-stat:last-child{grid-column:auto}
+ .adsense-readiness .audit-summary > .audit-stat{min-width:0;box-sizing:border-box;min-height:72px}
+}
+
+/* Loading geometry uses the live audit panels, controls and disclosure rows. */
+.adsense-readiness .readiness-toolbar-loading{min-width:0;display:contents}
+.adsense-readiness .readiness-skeleton-counter{display:flex;align-items:center;min-height:1.1em}
+.adsense-readiness .readiness-skeleton-counter .management-bone-wrap{display:flex;align-items:center;height:1.1em}
+.adsense-readiness .readiness-skeleton-row>summary{pointer-events:none;cursor:default}
+.adsense-readiness .readiness-skeleton-row>summary>span:first-child{min-width:0}
+.adsense-readiness .readiness-skeleton-row>summary strong{display:block;line-height:1.35}
+.adsense-readiness .readiness-skeleton-row .management-bone-wrap{display:inline-flex;align-items:center;max-width:100%;vertical-align:middle}
+.adsense-readiness .readiness-skeleton-row>summary>span:first-child strong>.management-bone-wrap{width:100%}
+.adsense-readiness .readiness-note-skeleton{display:grid;gap:4px;min-height:2.4em}
+
+
+/* Twelve readiness metrics: two balanced rows of six on desktop. */
+.adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr));}
+@media(max-width:850px){.adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+@media(min-width:851px){.adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr));}}
+
+
+/* Manual label is neutral; only the status value carries the shared semantic color. */
+.adsense-readiness .readiness-manual-label{display:inline;color:var(--audit-muted);font-size:11px;font-weight:500;line-height:1.35;white-space:nowrap}
+.adsense-readiness .readiness-manual-status{display:inline;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap}
+.adsense-readiness .readiness-manual-status[data-status="passed"]{color:var(--audit-clear,#15803d)}
+.adsense-readiness .readiness-manual-status[data-status="failed"]{color:var(--audit-high,#b91c1c)}
+.adsense-readiness .readiness-manual-status[data-status="pending"]{color:var(--audit-review,#a16207)}
+.adsense-readiness .readiness-manual-status[data-status="in-progress"]{color:var(--audit-accent,#075be8)}
+.adsense-readiness .readiness-manual-status[data-status="needs-recheck"]{color:var(--audit-review,#a16207)}
+@media(max-width:650px){.adsense-readiness .readiness-manual-label,.adsense-readiness .readiness-manual-status{font-size:10px}}
+
+
+/* Shared manual-status pill: Manual label inside, semantic text/background/border. */
+.content-audit .manual-status-pill{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:3px;
+ min-height:26px!important;width:fit-content!important;max-width:100%;
+ box-sizing:border-box;margin:0!important;padding:4px 9px!important;
+ border:1px solid color-mix(in srgb,var(--manual-status-tone) 28%,var(--audit-border))!important;
+ border-radius:7px!important;
+ color:var(--manual-status-tone)!important;
+ background:color-mix(in srgb,var(--manual-status-tone) 10%,var(--audit-surface))!important;
+ font-size:11px!important;font-weight:700!important;line-height:1.35!important;
+ text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+.content-audit .manual-status-pill[data-status="passed"]{--manual-status-tone:var(--audit-clear,#15803d);}
+.content-audit .manual-status-pill[data-status="failed"]{--manual-status-tone:var(--audit-high,#b91c1c);}
+.content-audit .manual-status-pill[data-status="pending"]{--manual-status-tone:var(--audit-review,#a16207);}
+.content-audit .manual-status-pill[data-status="in-progress"]{--manual-status-tone:var(--audit-accent,#075be8);}
+.content-audit .manual-status-pill[data-status="needs-recheck"]{--manual-status-tone:var(--audit-review,#a16207);}
+.content-audit .manual-status-pill .readiness-manual-label{color:var(--audit-muted)!important;font-size:inherit;font-weight:500;}
+
+
+/* Exact two-row readiness summary: title + disclosure on row one; category + badges on row two. */
+.adsense-readiness .readiness-row>summary{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+ align-items:center;column-gap:10px;row-gap:5px;
+}
+.adsense-readiness .readiness-row>summary>span:first-child{display:contents}
+.adsense-readiness .readiness-row>summary>span:first-child>strong{
+ grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;
+}
+.adsense-readiness .readiness-row>summary>span:first-child>small{
+ grid-column:1;grid-row:2;align-self:center;min-width:0;margin:0;
+}
+.adsense-readiness .readiness-row>summary>.readiness-row-meta{
+ grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:flex-end;
+ flex-wrap:wrap;gap:8px;max-width:none;min-width:0;text-align:right;
+}
+.adsense-readiness .readiness-row>summary>.readiness-row-meta>small{
+ display:inline-block;margin:0;line-height:1.4;
+}
+.adsense-readiness .readiness-row>summary::after{
+ grid-column:2;grid-row:1;justify-self:end;align-self:center;
+}
+@media(max-width:650px){
+ .adsense-readiness .readiness-row>summary{column-gap:6px;row-gap:4px;padding:10px}
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta{gap:5px;justify-content:flex-end}
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta .manual-status-pill,
+ .adsense-readiness .readiness-row>summary>.readiness-row-meta .audit-priority{white-space:nowrap}
+}
+
+/* Site-wide evidence capture: compact, keyboard-accessible and consistent with audit surfaces. */
+.adsense-readiness .readiness-website-check{display:grid;gap:8px;align-items:stretch;justify-content:stretch;padding:12px;border:1px solid var(--audit-border);border-radius:8px;background:var(--audit-surface)}
+.adsense-readiness .readiness-website-check-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.adsense-readiness .readiness-website-check-heading strong{font-size:12px;color:var(--audit-text)}
+.adsense-readiness .readiness-website-check>p{font-size:12px;color:var(--audit-muted)}
+.adsense-readiness .readiness-website-check>a{font-size:12px;color:var(--audit-accent);overflow-wrap:anywhere}
+.adsense-readiness .readiness-website-check-fields{display:grid;grid-template-columns:minmax(150px,.6fr) minmax(180px,1fr);gap:8px;min-width:0}
+.adsense-readiness .readiness-website-check-fields select,
+.adsense-readiness .readiness-website-check-fields input,
+.adsense-readiness .readiness-website-check-fields textarea{width:100%;min-width:0;box-sizing:border-box;padding:8px 9px;border:1px solid var(--audit-border);border-radius:7px;background:var(--audit-surface);color:var(--audit-text);font:inherit;font-size:12px}
+.adsense-readiness .readiness-website-check-fields textarea{grid-column:1/-1;min-height:64px;resize:vertical}
+.adsense-readiness .readiness-website-check-fields button{justify-self:start;min-height:34px}
+.adsense-readiness .readiness-website-check>small{color:var(--audit-muted);font-size:11px}
+.adsense-readiness .readiness-verification-status{display:inline-flex;width:fit-content;padding:3px 8px;border:1px solid var(--audit-border);border-radius:6px;background:var(--audit-soft);color:var(--audit-muted);font-size:11px;font-weight:700}
+.adsense-readiness .readiness-verification-status[data-status="verified"]{color:#15803d;background:#f0fdf4;border-color:#bbf7d0}
+.adsense-readiness .readiness-verification-status[data-status="correction_required"]{color:#dc2626;background:#fef2f2;border-color:#fecaca}
+.adsense-readiness .readiness-verification-status[data-status="unable_to_verify"],.adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#64748b;background:#f1f5f9;border-color:#cbd5e1}
+.adsense-readiness .readiness-verification-status[data-status="not_verified"]{color:#b45309;background:#fffbeb;border-color:#fde68a}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="verified"]{color:#4ade80;background:#052e16;border-color:#166534}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="correction_required"]{color:#f87171;background:#450a0a;border-color:#991b1b}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="unable_to_verify"],[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="not_applicable"]{color:#94a3b8;background:#1e293b;border-color:#475569}
+[data-theme="dark"] .adsense-readiness .readiness-verification-status[data-status="not_verified"]{color:#fbbf24;background:#451a03;border-color:#92400e}
+@media(max-width:650px){.adsense-readiness .readiness-website-check-fields{grid-template-columns:minmax(0,1fr)}.adsense-readiness .readiness-website-check-fields textarea{grid-column:auto}}
+
+.adsense-readiness .readiness-website-history{border-top:1px solid var(--audit-border);padding-top:7px}
+.adsense-readiness .readiness-website-history>summary{cursor:pointer;color:var(--audit-muted);font-size:11px;font-weight:700}
+.adsense-readiness .readiness-website-history article{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--audit-border);font-size:11px}
+.adsense-readiness .readiness-website-history article strong{color:var(--audit-text)}
+.adsense-readiness .readiness-website-history article p{color:var(--audit-muted);overflow-wrap:anywhere}
+.adsense-readiness .readiness-website-history article a{color:var(--audit-accent);overflow-wrap:anywhere}
+.adsense-readiness .readiness-website-history article small{color:var(--audit-muted)}

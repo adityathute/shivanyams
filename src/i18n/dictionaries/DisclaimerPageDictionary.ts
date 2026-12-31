@@ -131,9 +131,9 @@ const disclaimerPageDictionary = {
     hi: "प्रश्न या सुधार?",
   },
   contactDescription: {
-    en: "For corrections, copyright concerns, misleading links or other grievances, contact us with the relevant page URL and details. Avoid sending unnecessary personal information.",
-    mr: "दुरुस्ती, स्वामित्व हक्कासंबंधी चिंता, दिशाभूल करणाऱ्या लिंक किंवा इतर तक्रारींसाठी संबंधित पृष्ठाचा URL व तपशीलांसह संपर्क साधा. अनावश्यक वैयक्तिक माहिती पाठवू नका.",
-    hi: "सुधार, कॉपीराइट संबंधी चिंताओं, भ्रामक लिंक या अन्य शिकायतों के लिए संबंधित पेज URL और विवरण के साथ संपर्क करें। अनावश्यक व्यक्तिगत जानकारी न भेजें।",
+    en: "For corrections, copyright concerns, misleading links or other grievances, contact us with the relevant page URL and details. For image rights concerns, identify the image, relevant page and basis of your claim so we can review it. Illustrative or AI-generated images, where used, are not proof of official endorsement or actual events. Avoid sending unnecessary personal information.",
+    mr: "दुरुस्ती, स्वामित्व हक्कासंबंधी चिंता, दिशाभूल करणाऱ्या लिंक किंवा इतर तक्रारींसाठी संबंधित पृष्ठाचा URL व तपशीलांसह संपर्क साधा. प्रतिमांच्या हक्कांबाबत तक्रार असल्यास प्रतिमा, संबंधित पृष्ठ आणि दाव्याचा आधार नमूद करा, जेणेकरून आम्हाला त्याचे परीक्षण करता येईल. वापरलेल्या स्पष्टीकरणात्मक किंवा AI-निर्मित प्रतिमा अधिकृत समर्थनाचा किंवा वास्तविक घटनेचा पुरावा नाहीत. अनावश्यक वैयक्तिक माहिती पाठवू नका.",
+    hi: "सुधार, कॉपीराइट संबंधी चिंताओं, भ्रामक लिंक या अन्य शिकायतों के लिए संबंधित पेज URL और विवरण के साथ संपर्क करें। चित्रों के अधिकारों से संबंधित शिकायत में चित्र, संबंधित पेज और दावे का आधार बताएं ताकि हम उसकी समीक्षा कर सकें। उपयोग किए गए उदाहरणात्मक या AI-निर्मित चित्र आधिकारिक समर्थन या वास्तविक घटनाओं के प्रमाण नहीं हैं। अनावश्यक व्यक्तिगत जानकारी न भेजें।",
   },
   contactShivanyaMS: {
     en: "Contact SHIVANYAMS",

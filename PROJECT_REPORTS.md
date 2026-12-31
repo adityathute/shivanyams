@@ -11,6 +11,18 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Current documentation checkpoint — 26 December 2026 (WORK-001)
+
+- Active work and pending tasks: see [CURRENT_WORK.md](CURRENT_WORK.md). Owner rules in [AGENTS.md](AGENTS.md) prevail. Everything below this checkpoint is historical implementation/review evidence, not an active work order; older versions, counts and test results are not current release claims.
+- Branch `shiv-dev`; verified base `2abd34ea7c447ad7a93dfb11becd606192476dca`. Local documentation changes only. Portal v1.4.0 is release preparation; production status is not established by this checkpoint.
+- Actual tracked inventory: 1005 paths; 685 retained from old register, 320 new paths, 4 retired paths. 187 retained paths have previous classifications invalidated conservatively by source/documentation changes. Clean 66, Cleanup Pending 300, Not Reviewed 639; Organized 75, Legacy 930. See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for evidence and exact paths. The owner-authorized delivery includes CURRENT_WORK.md, giving 1006 intended tracked paths: Clean 66, Cleanup Pending 300, Not Reviewed 640, Organized 75, Legacy 931. The preceding counts describe the pre-addition snapshot. No fresh file-level code-cleanup audit performed.
+- Latest three confirmed base commits: `2abd34ea` skip workflow graph loading in browser search; `2504b677` connect website search to bounded server pagination; `2ead89ff` add paginated public browser search endpoint. Four unmerged search optimization commits are recorded under PERF-001 in CURRENT_WORK.md; their tests are unverified.
+- Owner supplied successful documentation patch and inventory reconciliation output, expected four documentation paths, and clean `git diff --check`. Fresh-session read-only handoff passed with both actual instruction files (owner-supplied 26 December 2026 transcript); owner accepted scoped reconciliation through explicit local --accept action; WORK-001 is DONE and no next task is active. Historical source-specific verification is retained in the relevant queued tasks or DOC-003. Application tests not run; owner subsequently authorized `dev push` for the four documentation files only. Verify actual delivery with Git; no merge or deployment authorized.
+
+---
+
+**Historical reports below — preserve as recorded.**
+
 ## V3 development checkpoint — 16 December 2026
 
 Fixed collision between HTMLParser's internal offset and the candidate continuation offset; added regression test and explicit invalid offset validation. User requested stop after this correction. Latest pre-fix local tests: 22 passed, 13 failures, one error. New tests/CI pending. Registry remains 19 endpoints, 309 pending candidates at last local audit, five endpoints needing discovery/TLS work. No data deletion, new sources, migrations, dependencies or production deployment.

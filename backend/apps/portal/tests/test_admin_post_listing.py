@@ -32,7 +32,7 @@ class AdminPostListingTests(APITestCase):
     def test_compact_rows_match_existing_list(self):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
         response = self.client.get(reverse("admin-post-listing"))
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             response = self.client.get(reverse("admin-post-listing"))
         self.assertEqual(response.status_code, 200)
         self.assertIn("no-store", response["Cache-Control"])
@@ -42,8 +42,11 @@ class AdminPostListingTests(APITestCase):
             full = self.client.get(reverse("admin-content-list", kwargs={"kind": kind}))
             self.assertEqual(full.status_code, 200)
             old = full.data["results"][0]
-            self.assertEqual({key: value for key, value in rows[post.pk].items() if key not in ("seo_score", "author_label", "is_own", "revision_author_label", "publisher_label")},
-                             {key: old[key] for key in rows[post.pk] if key not in ("seo_score", "author_label", "is_own", "revision_author_label", "publisher_label")})
+            # The compact management listing intentionally projects the working title.
+            excluded = ("seo_score", "author_label", "is_own", "revision_author_label", "publisher_label", "title_en", "title_mr", "latest_version_updated_at")
+            self.assertEqual({key: value for key, value in rows[post.pk].items() if key not in excluded},
+                             {key: old[key] for key in rows[post.pk] if key not in excluded})
+            self.assertEqual(rows[post.pk]["title_en"], "Draft" if post.pk == self.job.pk else post.title_en)
             self.assertIsInstance(rows[post.pk]["seo_score"], int)
             self.assertIn(rows[post.pk]["seo_score"], range(101))
             self.assertNotIn("body_en", rows[post.pk])
@@ -70,3 +73,28 @@ class AdminPostListingTests(APITestCase):
         self.assertEqual(rows[self.job.pk]["publisher_label"], "Publishing Admin")
         self.assertEqual(rows[self.exam.pk]["revision_author_label"], "Original Author")
         self.assertIsNone(rows[self.exam.pk]["publisher_label"])
+
+    def test_legacy_published_revision_appears_as_edited_and_matches_saved_seo(self):
+        from django.utils import timezone
+        post = Post.objects.create(category=self.job.category, title_en="Original published title",
+                                   slug="legacy-working", owner_auth_id="another-admin",
+                                   status=Post.Status.PUBLISHED, published_at=timezone.now())
+        pending = PostVersion.objects.create(post=post, version_number=1, content_major=1, content_minor=1,
+                                             created_by_auth_id="admin", payload={"title_en": "Updated private title",
+                                             "meta_title_en": "Updated private SEO title"})
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        rows = {row["id"]: row for row in self.client.get(reverse("admin-post-listing")).data}
+        row = rows[post.pk]
+        self.assertTrue(row["has_unpublished_changes"])
+        self.assertEqual(row["title_en"], "Updated private title")
+        self.assertEqual(row["working_version"], "1.01")
+        self.assertEqual(row["latest_version_number"], pending.version_number)
+        latest = self.client.get(reverse("post-seo-audit", args=["post", post.pk]))
+        live = self.client.get(reverse("post-seo-audit", args=["post", post.pk]), {"document": "published"})
+        self.assertEqual(latest.data["score"], row["seo_score"])
+        self.assertEqual(latest.data["status"], "edited")
+        self.assertEqual(latest.data["effective_title"], "Updated private SEO title")
+        self.assertEqual(live.data["title"], "Original published title")
+        post.refresh_from_db()
+        self.assertEqual(post.title_en, "Original published title")
+        self.assertEqual(post.status, Post.Status.PUBLISHED)

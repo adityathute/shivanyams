@@ -183,3 +183,23 @@
   .staff-my-submissions .admin-topbar p { margin-top: 2px; }
   .staff-my-submissions .staff-submission-notice { margin-bottom: 6px; }
 }
+
+/* Match shared management filter typography, including SDK text inputs. */
+.staff-submissions .submission-filters input:not([type="checkbox"]):not([type="radio"]){font-size:13px;line-height:1.4}
+.staff-submissions .submission-filters input::placeholder{font-size:inherit}
+@media(max-width:760px){
+ .staff-submissions .submission-filters input:not([type="checkbox"]):not([type="radio"]){font-size:13px;line-height:1.4}
+}
+
+/* Staff review loading shares the live table and toolbar sizing. */
+.staff-submissions .staff-review-skeleton-copy{min-width:0;width:100%}
+.staff-submissions .staff-review-skeleton-copy strong,.staff-submissions .staff-review-skeleton-copy small{display:block}
+.staff-submissions .submission-table.admin-post-skeleton .management-bone-wrap{display:inline-flex;max-width:100%;align-items:center}
+.staff-submissions .staff-review-skeleton-copy .management-bone-wrap{width:100%}
+.staff-submissions .submission-toolbar-heading .workspace-panel-refresh{width:34px;min-width:34px;height:34px;min-height:34px;padding:0;flex:none}
+
+/* Keep the loading count on the same baseline as its live label. */
+.staff-submissions .submission-toolbar-heading .staff-review-loading-count{display:flex;align-items:center;gap:4px;min-height:1.4em;line-height:1.4;flex-wrap:nowrap}
+.staff-submissions .staff-review-loading-count>.management-bone-wrap{display:inline-flex;align-items:center;flex:0 0 3ch;width:3ch;height:10px;margin:0}
+.staff-submissions .staff-review-loading-count .management-bone{display:block;margin:0}
+.staff-submissions .staff-review-loading-count>span:last-child{white-space:nowrap}

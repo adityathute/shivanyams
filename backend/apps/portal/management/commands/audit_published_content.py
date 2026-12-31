@@ -29,6 +29,7 @@ from apps.portal.content_quality_checks import (
 from apps.portal.content_value import practical_value_notes, value_notes
 from apps.portal.duplicate_content import (
     AUDIT_VERSION,
+    comparison_findings,
     duplicate_evidence,
     narrative_signature,
     substantial_passage,
@@ -111,7 +112,7 @@ def valid_link(value):
         return False
 
 
-def audit_rows(records, catalog=None):
+def audit_rows(records, catalog=None, on_scanned=None, on_stage=None):
     catalog = catalog if catalog is not None else {}
     rows, occurrences = [], defaultdict(set)
     examples, fingerprints, metadata = {}, [], []
@@ -269,6 +270,10 @@ def audit_rows(records, catalog=None):
         row["editorial_notes"] = notes
         row["quality_evidence"] = " | ".join(quality_evidence)
         rows.append(row)
+        if on_scanned is not None:
+            on_scanned(len(rows))
+    if on_stage:
+        on_stage(len(rows), "comparing", 0, None)
     repeated = defaultdict(int)
     shared_words = defaultdict(Counter)
     related = defaultdict(set)
@@ -282,8 +287,10 @@ def audit_rows(records, catalog=None):
                 related[post_id].update(ids - {post_id})
                 evidence[post_id].append((key[0], examples[key], len(ids)))
     duplicates = duplicate_keys(metadata)
-    similar = duplicate_evidence(fingerprints)
-    for row in rows:
+    similar = duplicate_evidence(fingerprints, progress=(lambda done, total: on_stage(len(rows), "comparing", done, total)) if on_stage else None)
+    if on_stage:
+        on_stage(len(rows), "finalizing", 0, len(rows))
+    for index, row in enumerate(rows, 1):
         post_id = row["post_id"]
         row["reused_image_references"] = sum(len(image_posts[url]) > 1 for url in post_images[post_id])
         row["repeated_passages"] = repeated[post_id]
@@ -295,25 +302,22 @@ def audit_rows(records, catalog=None):
         if row["duplicate_metadata"]:
             row["editorial_notes"].append("Shared title, summary or SEO metadata; review distinct search intent")
         kinds = {match[4] for match in matches}
-        if "exact narrative" in kinds:
-            row["issues"].append("Exact normalized narrative across posts; verify distinct facts and purpose")
-        if "near narrative" in kinds:
-            row["issues"].append("Similar multilingual narrative across posts; inspect matching posts")
         if "similar topic" in kinds:
             row["editorial_notes"].append("Similar topic titles; confirm distinct search intent; not a duplicate verdict")
-        if repeated[post_id]:
-            row["issues"].append("Identical substantial passage across posts; review for generic or justified shared text")
+        percentages = {}
         for lang in LANGUAGES:
             denominator = narrative_words[post_id][lang]
             numerator = shared_words[post_id][lang]
-            row["shared_narrative_pct_" + lang] = round(100 * numerator / denominator) if denominator else 0
-        if any(shared_words[post_id][lang] >= 90 and row["shared_narrative_pct_" + lang] >= 35 for lang in LANGUAGES):
-            row["issues"].append("Review concentrated shared narrative; distinguish reusable official facts from generic template filler")
+            percentages[lang] = round(100 * numerator / denominator) if denominator else 0
+            row["shared_narrative_pct_" + lang] = percentages[lang]
+        row["issues"].extend(comparison_findings(kinds, repeated[post_id], shared_words[post_id], percentages))
         issues = row["issues"]
         row["priority"] = editorial_priority(issues)
         row["audit_score"] = content_audit_score(row)
         row["issues"] = " | ".join(issues)
         row["editorial_notes"] = " | ".join(row["editorial_notes"])
+        if on_stage:
+            on_stage(len(rows), "finalizing", index, len(rows))
     order = {"High": 0, "Review": 1, "No flags": 2}
     return sorted(rows, key=lambda row: (order[row["priority"]], -row["repeated_passages"], row["category"], row["post_id"]))
 
@@ -353,7 +357,7 @@ def published_audit_posts():
     ).order_by("pk")
 
 
-def build_published_audit(max_posts=None):
+def build_published_audit(max_posts=None, progress=None):
     """Shared saved-content report for CLI and explicitly requested admin audits."""
     posts = published_audit_posts()
 
@@ -367,9 +371,21 @@ def build_published_audit(max_posts=None):
             raise AuditCapacityError("Published catalogue exceeds interactive audit limit; use the management command.")
         posts = posts.filter(pk__in=ids)
 
+    total = len(ids) if max_posts is not None else posts.count() if progress is not None else 0
+    if progress is not None:
+        progress(0, total, "scanning")
     catalog = tag_catalog(posts.values_list("pk", "category__slug", "meta_keywords").iterator(chunk_size=200))
     # Always compare against the full published corpus, even for a one-post report.
-    rows = audit_rows(documents(), catalog)
+    def scanned(count):
+        progress(count, max(total, count), "scanning")
+
+    def stage(count, phase, done, phase_total):
+        progress(count, count, phase, done, phase_total)
+
+    rows = audit_rows(documents(), catalog, on_scanned=scanned if progress is not None else None,
+                      on_stage=stage if progress is not None else None)
+    if progress is not None:
+        progress(len(rows), len(rows), "saving")
     return rows, tag_report(catalog)
 
 
@@ -432,4 +448,4 @@ class Command(BaseCommand):
         if tags_output:
             self.stdout.write(f"Site-wide tag inventory: {tags_output}")
         self.stdout.write(f"Report: {output}")
-        self.stdout.write("Advisory flags only. V8 retains the existing editorial scoring formula; non-scoring advice includes source, language, keyword and readability observations. Optional SEO, tags, title similarity and image reuse do not lower the editorial score. Asset references are not live health checks. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")
+        self.stdout.write("Advisory flags only. V9 retains the existing editorial scoring formula; non-scoring advice includes source, language, keyword and readability observations. Optional SEO, tags, title similarity and image reuse do not lower the editorial score. Asset references are not live health checks. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

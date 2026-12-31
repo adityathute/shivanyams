@@ -144,11 +144,11 @@
   height: 15px;
 }
 
-.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon):not(.updates-fresh-badge) {
   flex: 1 1 auto;
 }
 
-.right-column .post-sidebar-category-link:hover > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+.right-column .post-sidebar-category-link:hover > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon):not(.updates-fresh-badge) {
   color: inherit;
 }
 
@@ -608,11 +608,17 @@
 
 .right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
   .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
-  flex: 0 0 clamp(126px, 42%, 164px);
-  width: auto;
+  flex: 0 1 124px;
+  width: 124px;
   min-width: 0;
-  max-width: none;
+  max-width: 124px;
 }
+.post-sidebar-category-link > .updates-fresh-badge {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-inline-start: 0;
+}
+
 
 .right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
   .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date {
@@ -632,3 +638,140 @@
 
 }
 
+
+@media (max-width: 390px) {
+  .right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
+    .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+    flex-basis: 108px;
+    width: 108px;
+    max-width: 108px;
+  }
+}
+
+
+/* Final shared sidebar row layout.
+   Keep the title flexible and reserve only a compact, stable column for date/status.
+   NEW stays inside the title so it never competes with the right-hand date column. */
+.post-sidebar-category-link:has(> .post-sidebar-deadline-group) {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 104px;
+  align-items: center;
+  column-gap: 8px;
+}
+.post-sidebar-category-link:has(> .post-sidebar-deadline-group) > .portal-post-category-badge {
+  grid-column: 1;
+}
+.post-sidebar-category-link:has(> .post-sidebar-deadline-group) > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+  grid-column: 2;
+  min-width: 0;
+  flex: none;
+}
+.post-sidebar-category-link:has(> .post-sidebar-deadline-group) > .post-sidebar-deadline-group {
+  grid-column: 3;
+  display: flex !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.post-sidebar-category-link .updates-fresh-badge {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: max-content !important;
+  align-self: center;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .post-sidebar-category-link .updates-fresh-badge {
+  background: #14532d;
+  color: #bbf7d0;
+}
+@media (max-width: 390px) {
+  .post-sidebar-category-link:has(> .post-sidebar-deadline-group) {
+    grid-template-columns: 24px minmax(0, 1fr) 96px;
+    column-gap: 7px;
+  }
+}
+
+
+/* Suggested Posts rows do not sit inside a single category wrapper.
+   Give each row its own category tone so hover works for mixed-category suggestions. */
+.right-column .post-sidebar-category-link.post-sidebar-category-jobs:hover {
+  background: #eff6ff;
+  color: #075be8;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-schemes:hover {
+  background: #f0fdf4;
+  color: #15803d;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-exams:hover {
+  background: #eef2ff;
+  color: #4338ca;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-results:hover {
+  background: #faf5ff;
+  color: #7e22ce;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-admit-cards:hover {
+  background: #ecfeff;
+  color: #0e7490;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-guides:hover {
+  background: #fff7ed;
+  color: #c2410c;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-tools:hover {
+  background: #f3f4f6;
+  color: #075be8;
+}
+.right-column .post-sidebar-category-link.post-sidebar-category-videos:hover {
+  background: #fff1f2;
+  color: #be123c;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-jobs:hover {
+  background: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-schemes:hover {
+  background: rgba(22, 163, 74, 0.18);
+  color: #86efac;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-exams:hover {
+  background: rgba(79, 70, 229, 0.2);
+  color: #a5b4fc;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-results:hover {
+  background: rgba(147, 51, 234, 0.2);
+  color: #d8b4fe;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-admit-cards:hover {
+  background: rgba(8, 145, 178, 0.2);
+  color: #67e8f9;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-guides:hover {
+  background: rgba(234, 88, 12, 0.18);
+  color: #fdba74;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-tools:hover {
+  background: rgba(100, 116, 139, 0.2);
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-link.post-sidebar-category-videos:hover {
+  background: rgba(225, 29, 72, 0.18);
+  color: #fda4af;
+}

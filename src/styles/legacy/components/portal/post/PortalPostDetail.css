@@ -4280,3 +4280,86 @@
   .portal-post-editorial-line { column-gap: 4px; }
   .portal-post-card-footer .portal-post-engagement-actions.is-report > .portal-action-report { padding-left: 4px; font-size: 11px; }
 }
+
+/* Authorized preview toolbar: rectangular scores and balanced mobile actions. */
+.portal-post-detail .portal-preview-banner{gap:12px}
+.portal-preview-actions{gap:12px}
+.portal-preview-actions>.portal-preview-button{gap:6px;min-height:36px}
+.portal-preview-actions>.portal-preview-button svg{flex-shrink:0}
+.portal-preview-actions>.portal-preview-score[data-tone="good"]{--preview-score:#15803d}
+.portal-preview-actions>.portal-preview-score[data-tone="warning"]{--preview-score:#b45309}
+.portal-preview-actions>.portal-preview-score[data-tone="poor"]{--preview-score:#dc2626}
+.portal-preview-actions>.portal-preview-score[data-tone="neutral"]{--preview-score:#64748b}
+[data-theme="dark"] .portal-preview-actions>.portal-preview-score[data-tone="good"]{--preview-score:#86efac}
+[data-theme="dark"] .portal-preview-actions>.portal-preview-score[data-tone="warning"]{--preview-score:#fcd34d}
+[data-theme="dark"] .portal-preview-actions>.portal-preview-score[data-tone="poor"]{--preview-score:#fca5a5}
+.portal-preview-actions>.portal-preview-score :is(svg,strong){color:var(--preview-score)}
+.portal-preview-actions>.portal-preview-score:hover{border-color:var(--preview-score)}
+@media(max-width:700px){
+ .portal-post-detail .portal-preview-banner .portal-preview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;flex:1 1 100%;margin:0}
+ .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button{grid-column:auto;width:100%;min-height:36px;min-width:0;padding:6px 8px;font-size:12px;white-space:normal}
+ .portal-post-detail .portal-preview-banner .portal-preview-actions>.portal-preview-button:nth-last-child(1 of .portal-preview-button):nth-child(odd of .portal-preview-button){grid-column:1/-1}
+ .portal-preview-actions>.portal-preview-error{grid-column:1/-1}
+}
+
+@media(max-width:700px){.portal-post-detail .portal-preview-banner{gap:8px;padding:10px}}
+
+
+/* Final shared sidebar row layout.
+   Keep the title flexible and reserve only a compact, stable column for date/status.
+   NEW stays inside the title so it never competes with the right-hand date column. */
+.portal-post-detail .right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group) {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 104px;
+  align-items: center;
+  column-gap: 8px;
+}
+.portal-post-detail .right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group) > .portal-post-category-badge {
+  grid-column: 1;
+}
+.portal-post-detail .right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group) > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+  grid-column: 2;
+  min-width: 0;
+  flex: none;
+}
+.portal-post-detail .right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group) > .post-sidebar-deadline-group {
+  grid-column: 3;
+  display: flex !important;
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.portal-post-detail .right-column .post-sidebar-category-link .updates-fresh-badge {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: max-content !important;
+  align-self: center;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .portal-post-detail .right-column .post-sidebar-category-link .updates-fresh-badge {
+  background: #14532d;
+  color: #bbf7d0;
+}
+@media (max-width: 390px) {
+  .portal-post-detail .right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group) {
+    grid-template-columns: 24px minmax(0, 1fr) 96px;
+    column-gap: 7px;
+  }
+}

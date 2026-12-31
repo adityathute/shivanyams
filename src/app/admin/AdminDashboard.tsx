@@ -13,6 +13,8 @@
 // Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
+import { ManagementLocalTable, ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../components/admin/ResponsiveNumber";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
@@ -36,24 +38,17 @@ import {
   CloseIcon,
   Select,
   DownloadIcon,
-  RefreshIcon,
   PlusIcon,
-  StocksIcon,
-  MessagesIcon,
-  MailIcon,
-  ReportIcon,
-  QuestionMarkCircleIcon,
-  TagIcon,
   AnalyticsIcon,
-  GridIcon,
-  GlobeIcon,
-  BadgeIcon,
-  UsersIcon,
   SearchIcon,
   FilterIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   CheckIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  UploadIcon,
+  DeleteIcon,
 } from "shivanya-ui";
 import { AdminBarChart } from "../../components/admin/AdminBarChart";
 import {
@@ -62,11 +57,13 @@ import {
   normalizeCategorySlug,
 } from "../../components/portal/category/CategoryGrid";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
-import { ExportManagerButton, type ExportManagerHandle } from "../../components/admin/ExportManager";
+import { ExportManagerButton } from "../../components/admin/ExportManager";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
-import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
+import { AdminInitialSkeleton, AdminSelectionSkeleton } from "./AdminPostsSkeleton";
+import { comparePostMetric, postMetricSortOptions } from "../../lib/post-management-sort";
+import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
 import { PostVersionBadge } from "../../components/admin/PostVersionBadge";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
@@ -191,26 +188,13 @@ function AnalyticsPagination({
   return (
     <div className={`admin-table-footer admin-analytics-pagination ${className || ""}`.trim()}>
       <span>
-        Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {formatCompactNumber(total)}
+        {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {total} results
       </span>
       <div className="admin-pagination">
         {showPageSize && (
-          <label>
-            Rows
-            <select
-              value={pageSize}
-              onChange={(event) => onPageSizeChange(Number(event.target.value))}
-              aria-label="Rows per page"
-            >
-              {[10, 15, 25, 50].map((size) => (
-                <option key={size} value={size}>{size}</option>
-              ))}
-            </select>
-          </label>
+          <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={onPageSizeChange}/>
         )}
-        <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Previous</button>
-        <span>Page {page} of {pageCount}</span>
-        <button type="button" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>Next</button>
+        <ManagementPaginationNav page={page} pages={pageCount} onPage={onPageChange}/>
       </div>
     </div>
   );
@@ -256,6 +240,7 @@ const CONTENT_KINDS = [
 
 const STATUS_OPTIONS = [
   "all",
+  "edited",
   "draft",
   "pending_review",
   "changes_requested",
@@ -341,34 +326,6 @@ function retainEqual<T>(current: T, next: T): T {
   return JSON.stringify(current) === JSON.stringify(next) ? current : next;
 }
 
-function AdminSelectionSkeleton() {
-  return <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar admin-post-skeleton" data-has-selection="false" aria-hidden="true">
-    <div className="admin-mobile-selection"><div className="admin-mobile-selection-control"><span className="admin-post-placeholder admin-post-placeholder-check"/><span className="admin-post-placeholder admin-selection-placeholder-count"/><span className="admin-post-placeholder admin-skeleton-selection-arrow"/></div></div>
-    <div className="admin-selection-control admin-desktop-selection"><span className="admin-post-placeholder admin-post-placeholder-check"/><span className="admin-post-placeholder admin-skeleton-selection-arrow"/></div>
-    <span className="admin-desktop-selection-count"><span className="admin-post-placeholder admin-selection-placeholder-count"/></span>
-    <div className="admin-selection-actions">
-      {["Export CSV","Export JSON","Activate","Deactivate","Publish selected","Delete selected"].map((label,index)=><button key={label} type="button" disabled tabIndex={-1} className="admin-refresh-button">{index<2&&<DownloadIcon size={16}/>} {label}</button>)}
-    </div>
-  </div>;
-}
-
-function AdminInitialSkeleton() {
-  return <main className="admin-page" aria-busy="true" aria-label="Checking access">
-    <div className="admin-shell admin-post-skeleton">
-      <header className="admin-topbar">
-        <div><span className="admin-post-placeholder admin-auth-eyebrow" /><span className="admin-post-placeholder admin-auth-title" /><span className="admin-post-placeholder admin-auth-description" /></div>
-        <div className="admin-top-actions">{Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}</div>
-      </header>
-      <section className="admin-post-panel">
-        <div className="admin-panel-heading"><span className="admin-post-placeholder admin-auth-title" /></div>
-        <div className="admin-filters">{Array.from({ length: 6 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-filter" />)}</div>
-        <AdminSelectionSkeleton />
-        <PostTableSkeleton selectable pageSize={15} />
-      </section>
-    </div>
-  </main>;
-}
-
 function DashboardNumber({ value }: { value: number }) {
   return <ResponsiveNumber value={value}/>;
 }
@@ -377,7 +334,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
-  const notificationCounts=useAdminNotificationCounts(isAdmin && user?.id != null && !statisticsMode ? String(user.id) : null);
   const [posts, setPosts] = useState<AdminPost[]>([]);
   const [usersCount, setUsersCount] = useState(0);
   const [websiteViewsCount, setWebsiteViewsCount] = useState(0);
@@ -450,7 +406,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [analyticsEventsPage, setAnalyticsEventsPage] = useState(1);
   const [analyticsPageSize, setAnalyticsPageSize] = useState(10);
   const [exportingJson, setExportingJson] = useState(false);
-  const exportManagerRef = useRef<ExportManagerHandle>(null);
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsRefreshing, setPostsRefreshing] = useState(false);
   const adminRevisionRef = useRef<string | null>(null);
@@ -478,7 +433,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [sortOrder, setSortOrder] = useState("updated");
   const [ownOnly,setOwnOnly] = useState(false);
   useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),false);queueMicrotask(()=>{setOwnOnly(state.scope==="mine");setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setCategoryFilter(state.category);setStatusFilter(state.status);setActiveFilter(state.active);setUpdatedWithin(state.changed);setSortOrder(state.sort);});},[]);
-  const previewBack="/admin?"+new URLSearchParams({scope:ownOnly?"mine":"all",q:search,category:categoryFilter,status:statusFilter,active:activeFilter,changed:updatedWithin,sort:sortOrder,page:String(page),page_size:String(pageSize)}).toString();
+  const previewBack="/admin/posts?"+new URLSearchParams({scope:ownOnly?"mine":"all",q:search,category:categoryFilter,status:statusFilter,active:activeFilter,changed:updatedWithin,sort:sortOrder,page:String(page),page_size:String(pageSize)}).toString();
   useEffect(()=>{if(!postsLoading && !postsRefreshing)return restoreDashboardPosition(previewBack);},[postsLoading,postsRefreshing,previewBack]);
   const mobileFilterDialog = useRef<HTMLDialogElement>(null);
   const postSearchInput = useRef<HTMLInputElement>(null);
@@ -839,6 +794,18 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     [posts, ownOnly, categoryFilter, statusFilter, activeFilter, updatedWithin, search, filterTimestamp],
   );
 
+  const auditSort=sortOrder==="audit_asc"||sortOrder==="audit_desc";
+  const [auditSortRevision,setAuditSortRevision]=useState(0);
+  const [auditSortResult,setAuditSortResult]=useState<{key:string;scores:Record<string,{score:number|null}>;error:boolean}|null>(null);
+  const auditSortKey=refreshKey+":"+auditSortRevision;
+  const sortAuditScores=auditSortResult?.key===auditSortKey?auditSortResult.scores:null;
+  useEffect(()=>{if(auditSort)return subscribeContentAuditUpdates(()=>setAuditSortRevision(value=>value+1));},[auditSort]);
+  useEffect(()=>{
+    if(!isAdmin||!auditSort)return;
+    const controller=new AbortController();
+    async function load(){try{const response=await adminFetch(API_URL+"/seo/content-audit/scores/?all=1",{signal:controller.signal,cache:"no-store"});if(!response.ok)throw new Error("Audit scores unavailable");const data=await response.json();if(!controller.signal.aborted)setAuditSortResult({key:auditSortKey,scores:data.scores??{},error:false});}catch{if(!controller.signal.aborted)setAuditSortResult({key:auditSortKey,scores:{},error:true});}}
+    void load();return()=>controller.abort();
+  },[isAdmin,auditSort,auditSortKey]);
   const sortedPosts = useMemo(
     () =>
       [...filteredPosts].sort((a, b) => {
@@ -848,15 +815,19 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         }
         if (sortOrder === "title")
           return (a.title_en || "").localeCompare(b.title_en || "");
-        if (sortOrder === "views")
-          return (b.views_count || 0) - (a.views_count || 0);
+        if (sortOrder === "views" || sortOrder === "views_asc")
+          return comparePostMetric(a.views_count,b.views_count,sortOrder==="views")||compareLastChangedDates(a,b);
+        if (sortOrder === "seo_asc" || sortOrder === "seo_desc")
+          return comparePostMetric(a.seo_score,b.seo_score,sortOrder==="seo_desc")||compareLastChangedDates(a,b);
+        if (auditSort)
+          return comparePostMetric(sortAuditScores?.[String(a.id)]?.score,sortAuditScores?.[String(b.id)]?.score,sortOrder==="audit_desc")||compareLastChangedDates(a,b);
         if (sortOrder === "visitors")
           return (
             (b.unique_visitors_count || 0) - (a.unique_visitors_count || 0)
           );
         return comparePublishedDates(a, b);
       }),
-    [filteredPosts, sortOrder],
+    [filteredPosts, sortOrder, auditSort, sortAuditScores],
   );
   const sortedAnalyticsPages = useMemo(() => [...analyticsPages].sort((a, b) => b.views - a.views), [analyticsPages]);
   const visibleAnalyticsPages = sortedAnalyticsPages.slice(
@@ -884,7 +855,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const selectedMatching = filteredPosts.filter((post) => selectedIds.has(post.id));
   const allPageSelected = visiblePosts.length > 0 && visiblePosts.every((post) => selectedIds.has(post.id));
   const selectionLocked = bulkBusy || bulkTarget !== null || bulkLifecycleTarget !== null || busyPost !== null || postsLoading || postsRefreshing;
-  const publishSelectionCount = selectedMatching.filter(post => post.status !== "published").length;
+  const publishSelectionCount = selectBulkPostRows(selectedMatching, "publish").length;
 
   function selectPosts(rows: AdminPost[], checked: boolean) {
     setSelectedIds((current) => {
@@ -896,7 +867,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
 
   function openBulkLifecycle(action: BulkPostAction) {
     if (!isAdmin || selectionLocked || exportingJson) return;
-    const rows = selectBulkPostRows(selectedMatching.map(post => ({ id: post.id, status: post.status })), action);
+    const rows = selectBulkPostRows(selectedMatching.map(post => ({ id: post.id, status: post.status, has_unpublished_changes: post.has_unpublished_changes, latest_version_number: post.latest_version_number })), action);
     if (!rows.length) return;
     setBulkProgress(0);
     setBulkLifecycleTarget({ action, rows });
@@ -1641,26 +1612,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     }
   }
 
-  const dashboardActions: {href:string;label:string;icon:React.ReactNode;countKey?:keyof AdminNotificationCounts;countLabel?:string}[] = [
-    { href: "/admin/contact-messages", label: "Contact", countKey: "contact" as keyof AdminNotificationCounts, countLabel: "new messages", icon: <MailIcon size={16} /> },
-    { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
-    { href: "/admin/seo", label: "SEO", countKey: "seo" as keyof AdminNotificationCounts, countLabel: "pending SEO reviews", icon: <GlobeIcon size={16} /> },
-    { href: "/admin/achievements", label: "Achievements", countKey: "achievements" as keyof AdminNotificationCounts, countLabel: "unread achievements", icon: <BadgeIcon size={16} /> },
-    { href: "/admin/comments", label: "Comments", countKey: "comments" as keyof AdminNotificationCounts, countLabel: "pending moderation", icon: <MessagesIcon size={16} /> },
-    { href: "/admin/questions", label: "Questions", countKey: "questions" as keyof AdminNotificationCounts, countLabel: "unanswered questions", icon: <QuestionMarkCircleIcon size={16} /> },
-    { href: "/admin/reports", label: "Reports", countKey: "reports" as keyof AdminNotificationCounts, countLabel: "open reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
-    { href: "/admin/notifications", label: "Content Hub", countKey: "content" as keyof AdminNotificationCounts, countLabel: "pending notices", icon: <GridIcon size={16} /> },
-    { href: "/admin/staff", label: "Staff", countKey: "staff" as keyof AdminNotificationCounts, countLabel: "pending reviews", icon: <UsersIcon size={16} /> },
-  ];
-
-  const actionCount=(action:typeof dashboardActions[number])=>action.countKey?notificationCounts[action.countKey]:undefined;
-  const actionHref=(action:typeof dashboardActions[number])=>{
-    if(!actionCount(action))return action.href;
-    const filters:Record<string,string>={contact:"new",comments:"pending",questions:"unanswered",reports:"open"};
-    const filter=action.countKey?filters[action.countKey]:undefined;
-    return filter?action.href+"?status="+filter:action.href;
-  };
-  const notificationTotal=dashboardActions.reduce((sum,action)=>sum+(actionCount(action)??0),0);
   if (loading) return <AdminInitialSkeleton />;
   if (!isAdmin) return null;
 
@@ -1690,34 +1641,14 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         <header className="admin-topbar">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span>
-            <h1>Admin Dashboard</h1>
+            <h1>Post Management</h1>
             <p>Manage posts, publishing status and website content.</p>
           </div>
-          <div className="admin-top-actions admin-dashboard-header-actions">
-            {dashboardActions.map(action => (
-              <Link key={action.href} href={actionHref(action)} className={"admin-secondary-button admin-dashboard-desktop-action"+(action.countKey==="content"||action.countKey==="staff"?" admin-dashboard-upper-action":"")}>
-                {action.icon}<span>{action.label}</span><AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/>
-              </Link>
-            ))}
-            <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
-              <DropdownTrigger className="admin-secondary-button">Dashboard Actions <AdminNotificationCount count={notificationTotal} label="actionable items"/></DropdownTrigger>
-              <DropdownContent>
-                {dashboardActions.map(action => (
-                  <DropdownItem key={action.href} icon={action.icon} onClick={() => router.push(actionHref(action))}>
-                    <span className="admin-notification-menu-label">{action.label}<AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/></span>
-                  </DropdownItem>
-                ))}
-                <DropdownItem icon={<DownloadIcon size={16}/>} onClick={()=>exportManagerRef.current?.open()}>Export Manager</DropdownItem>
-              </DropdownContent>
-            </Dropdown>
-            <Link href="/admin/statistics" className="admin-secondary-button admin-statistics-action"><StocksIcon size={16} /><span>Statistics</span></Link>
-            <span className="admin-dashboard-desktop-break" aria-hidden="true" />
-            <ImportPostButton />
-            <ExportManagerButton ref={exportManagerRef}/>
-            <Link href="/admin/add-post" className="admin-primary-button admin-dashboard-add-post">
-              <PlusIcon size={16} />
-              <span>Add New Post</span>
-            </Link>
+          <div className="admin-top-actions admin-posts-header-actions">
+            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
+            <ExportManagerButton/>
+            <ImportPostButton onImportComplete={()=>{adminRevisionRef.current=null;setPage(1);setSortOrder("updated");setRefreshKey(value=>value+1);}}/>
+            <Link href="/admin/add-post" className="admin-primary-button"><PlusIcon size={16}/><span>Add New Post</span></Link>
           </div>
         </header>
 
@@ -1755,7 +1686,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 aria-label="Refresh admin posts"
                 title="Refresh"
               >
-                <RefreshIcon size={16} />
+                <RefreshGlyph size={16} spinning={postsLoading || postsRefreshing}/>
               </button>
             </div>
           </div>
@@ -1767,8 +1698,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 ref={postSearchInput}
                 value={search}
                 onChange={event => changePostSearch(event.target.value)}
-                placeholder="Search posts or #ID..."
-                aria-label="Search by post title or slug"
+                placeholder="Search title, slug or ID..."
+                aria-label="Search by post title, slug or ID"
               />
               {search && <button type="button" className="portal-search-clear" aria-label="Clear post search" onClick={() => { changePostSearch(""); postSearchInput.current?.focus(); }}><CloseIcon size={16} aria-hidden="true" /></button>}
             </div>
@@ -1857,7 +1788,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 { value: "newest", label: "Published: newest" },
                 { value: "oldest", label: "Published: oldest" },
                 { value: "title", label: "Title A–Z" },
-                { value: "views", label: "Most views" },
+                ...postMetricSortOptions,
                 { value: "visitors", label: "Most visitors" },
               ]}
             />
@@ -1943,7 +1874,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 { value: "newest", label: "Published: newest" },
                 { value: "oldest", label: "Published: oldest" },
                 { value: "title", label: "Title A–Z" },
-                { value: "views", label: "Most views" },
+                ...postMetricSortOptions,
                 { value: "visitors", label: "Most visitors" },
               ]}
             />
@@ -1954,6 +1885,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             </footer>
           </dialog>
 
+          {auditSort&&(!sortAuditScores?<p role="status">Loading saved audit scores for sorting…</p>:auditSortResult?.error?<p role="alert" className="admin-error">Audit score sorting unavailable. Refresh posts to retry.</p>:null)}
           {error && <div className="admin-error">{error}</div>}
           {bulkNotice && <div className="admin-bulk-notice" data-tone={bulkNotice.partial ? "warning" : "success"}>
             <div className="admin-bulk-notice-icon" aria-hidden="true">{bulkNotice.partial ? <span>!</span> : <CheckIcon size={16} />}</div>
@@ -1964,7 +1896,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <button type="button" className="admin-bulk-notice-close" aria-label="Dismiss bulk action message" onClick={() => setBulkNotice(null)}><CloseIcon size={16} /></button>
           </div>}
           {postsLoading ? <AdminSelectionSkeleton /> : (
-            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selectedMatching.length > 0}>
+            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selectedMatching.length > 1}>
               <div className="admin-mobile-selection" onKeyDown={event => {
                 if (event.key === "Escape" && mobileSelectionOpen) {
                   event.preventDefault();
@@ -2002,14 +1934,14 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               </div>
               <span className="admin-desktop-selection-count" aria-live="polite">{selectedMatching.length} selected</span>
               {selectedMatching.length > 0 && <button type="button" className="admin-selection-clear admin-desktop-selection-clear" aria-label="Clear selection" title="Clear selection" disabled={selectionLocked} onClick={() => setSelectedIds(new Set())}><CloseIcon size={14} /></button>}
-              <div className="admin-selection-actions">
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={exportCsv}><DownloadIcon size={16} /> Export CSV</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => void exportJson(selectedMatching)}><DownloadIcon size={16} /> {exportingJson ? "Exporting…" : "Export JSON"}</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !publishSelectionCount} onClick={() => openBulkLifecycle("publish")}>Publish selected</button>
-                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => openBulkLifecycle("delete")}>Delete selected</button>
-              </div>
+              {selectedMatching.length > 1 && <div className="admin-selection-actions">
+                <button type="button" className="admin-refresh-button" data-bulk-action="csv" disabled={selectionLocked || !selectedMatching.length} onClick={exportCsv}><DownloadIcon size={16} /> Export CSV</button>
+                <button type="button" className="admin-refresh-button" data-bulk-action="json" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => void exportJson(selectedMatching)}><DownloadIcon size={16} /> {exportingJson ? "Exporting…" : "Export JSON"}</button>
+                <button type="button" className="admin-refresh-button" data-bulk-action="activate" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}><CheckCircleIcon size={16} aria-hidden="true" /> Activate</button>
+                <button type="button" className="admin-refresh-button" data-bulk-action="deactivate" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}><XCircleIcon size={16} aria-hidden="true" /> Deactivate</button>
+                <button type="button" className="admin-refresh-button" data-bulk-action="publish" disabled={selectionLocked || exportingJson || !publishSelectionCount} onClick={() => openBulkLifecycle("publish")}><UploadIcon size={16} aria-hidden="true" /> Publish selected</button>
+                <button type="button" className="admin-refresh-button" data-bulk-action="delete" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => openBulkLifecycle("delete")}><DeleteIcon size={16} aria-hidden="true" /> Delete selected</button>
+              </div>}
             </div>
           )}
           {postsLoading ? (
@@ -2018,10 +1950,10 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (
             <div className="admin-table-wrap">
-              <PostManagementTable rows={visiblePosts.map(post => {
+              <PostManagementTable sortOrder={sortOrder} onSortChange={next=>{setSortOrder(next);setPage(1);}} refreshKey={refreshKey} rows={visiblePosts.map(post => {
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
-                  key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,
+                  key: post.id, title: post.title_en, slug: post.slug, views: post.views_count, auditRevision:String(post.latest_version_number??"")+":"+String(getLastChangedDate(post)??""),
                   auditTarget: {kind:"post",id:post.id,title:post.title_en,score:post.seo_score,editHref:previewHref(`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`,previewBack)},
                   author: post.author_label, revisionAuthor: post.revision_author_label, publisher: post.publisher_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
@@ -2043,42 +1975,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           )}
           <div className="admin-table-footer" aria-busy={postsLoading}>
             {postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-auth-description" /></span> : <span>
-              Showing {sortedPosts.length ? (page - 1) * pageSize + 1 : 0}–
-              {Math.min(page * pageSize, sortedPosts.length)} of{" "}
-              {formatCompactNumber(sortedPosts.length)} filtered posts ·{" "}
-              {formatCompactNumber(posts.filter((post) => post.is_active !== false).length)} active ·{" "}
-              {formatCompactNumber(posts.filter((post) => post.is_active === false).length)} inactive
-              · <DashboardNumber value={posts.length} /> total
+              {sortedPosts.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, sortedPosts.length)} of {sortedPosts.length} results
             </span>}
             <div className="admin-pagination">
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
-                aria-label="Rows per page"
-              >
-                <option value={10}>10 rows</option>
-                <option value={15}>15 rows</option>
-                <option value={25}>25 rows</option>
-                <option value={50}>50 rows</option>
-              </select>
-              <button
-                disabled={postsLoading || page <= 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Previous
-              </button>
-              <span>
-                Page {page} of {pageCount}
-              </span>
-              <button
-                disabled={postsLoading || page >= pageCount}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Next
-              </button>
+              <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}} disabled={postsLoading}/>
+              <ManagementPaginationNav page={page} pages={pageCount} disabled={postsLoading} onPage={setPage}/>
             </div>
           </div>
         </section>
@@ -3174,13 +3075,13 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   <div className="admin-reaction-view-toggle">
                     <button type="button" className="admin-reaction-view-button" onClick={() => setOutboundTarget(null)}>Back to external links</button>
                   </div>
-                  <div className="admin-analytics-table-wrap">
+                  <ManagementLocalTable key={outboundTarget} rows={outboundDetails}>{visible=><div className="admin-analytics-table-wrap">
                     <table className="admin-analytics-table">
                       <thead><tr><th>Source page</th><th>IP address</th><th>Clicked at</th></tr></thead>
-                      <tbody>{outboundDetails.map(event => <tr key={event.id}><td>{event.source_path}</td><td>{event.ip_address || "—"}</td><td>{formatAdminDateTime(event.clicked_at)}</td></tr>)}</tbody>
+                      <tbody>{visible.map(event => <tr key={event.id}><td>{event.source_path}</td><td>{event.ip_address || "—"}</td><td>{formatAdminDateTime(event.clicked_at)}</td></tr>)}</tbody>
                     </table>
                     {outboundDetailLoading ? <div className="admin-empty">Loading clicks...</div> : outboundDetails.length === 0 ? <div className="admin-empty">No click details available.</div> : null}
-                  </div>
+                  </div>}</ManagementLocalTable>
                 </>
               ) : outboundClicks.length === 0 ? (
                 <div className="admin-empty">No external link clicks recorded yet.</div>
@@ -3334,7 +3235,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           ? "Processed " + bulkProgress + " / " + (bulkLifecycleTarget?.rows.length ?? 0) + ". Keep this tab open."
           : bulkLifecycleTarget?.action === "delete"
             ? "Permanently delete " + bulkLifecycleTarget.rows.length + " selected posts, including any published posts, their versions and associated post data? This cannot be undone. Export a backup first."
-            : "Publish " + (bulkLifecycleTarget?.rows.length ?? 0) + " selected unpublished posts using their saved content. Already published posts are excluded. Activity status is unchanged."}
+            : "Publish " + (bulkLifecycleTarget?.rows.length ?? 0) + " selected drafts or edited revisions using their saved content. Published posts without edits are excluded. Activity status is unchanged."}
         confirmText={bulkLifecycleTarget?.action === "delete" ? "Delete selected" : "Publish selected"}
         cancelText="Cancel"
         variant={bulkLifecycleTarget?.action === "delete" ? "danger" : "primary"}

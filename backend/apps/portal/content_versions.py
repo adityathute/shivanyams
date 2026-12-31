@@ -2,7 +2,8 @@
 import json
 
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db.models import F, Max, Q
+from django.db.models import F, Max, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
 from rest_framework.exceptions import ValidationError
 
 from .models import PostVersion, StaffSubmission, StaffSubmissionEvent
@@ -82,9 +83,20 @@ def sequence(post):
     return (post.versions.aggregate(last=Max("version_number"))["last"] or 0) + 1
 
 
+def pending_versions():
+    """Active working revisions only, never a previously published snapshot."""
+    live = PostVersion.objects.filter(post_id=OuterRef("post_id"), is_published=True).order_by("-version_number").values("version_number")[:1]
+    return PostVersion.objects.filter(is_published=False, published_at__isnull=True,
+                                      version_number__gt=Coalesce(Subquery(live), Value(0)))
+
+
+def latest_pending_rows(post_ids):
+    latest = pending_versions().filter(post_id=OuterRef("post_id")).order_by("-version_number").values("pk")[:1]
+    return {row.post_id: row for row in pending_versions().filter(post_id__in=post_ids, pk=Subquery(latest))}
+
+
 def pending_version(post):
-    live = post.versions.filter(is_published=True).order_by("-version_number").first()
-    return post.versions.filter(is_published=False, version_number__gt=live.version_number if live else 0).order_by("-version_number").first()
+    return pending_versions().filter(post_id=post.pk).order_by("-version_number").first()
 
 
 def baseline(post, snapshot, actor):

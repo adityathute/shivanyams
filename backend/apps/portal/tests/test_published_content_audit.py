@@ -111,6 +111,29 @@ class PublishedContentAuditTests(SimpleTestCase):
         self.assertFalse(any("fee evidence for job post 01" in item for item in issues))
         self.assertTrue(any("fee evidence for job post 02" in item for item in issues))
 
+    def test_structured_exact_result_and_admit_card_dates_are_valid_evidence(self):
+        for category, kind, field in (("results", "result", "result_date"),
+                                      ("admit-cards", "admit_card", "release_date")):
+            with self.subTest(category=category):
+                item = {"date_type": kind, "date_format": "single", "date": "2026-12-18",
+                        "label_en": "Release date"}
+                data = {"important_dates": [item]}
+                self.assertNotIn("Review missing " + field,
+                                 category_checks(category, data, {}, date(2026, 12, 29)))
+                item["date"] = "invalid"
+                self.assertIn("Review missing " + field,
+                              category_checks(category, data, {}, date(2026, 12, 29)))
+                item.update(date=None, date_format="announced_later")
+                self.assertIn("Review missing " + field,
+                              category_checks(category, data, {}, date(2026, 12, 29)))
+
+    def test_no_application_mode_does_not_require_application_deadline(self):
+        details = {"applications_open": True, "application_mode": "not_applicable"}
+        issue = "Review application closing date; may be open-ended"
+        self.assertNotIn(issue, category_checks("jobs", {}, details, date(2026, 12, 29)))
+        details["application_mode"] = "offline"
+        self.assertIn(issue, category_checks("jobs", {}, details, date(2026, 12, 29)))
+
     def test_v4_reports_editorial_and_unverified_seo_checks(self):
         body = " ".join("word" + str(index) for index in range(30))
         document = self.document("sample", body + "\n" + body)
@@ -151,7 +174,7 @@ class PublishedContentAuditCommandTests(TestCase):
                 rows = list(csv.DictReader(stream))
             self.assertEqual([int(row["post_id"]) for row in rows], [published.pk])
             self.assertIn("seo_coverage", rows[0])
-            self.assertEqual(rows[0]["audit_version"], "8")
+            self.assertEqual(rows[0]["audit_version"], "9")
             self.assertIn("Missing category-specific details", rows[0]["issues"])
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
 
@@ -170,8 +193,8 @@ class PublishedContentAuditCommandTests(TestCase):
             call_command("audit_published_content", "--post-id", str(a.pk), "--format", "json",
                          output=str(output), tags_output=str(tags))
             report = json.loads(output.read_text(encoding="utf-8"))
-            self.assertEqual(report["audit_version"], 8)
-            self.assertEqual(report["rows"][0]["audit_version"], 8)
+            self.assertEqual(report["audit_version"], 9)
+            self.assertEqual(report["rows"][0]["audit_version"], 9)
             self.assertEqual(report["compared_published_posts"], 2)
             self.assertEqual(report["selected_posts"], 1)
             self.assertEqual(report["rows"][0]["repeated_with"], str(b.pk))
@@ -180,7 +203,7 @@ class PublishedContentAuditCommandTests(TestCase):
                 self.assertEqual(len(list(csv.DictReader(stream))), 2)
             inferred = Path(directory) / "inferred.json"
             call_command("audit_published_content", output=str(inferred))
-            self.assertEqual(json.loads(inferred.read_text(encoding="utf-8"))["audit_version"], 8)
+            self.assertEqual(json.loads(inferred.read_text(encoding="utf-8"))["audit_version"], 9)
             with self.assertRaises(CommandError):
                 call_command("audit_published_content", "--format", "csv", output=str(Path(directory) / "wrong.json"))
             multi = Path(directory) / "multi.json"

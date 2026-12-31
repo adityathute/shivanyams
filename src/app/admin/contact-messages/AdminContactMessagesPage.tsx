@@ -1,16 +1,19 @@
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { ManagementPageSkeleton, ContactRowsSkeleton, ContactPaginationSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, Avatar, CloseIcon, IconButton, MailIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Avatar, CloseIcon, IconButton, MailIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
-import { adminFetch, formatCompactNumber } from "../admin-utils";
+import { adminFetch } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/comments/comments.css";
 import "./../../../styles/legacy/app/admin/contact-messages/contact-messages.css";
@@ -172,46 +175,47 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
     }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <ManagementPageSkeleton kind="contact" staff={staff}/>;
   if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-contact-messages-page">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span>
             <h1>{staff ? "Contact" : "Contact & Feedback"}</h1>
             <p>Read website enquiries and feedback, then reply directly to the sender by email.</p>
           </div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshIcon size={16} /><span>Refresh</span></button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            
           </div>
         </header>
 
         <section className="admin-post-panel admin-comments-panel admin-contact-messages-panel">
           <div className="admin-panel-heading admin-comments-panel-heading">
             <div>
-              <h2><MailIcon size={18} /> Inbox</h2>
+              <h2><MailIcon size={18} /> Inbox <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : (notificationCounts.contact ?? newCount)} label="new messages"/></h2>
               <p>All submissions are stored in the portal database.</p>
             </div>
             <div className="admin-comments-totals">
-              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></strong><span>Total messages</span></div>
-              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary?.new ?? newCount}/></strong><span>New</span></div>
-              <div className="admin-comments-total"><strong><ResponsiveNumber value={summary?.replied ?? repliedCount}/></strong><span>Replied</span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary ? Object.values(summary).reduce((a,b)=>a+b,0) : rows.length}/></>}</strong><span className="contact-total-label"><span className="contact-total-full">Total messages</span><span className="contact-total-short">Total</span></span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.new ?? newCount}/></>}</strong><span>New</span></div>
+              <div className="admin-comments-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><ResponsiveNumber value={summary?.replied ?? repliedCount}/></>}</strong><span>Replied</span></div>
+              <button type="button" aria-label="Refresh messages" title="Refresh messages" className="admin-secondary-button contact-inbox-refresh" onClick={()=>void loadMessages()} disabled={loadingRows}><RefreshGlyph size={16} spinning={loadingRows}/></button>
             </div>
           </div>
 
           {summary ? <div className="admin-empty">Overview only. Message contents require Manage Contact permission.</div> : <>
           <div className="admin-filters admin-contact-messages-filters">
-            <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search sender, email, subject or message..." aria-label="Search messages" />
+            <ManagementSearch type="search" value={search} onValueChange={value=> { setSearch(value); setPage(1); }} placeholder="Search sender, email, subject or message..." aria-label="Search messages" />
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value as Filter); setPage(1); }} aria-label="Filter submission type" options={[{ value: "all", label: "All submissions" }, { value: "contact", label: "Contact enquiries" }, { value: "feedback", label: "Feedback" }]} />
             <Select size="sm" fullWidth value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setPage(1); }} aria-label="Filter message status" options={[{ value: "all", label: "All statuses" }, { value: "new", label: "New" }, { value: "read", label: "Read" }, { value: "replied", label: "Replied" }]} />
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <AdminLoadingSkeleton /> : filteredRows.length === 0 ? (
+          {loadingRows ? <ContactRowsSkeleton count={rows.length?Math.max(1,visibleRows.length):pageSize}/> : filteredRows.length === 0 ? (
             <div className="admin-empty">No contact messages or feedback found.</div>
           ) : (
             <div className="admin-table-wrap admin-contact-messages-table-wrap">
@@ -244,17 +248,13 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
               </table>
             </div>
           )}
-          <div className="admin-table-footer">
-            <span>Showing {filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} of {formatCompactNumber(filteredRows.length)} messages</span>
+          {loadingRows?<ContactPaginationSkeleton pageSize={pageSize}/>:<div className="admin-table-footer">
+            <span>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} of {filteredRows.length} results</span>
             <div className="admin-pagination">
-              <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label="Rows per page">
-                <option value={10}>10 rows</option><option value={15}>15 rows</option><option value={25}>25 rows</option><option value={50}>50 rows</option>
-              </select>
-              <button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
-              <span>Page {page} of {pageCount}</span>
-              <button type="button" disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)}>Next</button>
+              <ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/>
+              <ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
             </div>
-          </div>
+          </div>}
           </>}
         </section>
       </div>

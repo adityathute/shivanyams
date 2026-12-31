@@ -1,0 +1,17 @@
+/* Website SEO loading uses the existing Admin placeholder animation and report geometry. */
+.website-seo-workspace .seo-skeleton-bone{display:block;max-width:100%;flex-shrink:0;border-radius:5px}
+.website-seo-workspace .seo-skeleton-ring{box-sizing:border-box;width:100%;aspect-ratio:1;border:8px solid var(--shivanya-color-border,#e2e8f0);border-radius:50%}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-summary-copy{min-width:0;flex:1;display:grid;gap:4px}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-count{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-check-head>div{min-width:0;flex:1}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-tabs{flex-wrap:wrap}
+.website-seo-workspace .seo-matched-skeleton .seo-lighthouse-score .seo-skeleton-ring{max-width:64px;border-width:5px}
+
+/* Real controls and stable geometry during initial loading and refresh. */
+.website-seo-workspace .seo-matched-skeleton :is(button,input,select):disabled{opacity:1;cursor:default}
+.website-seo-workspace .seo-inline-bone{display:inline-block;vertical-align:middle}
+.website-seo-workspace .seo-matched-skeleton :is(.seo-audit-count,.seo-metric-tile)>strong{min-height:1em}
+.website-seo-workspace .seo-matched-skeleton .seo-audit-count>strong{display:grid;place-items:center}
+.website-seo-workspace .seo-audit-running.seo-audit-running-compact{padding:8px;gap:4px}
+.website-seo-workspace .seo-audit-running-compact .seo-audit-running-line{gap:6px}
+.website-seo-workspace .seo-audit-running-compact .seo-audit-running-line>div{min-width:0}

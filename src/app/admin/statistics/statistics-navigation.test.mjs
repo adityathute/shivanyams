@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { statisticsGridRows } from "./statistics-grid-layout.ts";
-import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref } from "./statistics-navigation.ts";
+import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref, statisticsExplorerHref, parseExplorerSource, commandMetricLinks, parseAuditPriority, auditPriorityHref } from "./statistics-navigation.ts";
 import { RECORD_COLUMNS, RECORD_FILTERS, readNestedScope, rowPostId, sortOptions } from "./statistics-record-config.ts";
 
 test("all 18 metric routes plus the separate Auth directory are unique", () => {
@@ -138,4 +138,74 @@ test("calendar day filters preserve the selected cutoff", () => {
     assert.deepEqual(readNestedScope("likes",url.searchParams),{});
   }
   assert.deepEqual(readNestedScope("questions",new URLSearchParams({answered:"invalid"})),{});
+});
+
+
+test("command center opens the exact analytics explorer source and period", () => {
+  const stamp = "2026-12-28T12:54:00+05:30";
+  for (const source of ["website", "visitors", "post"]) {
+    const url = new URL(statisticsExplorerHref(source, "today", stamp), "https://example.invalid");
+    assert.equal(url.pathname, "/admin/statistics");
+    assert.equal(parseSection(url.searchParams.get("section")), "explorer");
+    assert.equal(parsePeriod(url.searchParams.get("period")), "today");
+    assert.equal(url.searchParams.get("source"), source);
+    assert.equal(url.searchParams.get("as_of"), stamp);
+  }
+  assert.equal(new URL(statisticsExplorerHref("website", "7"), "https://example.invalid").searchParams.has("as_of"), false);
+});
+
+
+test("command metric drilldowns preserve scope and distinguish current snapshots", () => {
+  const stamp = "2026-12-28T00:02:00+05:30";
+  const links = commandMetricLinks(stamp);
+  const url = href => new URL(href, "https://example.invalid");
+  assert.equal(url(links.yesterdayViews).pathname, "/admin/statistics");
+  assert.equal(url(links.yesterdayViews).searchParams.get("source"), "website");
+  assert.equal(url(links.yesterdayViews).searchParams.get("period"), "yesterday");
+  assert.equal(url(links.yesterdayVisitors).searchParams.get("source"), "visitors");
+  assert.equal(url(links.yesterdayVisitors).searchParams.get("period"), "yesterday");
+  assert.equal(url(links.postViews).searchParams.get("period"), "today");
+  assert.equal(url(links.activeVisitors).searchParams.get("period"), "24h");
+  assert.equal(url(links.activeVisitors).searchParams.get("visitor_scope"), "active");
+  assert.equal(url(links.activeVisitors).searchParams.get("as_of"), stamp);
+  assert.equal(url(links.weekViews).searchParams.get("source"), "website");
+  assert.equal(url(links.weekVisitors).searchParams.get("source"), "visitors");
+  assert.equal(url(links.weekVisitors).searchParams.get("period"), "7");
+  assert.equal(url(links.accounts).searchParams.has("as_of"), false);
+  assert.equal(url(links.subscribers).searchParams.get("period"), "all");
+  assert.equal(url(links.indexing).hash, "#google-page-indexing");
+  assert.equal(url(links.search).hash, "#google-search-performance");
+  for (const metric of ["drafts", "pending", "edited", "published"]) {
+    assert.equal(url(links[metric]).pathname, "/admin/inventory/" + metric);
+    assert.equal(url(links[metric]).search, "");
+  }
+});
+test("audit drilldowns accept only saved audit priority values", () => {
+  for (const priority of ["High", "Review", "No flags"]) assert.equal(parseAuditPriority(new URL(auditPriorityHref(priority), "https://example.invalid").searchParams.get("priority")), priority);
+  assert.equal(parseAuditPriority("invalid"), "");
+  assert.equal(parseAuditPriority(null), "");
+});
+
+
+test("explorer reporting date and source remain stable in admin links", () => {
+  for (const period of ["today","yesterday","7","30"]) {
+    for (const source of ["website","visitors","post","network","sources","classified","audience","behaviour","post_engagement","usage","workspace"]) {
+      const link = new URL(statisticsExplorerHref(source,period,"2026-12-28T13:22:00+05:30"),"https://example.invalid");
+      assert.equal(parseExplorerSource(link.searchParams.get("source")),source);
+      assert.equal(parsePeriod(link.searchParams.get("period")),period);
+    }
+  }
+  assert.equal(parseExplorerSource("bad"),"website");
+});
+
+
+test("traffic intelligence links retain 90-day period and resolved view scopes", () => {
+  assert.equal(parsePeriod("90"), "90");
+  const stamp = "2026-12-28T08:00:00Z";
+  for (const scope of ["registered", "anonymous"]) {
+    const link = new URL(recordHref("website_views", "90", stamp, scope), "https://example.invalid");
+    assert.equal(link.searchParams.get("visitor_scope"), scope);
+    assert.equal(link.searchParams.get("period"), "90");
+    assert.equal(link.searchParams.get("as_of"), stamp);
+  }
 });

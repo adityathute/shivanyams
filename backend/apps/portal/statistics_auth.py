@@ -48,6 +48,35 @@ def auth_account_page(token, page=1):
     }
 
 
+def auth_staff_lookup(token, *, q="", identity="", page=1, exclude_ids=()):
+    """Call the Auth eligible-account endpoint without listing or scanning users."""
+    unavailable = {"available": False, "reason": "Updated Auth account lookup or users.read permission required.", "results": []}
+    base = urlsplit(settings.AUTH_ME_URL)
+    suffix = "/auth/me/"
+    if (not isinstance(token, str) or not token or any(char.isspace() for char in token)
+            or base.scheme not in ("http", "https") or not base.netloc or not base.path.endswith(suffix)):
+        return unavailable
+    endpoint = urlunsplit((base.scheme, base.netloc, base.path[:-len(suffix)] + "/users/staff-accounts/", "", ""))
+    body = {"identity": identity} if identity else {"q": q, "page": page, "exclude_ids": list(exclude_ids)}
+    request = Request(endpoint, data=json.dumps(body).encode("utf-8"), method="POST",
+                      headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"})
+    try:
+        with urlopen(request, timeout=settings.AUTH_REQUEST_TIMEOUT) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, OSError, ValueError):
+        return unavailable
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        return unavailable
+    rows, count = payload.get("results"), payload.get("count")
+    if (not isinstance(rows, list) or len(rows) > 15 or not all(isinstance(row, dict) for row in rows)
+            or type(count) is not int or count < len(rows) or payload.get("page") != page
+            or payload.get("limit") != 15 or type(payload.get("has_next")) is not bool
+            or payload["has_next"] != (page * 15 < count)
+            or (identity and (count > 1 or any(str(row.get("id")) != identity for row in rows)))):
+        return unavailable
+    return {"available": True, "results": rows, "count": count, "page": page, "has_next": payload["has_next"]}
+
+
 def complete_legacy_accounts(page):
     """Only use a complete single-page directory; never infer missing accounts."""
     if not page.get("available") or page.get("has_next") or len(page.get("results", [])) != page["total"]:

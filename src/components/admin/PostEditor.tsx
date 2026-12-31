@@ -10,8 +10,11 @@
  */
 "use client";
 
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
 import { EMPTY, analyzePostSeo, seoTags, seoSiteUrl, type FormState, type ContentLanguage } from "./post-editor-seo";
 import { ContentAuditEditorPanel } from "./ContentQualityAuditButton";
+import { PostEditorSkeleton } from "./PostEditorSkeleton";
+export { PostEditorSkeleton } from "./PostEditorSkeleton";
 import { ArticleImageUpload } from "./ArticleImageUpload";
 import { postExportFilename } from "../../lib/post-export-filename";
 import { missingRelationIds } from "../../lib/missing-post-relations";
@@ -22,7 +25,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useRouter } from "next/navigation";
 import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
-import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, DownloadIcon, Textarea as SDKTextarea } from "shivanya-ui";
+import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, DownloadIcon, Textarea as SDKTextarea } from "shivanya-ui";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
 import { ToolIcon } from "../tools/icons";
@@ -1065,7 +1068,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
           <div className="post-editor-video-dropdown">
             {error ? <p role="alert" className="post-editor-video-empty">{error}</p> : loading ? <p className="post-editor-video-empty" role="status">Loading {plural}...</p> : available.length ? (
               <>
-                <input type="search" className="post-editor-video-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${plural}...`} aria-label={`Search ${plural}`} />
+                <ManagementSearch type="search" className="post-editor-video-search" value={search} onValueChange={value=> setSearch(value)} placeholder={`Search ${plural}...`} aria-label={`Search ${plural}`} />
                 <div className="post-editor-video-options" role="group" aria-label={`Available ${plural}`}>
                   {matches.map(item => {
                     const selected = selectedIdSet.has(item.id);
@@ -1086,53 +1089,6 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
         )}
       </div>
     </section>
-  );
-}
-
-export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = {}) {
-  const field = (height = 32) => (
-    <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
-      <Skeleton width="42%" height={11} />
-      <Skeleton variant="rounded" width="100%" height={height} borderRadius={6} />
-    </div>
-  );
-  return (
-    <main className="post-editor-page" role="status" aria-label="Loading post editor" aria-busy="true">
-      <div className="post-editor-shell" aria-hidden="true">
-        <header className="post-editor-header">
-          <div style={{ display: "grid", gap: 8, minWidth: 0, width: "min(100%, 420px)" }}>
-            <Skeleton width={140} height={10} />
-            <Skeleton width={140} height={30} />
-            <Skeleton width="90%" height={13} />
-          </div>
-          <div className="post-editor-header-actions">
-            <div className="post-editor-status-row"><Skeleton width={110} height={12}/><Skeleton width={96} height={24} borderRadius={6}/></div>
-            <div className="post-editor-history-controls"><Skeleton width={142} height={34} borderRadius={7}/><Skeleton width={90} height={34} borderRadius={7}/></div>
-          </div>
-        </header>
-        <div className="post-editor-form">
-          <section>
-            <Skeleton width={132} height={16} />
-            <div className="post-editor-grid post-editor-meta-row">
-              {Array.from({ length: isTools ? 2 : 4 }, (_, index) => <div key={index}>{field()}</div>)}
-            </div>
-            {(isTools ? [0, 1] : [0, 1, 2]).map((index) => (
-              <div className="post-editor-translation-group" key={index}>
-                <div className="post-editor-translation-heading">
-                  <Skeleton width={index === 1 ? 115 : 80} height={12} />
-                  <Skeleton width={130} height={29} borderRadius={6} />
-                </div>
-                <div className={`post-editor-grid ${index === 0 ? "post-editor-title-grid" : "post-editor-single-column"}`}>
-                  {field(index === 0 ? 32 : index === 1 ? 98 : 188)}
-                  {index === 0 && field()}
-                </div>
-              </div>
-            ))}
-            <div className="post-editor-grid post-editor-single-column">{field()}</div>
-          </section>
-        </div>
-      </div>
-    </main>
   );
 }
 
@@ -2236,6 +2192,22 @@ export default function PostEditor({
   const currentTitle = String(form.title_en || "").trim();
   const currentSnapshot = useMemo(() => JSON.stringify(payload), [payload]);
   const hasUnsavedChanges = !loading && (editing || Boolean(currentTitle)) && currentSnapshot !== lastSavedSnapshot;
+  // Saved admin documents use the same authoritative checklist as the table and preview.
+  // While editing unsaved content, keep the immediate local advisory estimate.
+  const savedSeoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
+  type SavedSeo = {score:number;coverage:number;effective_title:string;effective_description:string;rows:{group:string;weight:number;label:string;detail:string;status:ReturnType<typeof analyzePostSeo>["checks"][number]["status"]}[]};
+  const [savedSeo,setSavedSeo]=useState<{key:string;report:SavedSeo}|null>(null);
+  const savedSeoKey=!staffMode&&!loading&&!hasUnsavedChanges&&renderedPostId&&lastSavedSnapshot?renderedPostId+":"+savedSeoLanguage+":"+lastSavedSnapshot:"";
+  useEffect(()=>{
+    if(!savedSeoKey||!renderedPostId)return;
+    const controller=new AbortController();
+    void adminFetch(API_URL+"/seo/audit/post/"+renderedPostId+"/?language="+savedSeoLanguage+"&document=latest",{cache:"no-store",signal:controller.signal}).then(async response=>{
+      if(!response.ok)return;
+      const report=await response.json() as SavedSeo;
+      if(!controller.signal.aborted&&typeof report.score==="number"&&Array.isArray(report.rows))setSavedSeo({key:savedSeoKey,report});
+    }).catch(()=>{/* Local advisory remains available. */});
+    return()=>controller.abort();
+  },[savedSeoKey,renderedPostId,savedSeoLanguage]);
   const hasPendingActionChanges =
     !loading &&
     actionBaselineReady &&
@@ -2263,28 +2235,6 @@ export default function PostEditor({
     setActionSnapshot(actionSnapshotRef.current);
     setActionBaselineReady(true);
   }, [editing, loading, currentSnapshot]);
-
-  async function leaveEditor() {
-    if(saveInFlightRef.current) return;
-    saveInFlightRef.current=true;
-    setNotice("");
-    setSaving(true);
-    try {
-      if (hasUnsavedChanges) {
-        if (!editing && (!currentTitle || !form.slug.trim() || slugAvailable !== true)) {
-          if (currentTitle) throw new Error("Wait until the URL slug is confirmed as available before leaving.");
-        } else {
-          await persistPost();
-        }
-      }
-      router.push(backHref);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Unable to save your changes.");
-    } finally {
-      saveInFlightRef.current=false;
-      setSaving(false);
-    }
-  }
 
   useEffect(() => {
     if (!hasUnsavedChanges && !autosaveBusy) return;
@@ -2634,7 +2584,11 @@ export default function PostEditor({
 
   const seoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
   const seoLanguageLabel = { en: "English", mr: "Marathi", hi: "Hindi" }[seoLanguage];
-  const seo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoLanguage, slugAvailable);
+  const localSeo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoLanguage, slugAvailable);
+  const savedReport = savedSeoKey && savedSeo?.key === savedSeoKey ? savedSeo.report : null;
+  const seo = savedReport ? {...localSeo, score:savedReport.score, coverage:savedReport.coverage,
+    checks:savedReport.rows.map(row=>({group:row.group,weight:row.weight,good:row.label,fix:row.detail,status:row.status,pass:row.status==="passed"})),
+    passed:savedReport.rows.filter(row=>row.status==="passed").length} : localSeo;
   const seoLevel = seo.coverage < 100 ? "Provisional" : seo.score >= 90 ? "Excellent" : seo.score >= 70 ? "Good" : seo.score >= 40 ? "Needs improvement" : "Poor";
   const seoTone = seo.score >= 70 ? "good" : seo.score >= 40 ? "warning" : "poor";
 
@@ -2644,8 +2598,7 @@ export default function PostEditor({
         <header className="post-editor-header">
           <div>
             <span className="post-editor-eyebrow">CONTENT MANAGEMENT</span>
-            <h1>{editing || postCreated ? "Edit Post" : "Add New Post"}</h1>
-            {(staffMode?staffEditor?.targetId:renderedPostId)!=null&&<small>Post ID #{staffMode?staffEditor?.targetId:renderedPostId}</small>}
+            <h1>{editing || postCreated ? "Edit Post" : "Add New Post"}{(staffMode?staffEditor?.targetId:renderedPostId)!=null&&` (#${staffMode?staffEditor?.targetId:renderedPostId})`}</h1>
             {staffMode&&staffDraftId&&<small>Submission ID #{staffDraftId}</small>}
             <p>
               {staffMode ? (staffDraftId ? `Private draft #${staffDraftId} · reopen from My Submissions after leaving this editor.` : "Your private draft can be reopened from My Submissions after saving.") : "Manage multilingual content and category-specific information."}
@@ -2679,7 +2632,6 @@ export default function PostEditor({
           setNotice("");
         }}>Remove deleted references</button></div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
-        <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
         <form className="post-editor-form" onSubmit={event => { if (imageUploading) event.preventDefault(); else void submit(event); }}>
           <fieldset disabled={imageUploading || (staffMode && (saving || autosaveBusy))} className="post-editor-shared-fields">
           <section>
@@ -4331,6 +4283,7 @@ export default function PostEditor({
               ))}
             </div>
           </section>
+          <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
           <section id="audit-field-seo" tabIndex={-1} className="post-editor-seo">
             <div className="post-editor-section-heading">
               <div>
@@ -4349,7 +4302,7 @@ export default function PostEditor({
               </svg>
               <div>
                 <h3>{seoLevel} SEO</h3>
-                <p>{`${seo.coverage}% of applicable weighted checks verified. Unverified checks are not treated as passes.`}</p>
+                <p>{`${seo.coverage}% of applicable weighted checks verified. ${savedReport?"Saved document score.":"Local advisory estimate."} Unverified checks are not treated as passes.`}</p>
                 <small>Score covers verified applicable checks only; not a Google ranking score.</small>
               </div>
             </div>
@@ -4367,12 +4320,12 @@ export default function PostEditor({
               <small>The first related tag is the focus keyword. Editing it also updates that tag.</small>
             </div>
             <div id="audit-field-tags" tabIndex={-1} className="post-editor-tags-field">
-              <label htmlFor="post-related-tags">Related Tags</label>
+              <div className="post-editor-tags-heading"><label htmlFor="post-related-tags">Related Tags</label><span>{tags.filter(tag=>tag.trim()).length} tags</span></div>
               <div className="post-editor-tags-input" onClick={() => document.getElementById("post-related-tags")?.focus()}>
                 {tags.map((tag, index) => tag.trim() ? (
-                  <span className="post-editor-tag-chip" key={tag + "-" + index}>
-                    {tag}
-                    <button type="button" aria-label={"Remove " + tag} onClick={() => setTags((current) => current.filter((_, tagIndex) => tagIndex !== index))}>×</button>
+                  <span className="post-editor-tag-chip" data-focus={index===0} key={tag + "-" + index}>
+                    <span>{tag}</span>{index===0&&<small className="post-editor-focus-tag">Focus</small>}
+                    <button type="button" aria-label={"Remove " + tag} onClick={event=>{event.stopPropagation();setTags(current=>current.filter((_,tagIndex)=>tagIndex!==index));}}>×</button>
                   </span>
                 ) : null)}
                 <input
@@ -4388,7 +4341,7 @@ export default function PostEditor({
                   aria-label="Add related tag"
                 />
               </div>
-              <small>Press comma, Enter or Shift + Enter to add a tag. Each tag appears as a separate clickable chip on the post.</small>
+              <small>Press comma or Enter to add a tag. The first tag is also the focus keyword.</small>
             </div>
             </div></details>
             <details className="post-editor-seo-disclosure"><summary><span>Google Search Preview</span><span className="post-editor-seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><div className="post-editor-seo-preview">
@@ -4413,7 +4366,7 @@ export default function PostEditor({
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">
-              <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
+              <button type="button" disabled={imageUploading||saving||autosaveBusy||autosaveState==="saving"||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
               {staffEditor?.canExport && staffDraftId && <button type="button" className="admin-secondary-button admin-post-export-trigger" disabled={saving||autosaveBusy} onClick={()=>void exportStaffDraft()}><DownloadIcon size={16} decorative/><span>Export JSON</span></button>}
               {!staffMode && (editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
               {!staffMode && !editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}

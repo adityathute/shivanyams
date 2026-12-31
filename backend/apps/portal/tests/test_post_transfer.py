@@ -27,6 +27,20 @@ class PostTransferTests(APITestCase):
             CATEGORIES[kind]: {},
         }}
 
+    def test_import_progress_is_scoped_and_validation_rolls_back(self):
+        from uuid import uuid4
+        run_id = str(uuid4())
+        url = reverse("post-transfer-import")
+        payload = self.payload("jobs")
+        payload["post"].pop(CATEGORIES["jobs"])
+        response = self.client.post(url + "?validate=1", payload, format="json", HTTP_X_IMPORT_RUN=run_id)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(Post.objects.filter(slug=payload["post"]["slug"]).exists())
+        status = self.client.get(url + "?progress=" + run_id)
+        self.assertEqual(status.data["progress"], {"processed": 1, "total": 1, "phase": "finalizing"})
+        self.client.force_authenticate(user=ExternalAuthUser("other-admin", {"roles": ["admin"]}))
+        self.assertIsNone(self.client.get(url + "?progress=" + run_id).data["progress"])
+
     def test_video_upload_date_contract_and_transfer(self):
         response = self.client.get(reverse("post-transfer-contract", args=["videos"]))
         self.assertEqual(response.status_code, 200)
@@ -138,6 +152,43 @@ class PostTransferTests(APITestCase):
         unchanged = self.client.post(update_url + "&validate=1", payload, format="json")
         self.assertEqual(unchanged.status_code, 200, unchanged.data)
         self.assertEqual(unchanged.data["changes"], [])
+        self.assertEqual(unchanged.data["action"], "unchanged")
+        versions = post.versions.count()
+        stamp = post.updated_at
+        repeated = self.client.post(update_url + "&review_token=" + unchanged.data["review_token"], payload, format="json")
+        self.assertEqual(repeated.status_code, 200, repeated.data)
+        self.assertEqual(repeated.data["action"], "unchanged")
+        post.refresh_from_db()
+        self.assertEqual(post.versions.count(), versions)
+        self.assertEqual(post.updated_at, stamp)
+
+    def test_mixed_import_skips_identical_posts_and_rejects_changed_review_plan(self):
+        url = reverse("post-transfer-import")
+        first = self.payload("jobs")
+        first["post"].pop("job_details")
+        second = self.payload("schemes")
+        second["post"].pop(CATEGORIES["schemes"])
+        for document in (first, second):
+            response = self.client.post(url, document, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+        untouched = Post.objects.get(slug=first["post"]["slug"])
+        stamp, versions = untouched.updated_at, untouched.versions.count()
+        second["post"]["title_mr"] = "नवीन योजना"
+        target = url + "?mode=upsert"
+        preview = self.client.post(target + "&validate=1", [first, second], format="json")
+        self.assertEqual(preview.status_code, 200, preview.data)
+        self.assertEqual([row["action"] for row in preview.data["results"]], ["unchanged", "update"])
+        token = preview.data["review_token"]
+        first["post"]["title_hi"] = "बदला हुआ"
+        stale = self.client.post(target + "&review_token=" + token, [first, second], format="json")
+        self.assertEqual(stale.status_code, 400, stale.data)
+        first["post"]["title_hi"] = "उदाहरण"
+        applied = self.client.post(target + "&review_token=" + token, [first, second], format="json")
+        self.assertEqual(applied.status_code, 201, applied.data)
+        self.assertEqual([row["action"] for row in applied.data["results"]], ["unchanged", "update"])
+        untouched.refresh_from_db()
+        self.assertEqual(untouched.updated_at, stamp)
+        self.assertEqual(untouched.versions.count(), versions)
 
     def test_rejects_publication_unknown_fields_and_unsafe_urls(self):
         url = reverse("post-transfer-import")
@@ -180,6 +231,12 @@ class PostTransferTests(APITestCase):
         self.assertEqual(single.data["post"], direct["post"])
         for document in (single.data, direct):
             self.assertTrue(document["_reports"]["seo"].pop("checked_at"))
+            current = document["_reports"]["current_document_audit"]
+            self.assertTrue(current.pop("checked_at"))
+            self.assertEqual(current["status"], "current")
+            self.assertIn("no cross-post comparison", current["scope"])
+            self.assertIsInstance(current["score"], int)
+            self.assertIn("en", document["_reports"]["seo"]["languages"])
         self.assertEqual(single.data, direct)
         response = self.client.post(url, {"ids": [post.pk for post in posts]}, format="json")
         self.assertEqual(response.status_code, 200)
@@ -277,3 +334,24 @@ class PostTransferTests(APITestCase):
             self.assertEqual(rejected.status_code, 400)
             self.assertIn("1,000", str(rejected.data["file"]))
             prepare.assert_not_called()
+
+    def test_imported_working_revision_visible_in_management_and_seo(self):
+        from django.utils import timezone
+        document = self.payload("jobs")
+        document["post"].pop("job_details")
+        url = reverse("post-transfer-import")
+        post = Post.objects.create(category=Category.objects.get(slug="jobs"),
+                                   slug=document["post"]["slug"], title_en="Published original",
+                                   status=Post.Status.PUBLISHED, published_at=timezone.now(),
+                                   owner_auth_id="admin")
+        document["post"]["meta_title_en"] = "Updated recruitment information"
+        response = self.client.post(url + f"?mode=update&target_id={post.pk}", document, format="json")
+        self.assertIn(response.status_code, (200, 201), response.data)
+        listing = self.client.get(reverse("admin-post-listing"))
+        row = next(item for item in listing.data if item["id"] == post.pk)
+        self.assertTrue(row["has_unpublished_changes"])
+        seo = self.client.get(reverse("post-seo-audit", args=["post", post.pk]))
+        self.assertEqual(seo.data["score"], row["seo_score"])
+        self.assertEqual(seo.data["effective_title"], "Updated recruitment information")
+        post.refresh_from_db()
+        self.assertEqual(post.title_en, "Published original")

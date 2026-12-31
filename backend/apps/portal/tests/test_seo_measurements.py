@@ -1,10 +1,17 @@
+# File Location: shivanyams/backend/apps/portal/tests/test_seo_measurements.py
+# References: existing Portal models and cached aggregate services.
+# Cleanup Status: Not Reviewed; focused dashboard cache invalidation regression.
 from unittest.mock import patch
 
 from django.core.cache import cache
 from django.test import TestCase
 
 from apps.portal.models import SeoMeasurement
-from apps.portal.seo_metrics import measurement_state, refresh_measurement
+from apps.portal.seo_metrics import (
+    COMMAND_SEARCH_CACHE_KEY,
+    measurement_state,
+    refresh_measurement,
+)
 
 ORIGIN = "https://example.com"
 
@@ -41,3 +48,11 @@ class SeoMeasurementTests(TestCase):
         state = measurement_state(ORIGIN, "crux")
         self.assertFalse(state["due"])
         self.assertTrue(state["last_attempt"]["no_field_data"])
+
+    @patch("apps.portal.seo_metrics.enabled", return_value=True)
+    @patch("apps.portal.seo_metrics.search_console")
+    def test_successful_search_refresh_invalidates_dashboard_search_cache(self, fetch, _enabled):
+        cache.set(COMMAND_SEARCH_CACHE_KEY, {"report": None}, 21600)
+        fetch.return_value = {"available": True, "metrics": {"clicks": 10}}
+        refresh_measurement(ORIGIN, "search-console")
+        self.assertIsNone(cache.get(COMMAND_SEARCH_CACHE_KEY))

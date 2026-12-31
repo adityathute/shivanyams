@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { ManagementPageSkeleton } from "../../../components/admin/ManagementPageSkeleton";
 import { StatisticsPageClient } from "./StatisticsPageClient";
 
 export default function StatisticsPage() {
-  return <Suspense fallback={<AdminLoadingSkeleton fullPage />}><StatisticsPageClient /></Suspense>;
+  return <Suspense fallback={<ManagementPageSkeleton kind="statistics"/>}><StatisticsPageClient /></Suspense>;
 }

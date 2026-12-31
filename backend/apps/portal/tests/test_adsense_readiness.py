@@ -7,7 +7,7 @@ from rest_framework.test import APITestCase
 
 from apps.portal.adsense_readiness import post_readiness, website_checks
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, PortalStaff, Post
+from apps.portal.models import Category, PortalStaff, Post, WebsiteVerification
 
 
 class AdsenseReadinessTests(APITestCase):
@@ -70,3 +70,44 @@ class AdsenseReadinessTests(APITestCase):
             self.assertEqual(response.data["posts"][0]["status"], "stale")
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_website_verification_is_admin_only_and_append_only(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        endpoint = reverse("website-readiness-verification")
+        initial = self.client.get(endpoint)
+        self.assertEqual(initial.status_code, 200, initial.data)
+        check = initial.data["website_checks"][0]
+        self.assertEqual(check["status"], "not_verified")
+        payload = {"key": check["key"], "decision": "verified", "source_url": "https://example.gov.in/notice",
+                   "reason": "Checked the current official publisher evidence."}
+        saved = self.client.post(endpoint, payload, format="json")
+        self.assertEqual(saved.status_code, 201, saved.data)
+        self.assertEqual(WebsiteVerification.objects.filter(check_key=check["key"]).count(), 1)
+        refreshed = self.client.get(self.url)
+        self.assertEqual(refreshed.status_code, 200, refreshed.data)
+        saved_check = next(row for row in refreshed.data["website_checks"] if row["key"] == check["key"])
+        self.assertEqual(saved_check["status"], "verified")
+        self.assertEqual(saved_check["source_url"], payload["source_url"])
+        payload["decision"] = "correction_required"
+        payload["source_url"] = ""
+        payload["reason"] = "The public evidence needs correction."
+        second = self.client.post(endpoint, payload, format="json")
+        self.assertEqual(second.status_code, 201, second.data)
+        self.assertEqual(WebsiteVerification.objects.filter(check_key=check["key"]).count(), 2)
+        latest = self.client.get(endpoint).data["website_checks"][0]
+        self.assertEqual(latest["status"], "correction_required")
+
+    def test_verified_website_check_requires_evidence_url_and_reason(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        endpoint = reverse("website-readiness-verification")
+        check = self.client.get(endpoint).data["website_checks"][0]
+        response = self.client.post(endpoint, {"key": check["key"], "decision": "verified",
+            "source_url": "", "reason": "Reviewed."}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(WebsiteVerification.objects.count(), 0)
+
+    def test_staff_cannot_read_or_write_website_verification(self):
+        self.login_staff()
+        endpoint = reverse("website-readiness-verification")
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        self.assertEqual(self.client.post(endpoint, {}, format="json").status_code, 403)

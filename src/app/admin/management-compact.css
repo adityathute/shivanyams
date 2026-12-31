@@ -1,0 +1,154 @@
+/* Shared compact Admin headers, counters and matched loading states. */
+.management-route[data-workspace="admin"] .admin-topbar.management-compact-header{display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0;text-align:left;min-width:0}
+.management-route[data-workspace="admin"] .management-compact-header>div:first-child{min-width:0;flex:1 1 auto;text-align:left;align-self:auto;margin:0}
+.management-route[data-workspace="admin"] .management-compact-header h1{margin:4px 0;line-height:1.2;overflow-wrap:anywhere;text-align:left;justify-content:flex-start}
+.management-route[data-workspace="admin"] .management-compact-header p{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.management-route[data-workspace="admin"] .management-compact-header>:is(.admin-top-actions,.statistics-controls){display:flex;align-items:center;justify-content:flex-end;gap:8px;width:auto;flex:0 1 auto;max-width:65%;min-width:0;margin:0;flex-wrap:wrap}
+.management-route[data-workspace="admin"] .management-compact-header :is(.admin-secondary-button,.admin-primary-button,.admin-refresh-button){min-height:34px;gap:6px;padding:6px 10px;box-sizing:border-box}
+.management-route[data-workspace="admin"] .management-compact-header :is(.management-icon-back,.management-icon-refresh){display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap}
+.management-route[data-workspace="admin"] .management-compact-header .management-icon-refresh>span:not(.management-refresh-glyph){display:inline}
+.management-route[data-workspace="admin"] :is(.admin-tags-panel-heading,.admin-comments-panel-heading,.admin-questions-panel-heading,.admin-reports-panel-heading,.notification-admin .admin-panel-heading){padding:12px;gap:12px;align-items:center;text-align:left}
+.management-route[data-workspace="admin"] :is(.admin-tags-panel-heading,.admin-comments-panel-heading,.admin-questions-panel-heading,.admin-reports-panel-heading)>div:first-child{flex:1 1 auto;min-width:0;text-align:left;margin:0;align-self:auto}
+.management-route[data-workspace="admin"] :is(.admin-tags-panel-heading,.admin-comments-panel-heading,.admin-questions-panel-heading,.admin-reports-panel-heading) h2{justify-content:flex-start;text-align:left;margin:0 0 4px}
+.management-route[data-workspace="admin"] :is(.admin-tags-panel-heading,.admin-comments-panel-heading,.admin-questions-panel-heading,.admin-reports-panel-heading) p{text-align:left;line-height:1.45}
+.management-route[data-workspace="admin"] :is(.admin-comments-totals,.admin-questions-totals,.admin-reports-totals){gap:8px;justify-content:flex-end}
+.management-route[data-workspace="admin"] :is(.admin-tags-total,.admin-comments-total,.admin-reports-total,.admin-questions-totals>div){display:inline-flex;flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:8px;background:var(--shivanya-color-background,#fff);box-sizing:border-box}
+.management-route[data-workspace="admin"] :is(.admin-tags-total,.admin-comments-total,.admin-reports-total,.admin-questions-totals>div)>strong{display:inline-flex;align-items:center;justify-content:center;min-width:2ch;max-width:100%;flex:0 0 auto;color:#111111;font-size:18px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums}
+.management-route[data-workspace="admin"] :is(.admin-tags-total,.admin-comments-total,.admin-reports-total,.admin-questions-totals>div)>strong :is(span,b),.management-route[data-workspace="admin"] .staff-stat-metrics strong :is(span,b){color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+.management-route[data-workspace="admin"] :is(.admin-tags-total,.admin-comments-total,.admin-reports-total,.admin-questions-totals>div)>span{font-size:11px;font-weight:600;color:var(--shivanya-color-text-secondary,#64748b);white-space:normal;text-transform:none;letter-spacing:normal}
+.management-route[data-workspace="admin"] .admin-comments-total>small{flex-basis:100%;text-align:center}
+.management-route[data-workspace="admin"] :is(.notification-metric,.staff-metric,.staff-stat-metrics>div)>strong,.management-route[data-workspace="admin"] .statistics-card-value{color:#111111;font-weight:750;font-variant-numeric:tabular-nums}
+.management-route[data-workspace="admin"] .staff-stat-metrics>div>strong{font-size:clamp(18px,1.6vw,24px);line-height:1.15}
+.management-route[data-workspace="admin"] .adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+[data-theme="dark"] .management-route[data-workspace="admin"] :is(.admin-tags-total,.admin-comments-total,.admin-reports-total,.admin-questions-totals>div,.notification-metric,.staff-metric,.staff-stat-metrics>div)>strong,[data-theme="dark"] .management-route[data-workspace="admin"] .statistics-card-value{color:var(--shivanya-color-text-primary,#f8fafc)}
+.management-route[data-workspace="admin"] :is(.admin-tags-page,.admin-comments-page,.admin-contact-messages-page,.admin-questions-page,.admin-reports-page,.notification-admin,.staff-admin,.staff-statistics,.staff-submissions)>.admin-shell{gap:12px}
+.management-route[data-workspace="admin"] :is(.admin-tags-filters,.admin-comments-filters,.admin-contact-messages-filters,.admin-questions-filters,.admin-reports-filters){padding:12px;gap:8px}
+.management-bone-wrap{display:block;min-width:0;max-width:100%}
+.management-bone-wrap .management-bone{display:block;max-width:100%;border-radius:4px}
+.management-matched-loading .admin-shell{display:grid;align-content:start;gap:12px}
+.management-loading-panel{min-width:0;overflow:hidden}
+.management-loading-heading{gap:12px;padding:12px;align-items:center}
+.management-skeleton-metrics{display:grid;grid-template-columns:repeat(var(--management-columns,3),minmax(0,1fr));gap:8px;min-width:0}
+.management-skeleton-metric{display:grid;justify-items:center;align-content:center;gap:6px;min-width:0;min-height:52px;padding:8px;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:8px;background:var(--shivanya-color-background,#f8fafc);text-align:center}
+.management-loading-heading .management-skeleton-metrics{flex:0 1 auto}
+.management-skeleton-filters{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;min-width:0;padding:12px}
+.submission-filters>.management-skeleton-filters{grid-column:1/-1;padding:0}
+.management-table-skeleton{min-width:0;max-width:100%;overflow:hidden}
+.management-table-skeleton .admin-table-wrap{overflow-x:auto}
+.management-table-skeleton .admin-post-table{width:100%}
+.management-card-skeleton,.management-skeleton-content{display:grid;gap:8px;padding:12px;min-width:0}
+.management-skeleton-record{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center;gap:10px;padding:12px;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:8px}
+.management-skeleton-record>div{display:grid;gap:8px}
+.management-skeleton-tabs{display:flex;gap:8px;padding:8px;overflow:hidden}
+.management-skeleton-tabs>span{flex:1;min-width:0;text-align:center;padding:8px;border:1px solid var(--shivanya-color-border,#dce3ec);border-radius:8px;font-size:12px}
+.management-skeleton-collection{display:flex;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid var(--shivanya-color-border,#dce3ec)}
+.seo-warm-loading{padding:12px;color:var(--shivanya-color-text-secondary,#64748b);font-size:13px}
+@media(max-width:1050px){.management-route[data-workspace="admin"] .adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ .management-route[data-workspace="admin"] .admin-topbar.management-compact-header{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}
+ .management-route[data-workspace="admin"] .management-compact-header>div:first-child{padding-inline-end:76px;width:auto;min-width:0}
+ .management-route[data-workspace="admin"] .management-compact-header>:is(.admin-top-actions,.statistics-controls){justify-content:flex-start;gap:6px;width:100%;max-width:100%;margin:0}
+ .management-route[data-workspace="admin"] .management-compact-header>:is(.admin-top-actions,.statistics-controls):not(:has(>:not(.management-icon-back,.management-icon-refresh))){display:contents}
+ .management-route[data-workspace="admin"] .management-compact-header :is(.management-icon-back,.management-icon-refresh){position:absolute;top:0;width:32px;min-width:32px;height:32px;min-height:32px;max-height:32px;padding:0;margin:0;gap:0;flex:0 0 32px}
+ .management-route[data-workspace="admin"] .management-compact-header .management-icon-back{inset-inline-end:38px}
+ .management-route[data-workspace="admin"] .management-compact-header .management-icon-refresh{inset-inline-end:0}
+ .management-route[data-workspace="admin"] .management-compact-header .management-icon-back>span,.management-route[data-workspace="admin"] .management-compact-header .management-icon-refresh>span:not(.management-refresh-glyph){display:none}
+ .management-route[data-workspace="admin"] .management-compact-header .statistics-controls>.shivanya-select-field{flex:1;width:auto;min-width:0}
+ .management-route[data-workspace="admin"] :is(.admin-tags-panel-heading,.admin-comments-panel-heading,.admin-questions-panel-heading,.admin-reports-panel-heading){padding:10px;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+ .management-route[data-workspace="admin"] .admin-tags-panel-heading{flex-wrap:nowrap}
+ .management-route[data-workspace="admin"] :is(.admin-comments-totals,.admin-questions-totals,.admin-reports-totals){width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .management-route[data-workspace="admin"] :is(.admin-tags-total,.admin-comments-total,.admin-reports-total,.admin-questions-totals>div)>strong{font-size:17px}
+ .management-route[data-workspace="admin"] :is(.admin-tags-page,.admin-comments-page,.admin-contact-messages-page,.admin-questions-page,.admin-reports-page,.notification-admin,.staff-admin,.staff-statistics,.staff-submissions)>.admin-shell{gap:8px}
+ .management-route[data-workspace="admin"] :is(.admin-tags-filters,.admin-comments-filters,.admin-contact-messages-filters,.admin-questions-filters,.admin-reports-filters){padding:10px;gap:8px}
+ .management-route[data-workspace="admin"] .adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .management-matched-loading .admin-shell{gap:8px}
+ .management-loading-heading{flex-wrap:wrap;padding:10px}
+ .management-loading-heading .management-skeleton-metrics{width:100%}
+ .management-skeleton-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .management-skeleton-filters{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);padding:10px}
+ .management-skeleton-tabs>span{font-size:10px;padding:6px}
+}
+
+/* Keep statistics and compact navigation controls aligned. */
+.management-matched-loading[data-kind="statistics"] .statistics-nav>span{padding:8px 10px;font-size:12px;white-space:nowrap}
+.management-route[data-workspace="admin"] .management-compact-header .management-icon-back:only-child{inset-inline-end:0}
+.management-route[data-workspace="admin"] .management-compact-header .management-icon-back:not(:has(~.management-icon-refresh)){inset-inline-end:0}
+@media(max-width:700px){.management-route[data-workspace="admin"] .management-compact-header:not(:has(.management-icon-refresh))>div:first-child{padding-inline-end:38px}}
+
+/* Remaining detail and monitoring workspaces. Keep the distinct website-total
+   measurement action labelled; preserve VPS warning and critical tones. */
+.management-route[data-workspace="admin"] :is(.statistics-record-workspace,.achievements-workspace,.vps-health-page){gap:12px}
+.management-route[data-workspace="admin"] .statistics-record-controls>.shivanya-select-field{width:180px;min-width:0}
+.management-route[data-workspace="admin"] .statistics-record-workspace :is(.statistics-record-summary,.statistics-record-filters){padding:12px;gap:10px}
+.management-route[data-workspace="admin"] :is(.statistics-record-summary strong,.achievement-summary strong:not([data-tone]),.achievement-number,.vps-health-resource strong:not([data-tone]),.vps-health-resource strong[data-tone="neutral"],.vps-health-heading strong){color:#111111;font-weight:750;font-variant-numeric:tabular-nums}
+.management-route[data-workspace="admin"] .statistics-record-summary strong :is(span,b){color:inherit;font-size:inherit;font-weight:inherit}
+[data-theme="dark"] .management-route[data-workspace="admin"] :is(.statistics-record-summary strong,.achievement-summary strong:not([data-tone]),.achievement-number,.vps-health-resource strong:not([data-tone]),.vps-health-resource strong[data-tone="neutral"],.vps-health-heading strong){color:var(--shivanya-color-text-primary,#f8fafc)}
+.management-route[data-workspace="admin"] .achievements-workspace :is(.achievement-hero,.achievement-filters,.achievement-grid){gap:8px}
+.management-route[data-workspace="admin"] .vps-health-page .statistics-stack>h2{margin:0;font-size:1.05rem}
+@media(max-width:700px){
+ .management-route[data-workspace="admin"] :is(.statistics-record-workspace,.achievements-workspace,.vps-health-page){gap:8px}
+ .management-route[data-workspace="admin"] .statistics-record-controls>.shivanya-select-field{flex:1 1 130px;width:auto}
+ .management-route[data-workspace="admin"] .statistics-record-workspace :is(.statistics-record-summary,.statistics-record-filters){padding:10px;gap:8px}
+ .management-route[data-workspace="admin"] .achievements-workspace .management-compact-header .admin-top-actions>.admin-primary-button{flex:0 1 auto;min-width:0}
+ .management-route[data-workspace="admin"] .vps-health-page :is(.vps-health-overview,.vps-health-resource){padding:12px}
+}
+
+/* Content Hub refresh belongs to the collection card, not the page header. */
+.management-route[data-workspace="admin"] .admin-panel-heading.notification-collection-heading{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left;padding:12px}
+.management-route[data-workspace="admin"] .notification-collection-heading>div:first-child{flex:1 1 auto;min-width:0;text-align:left;margin:0}
+.management-route[data-workspace="admin"] .notification-collection-heading .notification-collection-refresh{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;margin:0;box-sizing:border-box}
+@media(max-width:700px){.management-route[data-workspace="admin"] .admin-panel-heading.notification-collection-heading{padding:10px;gap:8px}}
+
+/* Keep status and source count together; align completion time to the end. */
+.notification-admin .notification-summary .notification-summary-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.notification-admin .notification-summary .notification-summary-heading .notification-finished{margin-inline-start:auto;text-align:end;font-size:12px;font-weight:400;color:var(--admin-muted,#64748b);white-space:nowrap}
+@media(max-width:600px){.notification-admin .notification-summary .notification-summary-heading .notification-finished{font-size:11px;white-space:normal}}
+
+/* Compact actions for community, staff and system workspaces. */
+:is(.admin-questions-page,.admin-reports-page) .community-label-short{display:none}
+:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading h2{display:flex;align-items:center;gap:5px;justify-content:flex-start}
+:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading h2>.admin-notification-count{flex:none;align-self:center;margin:0;line-height:1;transform:none}
+:is(.admin-questions-page,.admin-reports-page) :is(.admin-questions-totals,.admin-reports-totals)>.community-panel-refresh,.workspace-panel-refresh{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;min-width:34px;min-height:34px;padding:0;margin:0;flex:none}
+:is(.admin-questions-page,.admin-reports-page) :is(.admin-questions-totals,.admin-reports-totals)>.community-panel-refresh{align-self:stretch;height:auto}
+.achievement-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.achievement-overview-actions{display:flex;align-items:center;gap:6px;flex:none}
+.achievement-overview-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;white-space:nowrap}
+.staff-stat-period>.workspace-panel-refresh{align-self:center;justify-self:end}
+.vps-health-heading>.workspace-panel-refresh{margin-inline-start:auto}
+@media(max-width:760px){
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading{position:relative;align-items:stretch;flex-direction:column;text-align:start}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .admin-panel-heading>div:first-child{width:100%;padding:0 42px 0 0;margin:0;box-sizing:border-box;text-align:start;min-height:34px}
+ .admin-page.admin-questions-page .admin-panel-heading .admin-questions-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px;position:static}
+ .admin-page.admin-reports-page .admin-panel-heading .admin-reports-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px;position:static}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) :is(.admin-questions-totals,.admin-reports-totals)>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:4px 2px;gap:2px;min-height:42px;box-sizing:border-box}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .community-label-full{display:none}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .community-label-short{display:inline;font-size:10px;white-space:nowrap}
+ .admin-page:is(.admin-questions-page,.admin-reports-page) .community-panel-refresh{position:absolute;top:10px;inset-inline-end:10px;height:34px;min-height:34px}
+ .admin-page.admin-reports-page .admin-reports-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-page.admin-reports-page .admin-reports-filters>.management-search{grid-column:1/-1}
+ .achievement-overview-actions>button{width:auto;min-width:0;padding:5px 8px}
+ .achievement-overview-actions>button>span:not(.management-refresh-glyph){display:inline}
+}
+
+/* Keep collection status and checked count on opposite sides; timestamp below. */
+@media(max-width:620px){
+ .notification-admin .notification-summary .notification-summary-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center}
+ .notification-admin .notification-summary .notification-summary-heading>.notification-status{justify-self:start;max-width:100%;font-size:10px}
+ .notification-admin .notification-summary .notification-summary-heading>strong{justify-self:end;text-align:right;font-size:12px}
+ .notification-admin .notification-summary .notification-summary-heading>.notification-finished{grid-column:1/-1;justify-self:center;margin:0;text-align:center;width:100%}
+ .notification-admin .notification-summary .notification-summary-heading>.notification-finished .notification-bone{margin-inline:auto}
+}
+
+/* Staff registry's explicit two-column mobile actions override the generic
+   compact header flex layout, regardless of stylesheet import order. */
+@media(max-width:700px){
+ .management-route[data-workspace="admin"] .staff-registry-page .admin-topbar.management-compact-header>.admin-top-actions.staff-header-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:100%;min-width:0;margin:0;
+ }
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>:is(.staff-header-review,.staff-header-statistics,.staff-header-add){
+  width:100%;min-width:0;justify-content:center;align-items:center;white-space:normal;
+ }
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>.staff-header-review{grid-column:1;grid-row:1}
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>.staff-header-statistics{grid-column:2;grid-row:1}
+ .management-route[data-workspace="admin"] .staff-registry-page .staff-header-actions>.staff-header-add{grid-column:1/-1;grid-row:2}
+}

@@ -98,6 +98,8 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Outside the source tree; mount a persistent writable volume in production.
 PORTAL_ARTICLE_IMAGE_DIR = config("PORTAL_ARTICLE_IMAGE_DIR", default="")
+# Optional read-only host monitoring snapshot; no polling from the API.
+PORTAL_VPS_HEALTH_FILE = config("PORTAL_VPS_HEALTH_FILE", default="")
 if not PORTAL_ARTICLE_IMAGE_DIR:
     try:
         home = Path.home()
@@ -109,7 +111,7 @@ if not PORTAL_ARTICLE_IMAGE_DIR:
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=Csv())
 CORS_ALLOW_CREDENTIALS = True
 # Preserve optimistic revision checks and staff import validation across allowed origins.
-CORS_ALLOW_HEADERS = (*default_headers, "if-revision", "x-validate-import")
+CORS_ALLOW_HEADERS = (*default_headers, "if-revision", "x-validate-import", "x-import-run")
 CSRF_COOKIE_DOMAIN = config("CSRF_COOKIE_DOMAIN", default=None) or None
 CSRF_TRUSTED_ORIGINS = config(
     "CSRF_TRUSTED_ORIGINS",

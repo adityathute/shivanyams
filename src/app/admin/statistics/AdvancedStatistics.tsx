@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementLocalTable } from "@/components/admin/ManagementPagination";
 import { CardDetailButton, type CardScope } from "./StatisticsCardDetails";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import type { ReactNode } from "react";
@@ -35,11 +36,11 @@ function Missing() {return <p className="admin-statistics-note">Advanced statist
 function Panel({label,head,rows}:{label:string;head:string[];rows:{key:string;cells:ReactNode[]}[]}) {
   return <section className="statistics-record-panel" aria-label={label}>
     <div className="admin-panel-heading"><div><h2>{label}</h2></div></div>
-    <div className="statistics-table-scroll" role="region" aria-label={label+" table"} tabIndex={0}><table className="statistics-table">
+    <ManagementLocalTable rows={rows}>{visible=><div className="statistics-table-scroll" role="region" aria-label={label+" table"} tabIndex={0}><table className="statistics-table">
       <thead><tr>{head.map(name=><th key={name} scope="col">{name}</th>)}</tr></thead>
-      <tbody>{rows.map(row=><tr key={row.key}>{row.cells.map((cell,index)=><td key={index}>{cell}</td>)}</tr>)}
+      <tbody>{visible.map(row=><tr key={row.key}>{row.cells.map((cell,index)=><td key={index}>{cell}</td>)}</tr>)}
       {!rows.length&&<tr><td colSpan={head.length} className="statistics-empty">No recorded data.</td></tr>}</tbody>
-    </table></div>
+    </table></div>}</ManagementLocalTable>
   </section>;
 }
 

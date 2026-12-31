@@ -21,7 +21,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_identity import verified_author_name
-from .content_versions import baseline, save_draft
+from .content_versions import baseline, pending_version, save_draft
+from .import_run_progress import import_progress_response, start_import_progress
 from .models import Category, Post
 from .permissions import IsPortalAdmin
 from .serializers import DETAIL_SERIALIZERS, PostWriteSerializer
@@ -320,8 +321,7 @@ def prepare(request, data=None, mode="create", batch_ids=None, *, include_pendin
         payload["related_posts"] = relations
     if existing:
         baseline = dict(PostWriteSerializer(existing).data)
-        published_number = max(existing.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-        pending = existing.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+        pending = pending_version(existing)
         if include_pending and pending:
             baseline.update(pending.payload)
         baseline.update(payload)
@@ -452,7 +452,7 @@ def import_contract_response(request, kind):
     return response
 
 
-def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
+def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS, progress=None):
     if upload.size > MAX_IMPORT_BATCH_BYTES:
         raise ValidationError({"file": "ZIP exceeds 40 MB."})
     try:
@@ -463,7 +463,9 @@ def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
             if sum(entry.file_size for entry in entries) > MAX_IMPORT_BATCH_BYTES:
                 raise ValidationError({"file": "Extracted ZIP exceeds 40 MB."})
             documents = []
-            for entry in entries:
+            if progress:
+                progress.update(0, len(entries), "reading")
+            for index, entry in enumerate(entries, 1):
                 if not entry.filename.lower().endswith(".json") or entry.file_size > MAX_BYTES or entry.flag_bits & 1:
                     raise ValidationError({"file": "Only unencrypted JSON files up to 2 MB are allowed in ZIP."})
                 with archive.open(entry) as stream:
@@ -477,6 +479,8 @@ def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
                 documents.extend({key: value for key, value in doc.items() if key != "_reports"} if isinstance(doc, dict) else doc for doc in (parsed if isinstance(parsed, list) else [parsed]))
                 if len(documents) > max_posts:
                     raise ValidationError({"file": f"Maximum {max_posts:,} posts per import."})
+                if progress:
+                    progress.update(index, len(entries), "reading")
             return documents
     except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
         raise ValidationError({"file": "Invalid or unsupported ZIP archive."}) from exc
@@ -511,8 +515,8 @@ def review_changes(before, after):
 
 
 def review_token(results):
-    reviews = [{"category": row["category"], "slug": row["slug"], "changes": row.get("changes", [])}
-               for row in results if row["action"] == "update"]
+    reviews = [{"category": row["category"], "slug": row["slug"], "action": row["action"], "changes": row.get("changes", [])}
+               for row in results]
     encoded = json.dumps(reviews, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode("utf-8")
     return sha256(encoded).hexdigest()
 
@@ -520,13 +524,25 @@ def review_token(results):
 class PostTransferImport(APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
+    def get(self, request):
+        return import_progress_response(request, "admin")
+
     def post(self, request):
+        progress = start_import_progress(request, "admin")
+        try:
+            return self.transfer(request, progress)
+        except Exception:
+            if progress:
+                progress.fail()
+            raise
+
+    def transfer(self, request, progress):
         mode = request.query_params.get("mode", "create")
         if mode not in ("create", "update", "upsert"):
             raise ValidationError({"mode": "Unsupported import mode."})
         validate_only = request.query_params.get("validate") == "1"
         upload = request.FILES.get("archive")
-        data = read_import_archive(upload) if upload is not None else request.data
+        data = read_import_archive(upload, progress=progress) if upload is not None else request.data
         batch = isinstance(data, list)
         documents = data if batch else [data]
         if not documents or len(documents) > MAX_ADMIN_IMPORT_POSTS or any(not isinstance(row, dict) for row in documents):
@@ -540,6 +556,8 @@ class PostTransferImport(APIView):
         seen = set()
         results = []
         batch_ids = set()
+        if progress:
+            progress.update(0, len(documents), "processing")
         try:
             with transaction.atomic():
                 for document in documents:
@@ -555,12 +573,26 @@ class PostTransferImport(APIView):
                         raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
                     action = "update" if writer.instance else "create"
                     before = export_post_payload(writer.instance)["post"] if writer.instance else None
-                    post = save_import(request, category, writer, payload)
+                    # Compare the effective saved draft with the normalized result.
+                    # Roll back an identical update, including version/related-row writes
+                    # and on-commit callbacks; do not change saved timestamps or revisions.
+                    with transaction.atomic():
+                        post = save_import(request, category, writer, payload)
+                        changes = review_changes(before, export_post_payload(post)["post"]) if before is not None else None
+                        if changes == []:
+                            action = "unchanged"
+                            transaction.set_rollback(True)
+                    if action == "unchanged":
+                        post.refresh_from_db()
                     batch_ids.add(post.pk)
-                    row = {"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": "draft", "action": action, "matches": matches[:10]}
-                    if before is not None:
-                        row["changes"] = review_changes(before, export_post_payload(post)["post"])
+                    row = {"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": post.status if action == "unchanged" else "draft", "action": action, "matches": matches[:10]}
+                    if changes is not None:
+                        row["changes"] = changes
                     results.append(row)
+                    if progress:
+                        progress.update(len(results), len(documents), "processing")
+                if progress:
+                    progress.update(len(results), len(documents), "finalizing")
                 token = review_token(results)
                 expected = request.query_params.get("review_token")
                 if not validate_only and expected is not None and expected != token:
@@ -569,12 +601,13 @@ class PostTransferImport(APIView):
                     transaction.set_rollback(True)
         except IntegrityError:
             raise ValidationError({"file": "A conflicting slug, tool key or other unique field already exists."})
+        response_status = status.HTTP_200_OK if validate_only or all(row["action"] == "unchanged" for row in results) else status.HTTP_201_CREATED
         if batch:
-            return Response({"valid": True, "count": len(results), "results": results, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+            return Response({"valid": True, "count": len(results), "results": results, "review_token": token}, status=response_status)
         result = results[0]
         if validate_only:
             result.pop("id", None)
-        return Response({"valid": True, **result, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+        return Response({"valid": True, **result, "review_token": token}, status=response_status)
 
 
 def export_post_payload(post, *, include_pending=True, schema=None, reports=None):
@@ -582,8 +615,7 @@ def export_post_payload(post, *, include_pending=True, schema=None, reports=None
     if schema is None:
         schema = contract(kind)
     data = dict(PostWriteSerializer(post).data)
-    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+    pending = pending_version(post) if include_pending else None
     if include_pending and pending:
         data.update(pending.payload)
     relations = []
@@ -605,7 +637,7 @@ class PostTransferExport(APIView):
         contract(kind)
         post = get_object_or_404(Post.objects.select_related("category"), category__slug=kind, slug=slug)
         from .export_reports import ExportReports
-        response = Response(export_post_payload(post, reports=ExportReports()))
+        response = Response(export_post_payload(post, reports=ExportReports(fresh_document=True)))
         response["Cache-Control"] = "private, no-store"
         return response
 
@@ -626,10 +658,10 @@ class PostTransferBulkExport(APIView):
         from .export_reports import REPORT_INSTRUCTIONS, ExportReports, report_entries
         if len(posts) == 1:
             post = posts[0]
-            response = Response(export_post_payload(post, reports=ExportReports()))
+            response = Response(export_post_payload(post, reports=ExportReports(fresh_document=True)))
             response["Cache-Control"] = "private, no-store"
             return response
-        reports = ExportReports()
+        reports = ExportReports(post_ids=ids)
         documents = []
         output = BytesIO()
         schemas = {}

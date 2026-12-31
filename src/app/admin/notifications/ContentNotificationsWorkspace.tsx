@@ -4,41 +4,34 @@
  * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
  */
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ContentHubSkeleton, HubTabLabel, HubCollectionSkeletonBody, HubRowsSkeleton, HubCountSkeleton, HubInboxSummarySkeleton, HubPaginationSkeleton, HubFilterIcon, NOTIFICATION_TABS, TABLE_PAGE_SIZE, INBOX_COLUMNS, REVIEW_STATUS_OPTIONS, NOTICE_TYPE_OPTIONS, type NotificationTab } from "@/components/admin/ContentHubSkeleton";
+import { StaffCategoryBadge } from "@/components/staff/StaffPostBadges";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminNotificationCount } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { ArrowLeftIcon, EyeIcon, FileTextIcon, CheckIcon, HistoryIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/notifications/notifications.css";
 
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
-const NOTIFICATION_TABS = [
-  { id: "inbox", label: "Notification Inbox" },
-  { id: "sources", label: "Source Monitoring" },
-  { id: "results", label: "Collection Results" },
-] as const;
-type NotificationTab = (typeof NOTIFICATION_TABS)[number]["id"];
-const TABLE_PAGE_SIZE = 15;
-
-function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, noun, onPage }: {
-  page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void;
+function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, onPage, onSize }: {
+  page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void; onSize: (size:number)=>void;
 }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(total, page * pageSize);
   return (
     <div className="admin-table-footer notification-pagination">
-      <span>Showing {start}–{end} of {total} {noun}</span>
+      <span>{start}–{end} of {total} results</span>
       <div className="admin-pagination">
-        <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
-        <span>Page {page} of {last}</span>
-        <button type="button" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</button>
+        <ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={onSize}/><ManagementPaginationNav page={page} pages={last} onPage={onPage}/>
       </div>
     </div>
   );
@@ -73,22 +66,26 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
   const [filter, setFilter] = useState("pending");
   const [kind, setKind] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize,setPageSize]=useState(TABLE_PAGE_SIZE);
+  const [sourceSize,setSourceSize]=useState(TABLE_PAGE_SIZE);
+  const [resultSize,setResultSize]=useState(TABLE_PAGE_SIZE);
   const [sourcePage, setSourcePage] = useState(1);
   const [resultPage, setResultPage] = useState(1);
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [manualRefreshing,setManualRefreshing]=useState(false);
   const [controlBusy, setControlBusy] = useState(false);
   const [controlError, setControlError] = useState("");
   const control = inbox?.source_monitoring.control;
   const active = control?.job_status === "queued" || control?.job_status === "running";
   const sources = inbox?.source_monitoring.sources ?? [];
   const reports = control?.reports ?? [];
-  const currentSourcePage = Math.min(sourcePage, Math.max(1, Math.ceil(sources.length / TABLE_PAGE_SIZE)));
-  const currentResultPage = Math.min(resultPage, Math.max(1, Math.ceil(reports.length / TABLE_PAGE_SIZE)));
-  const sourceRows = sources.slice((currentSourcePage - 1) * TABLE_PAGE_SIZE, currentSourcePage * TABLE_PAGE_SIZE);
-  const resultRows = reports.slice((currentResultPage - 1) * TABLE_PAGE_SIZE, currentResultPage * TABLE_PAGE_SIZE);
+  const currentSourcePage = Math.min(sourcePage, Math.max(1, Math.ceil(sources.length / sourceSize)));
+  const currentResultPage = Math.min(resultPage, Math.max(1, Math.ceil(reports.length / resultSize)));
+  const sourceRows = sources.slice((currentSourcePage - 1) * sourceSize, currentSourcePage * sourceSize);
+  const resultRows = reports.slice((currentResultPage - 1) * resultSize, currentResultPage * resultSize);
   const endpoint = API_URL + (staff ? "/staff/content-notifications/" : "/admin/content-notifications/");
   const canLoad = staff ? !!user : isAdmin;
 
@@ -100,7 +97,7 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await adminFetch(endpoint + "?status=" + filter + "&kind=" + kind + "&page=" + page, { cache: "no-store", signal: controller.signal });
+        const response = await adminFetch(endpoint + "?status=" + filter + "&kind=" + kind + "&page=" + page + "&page_size=" + pageSize, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Unable to load notifications.");
         const data: Inbox = await response.json();
         if (!controller.signal.aborted) {
@@ -110,15 +107,15 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
             setInboxPending(true);
             return;
           }
-          setInbox(data); setError(""); setInboxPending(false);
+          setInbox(data); setError(""); setInboxPending(false); setManualRefreshing(false);
         }
       } catch {
-        if (!controller.signal.aborted) setError("Unable to load notifications.");
+        if (!controller.signal.aborted) { setError("Unable to load notifications."); setManualRefreshing(false); }
       }
     }
     void load();
     return () => controller.abort();
-  }, [canLoad, endpoint, filter, kind, page, revision]);
+  }, [canLoad, endpoint, filter, kind, page, pageSize, revision]);
 
   useEffect(() => {
     if (!canLoad) return;
@@ -155,20 +152,21 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
     finally { setBusy(false); }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <ContentHubSkeleton staff={staff}/>;
   if (!canLoad) return null;
   return (
     <main className="admin-page notification-admin">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
           <div className="admin-top-actions">
-            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={reload} aria-label="Refresh notifications"><RefreshIcon size={16} />{!staff && <span>Refresh</span>}</button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            {staff && <button type="button" className="admin-secondary-button management-icon-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}
           </div>
         </header>
-        {control && <section className="admin-post-panel">
-          <div className="admin-panel-heading"><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div></div>
+        <section className="admin-post-panel">
+          <div className={"admin-panel-heading"+(!staff?" notification-collection-heading":"")}><div><h2>{staff ? "Collection overview" : "Collection controls"}</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div>{!staff && <button type="button" className="admin-secondary-button notification-collection-refresh" onClick={()=>{setManualRefreshing(true);reload();}} disabled={manualRefreshing} aria-busy={manualRefreshing} aria-label="Refresh notifications" title="Refresh notifications"><RefreshGlyph size={16} spinning={manualRefreshing}/></button>}</div>
+          {control ? <>
           {!staff && <div className="notification-toolbar">
             <div className="notification-switch-group">
               <button type="button" role="switch" className="notification-switch" aria-label="Automatic notification collection" aria-checked={control.automatic_enabled} disabled={controlBusy || (!control.schedule_allowed && !control.automatic_enabled)} onClick={() => void collectionAction({ action: "set_automatic", enabled: !control.automatic_enabled })}><span aria-hidden="true" /></button>
@@ -179,11 +177,10 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
           {!staff && !control.schedule_allowed && <p className="notification-hint">Automatic scheduling is blocked by the environment safety gate. Manual collection remains available.</p>}
           {controlError && <div className="admin-error" role="alert">{controlError}</div>}
           <div className="notification-summary" role="status" aria-live="polite">
-            <div className="notification-summary-heading"><StatusLabel status={control.job_status} /><strong>{control.completed_sources} / {control.total_sources || inbox?.source_monitoring.sources.length || 0} sources checked</strong></div>
+            <div className="notification-summary-heading"><StatusLabel status={control.job_status} /><strong>{control.completed_sources} / {control.total_sources || inbox?.source_monitoring.sources.length || 0} sources checked</strong>{control.finished_at && <span className="notification-finished">Finished: <time dateTime={control.finished_at}>{new Date(control.finished_at).toLocaleString()}</time></span>}</div>
             {active && <progress aria-label="Collection progress" max={control.total_sources || inbox?.source_monitoring.sources.length || 1} value={control.completed_sources} />}
             {control.job_status === "queued" && <p>Waiting for the collection worker. Manual collection is available even when automatic collection is OFF.</p>}
             {control.current_source && <p>Checking: {control.current_source}</p>}
-            {control.finished_at && <p>Finished: {new Date(control.finished_at).toLocaleString()}</p>}
             {control.last_error && <p>{control.last_error}</p>}
             {control.reports.length > 0 && <div className="notification-metrics">
               {[
@@ -195,11 +192,13 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
               ].map(([label, value]) => <div className="notification-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}
             </div>}
           </div>
-
-        </section>}
+          </> : error ? <p className="admin-error" role="alert">{error}</p> : <HubCollectionSkeletonBody staff={staff}/>}
+        </section>
 
         <section className="admin-post-panel notification-tab-panel">
-          <div className="notification-tabs" role="tablist" aria-label="Content notification views">
+          <div className={"notification-view-toolbar"+(tab==="inbox"?" has-filters":"")}>
+            <div className="notification-view-copy">{tab==="inbox"?<div className="notification-inbox-heading-copy"><h2>Notification inbox</h2>{inbox ? <p className="notification-inbox-summary">Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p> : !error && <HubInboxSummarySkeleton/>}</div>:tab==="sources"?<div><h2>Source monitoring</h2>{inbox?<p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p>:<HubInboxSummarySkeleton/>}</div>:<div><h2>Collection results</h2><p>Latest manual collection outcomes by registered source.</p></div>}</div>
+            <div className="notification-tabs management-segmented-tabs" role="tablist" aria-label="Content notification views">
             {NOTIFICATION_TABS.map((item, index) => (
               <button
                 key={item.id}
@@ -221,44 +220,41 @@ export function ContentNotificationsWorkspace({ staff = false }: { staff?: boole
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
                 }}
               >
-                <span>{item.label}</span>
+                <HubTabLabel id={item.id} label={item.label}/>
                 {item.id === "inbox" && inbox && <AdminNotificationCount count={inbox.counts.pending} label="pending candidates"/>}
                 {item.id === "sources" && inbox && <small>{inbox.source_monitoring.sources.length}</small>}
                 {item.id === "results" && control && <small>{control.reports.length}</small>}
+                {!inbox && !error && <HubCountSkeleton/>}
               </button>
             ))}
           </div>
+            {tab==="inbox"&&<div className="notification-inbox-filters"><div className="notification-filter-with-icon"><HubFilterIcon kind="review"/><Select size="sm" fullWidth aria-label="Review status" value={filter} options={REVIEW_STATUS_OPTIONS} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}/></div><div className="notification-filter-with-icon"><HubFilterIcon kind="notice"/><Select size="sm" fullWidth aria-label="Notice type" value={kind} options={NOTICE_TYPE_OPTIONS} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}/></div></div>}
+          </div>
           <div id="notification-panel-inbox" role="tabpanel" aria-labelledby="notification-tab-inbox" hidden={tab !== "inbox"}>
 
-          <div className="admin-panel-heading notification-inbox-heading">
-            <div className="notification-inbox-heading-copy"><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
-            <div className="notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}>
-            <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
-          </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
-          </div>
           {error && <div role="alert" className="admin-error">{error}</div>}
-          {inboxPending && !error && <AdminLoadingSkeleton />}
+          {inboxPending && !error && <><HubRowsSkeleton staff={staff}/><HubPaginationSkeleton/></>}
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
-            <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
+            <table className="admin-post-table"><thead><tr>{INBOX_COLUMNS.map(label=><th key={label}>{label}</th>)}</tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
-                <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td>{row.possible_categories.join(", ")}</td>
+                <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td><div className="notification-category-list">{[...new Set(row.possible_categories)].map(category=><StaffCategoryBadge key={category} category={category.toLowerCase().replaceAll("_"," ").replace(/\s+/g,"-")}/>)}{row.possible_categories.length===0&&<span>—</span>}</div></td>
                 <td><a href={row.source_url} target="_blank" rel="noopener noreferrer">{row.source_key} ({row.document_type})</a></td>
                 <td><StatusLabel status={row.status} /></td><td>{new Date(row.last_seen_at).toLocaleString()}</td>
-                <td>{staff ? <a href={row.source_url} target="_blank" rel="noopener noreferrer">View notice</a> : <div className="notification-row-actions"><Link className="admin-secondary-button" href={"/admin/notifications/" + row.id}>Review JSON</Link> {row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}>Mark reviewed</button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}>Dismiss</button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}>Reopen</button>}</div>}</td>
+                <td>{staff ? <div className="notification-row-actions"><a className="admin-secondary-button" href={row.source_url} target="_blank" rel="noopener noreferrer"><EyeIcon size={14}/><span>View notice</span></a></div> : <div className="notification-row-actions"><Link className="admin-secondary-button" href={"/admin/notifications/" + row.id}><FileTextIcon size={14}/><span>Review JSON</span></Link> {row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}><CheckIcon size={14}/><span>Mark reviewed</span></button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Dismiss</span></button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}><HistoryIcon size={14}/><span>Reopen</span></button>}</div>}</td>
               </tr>)}</tbody>
             </table>
           </div>)}
-          {inbox && !inboxPending && <TablePagination page={page} total={inbox.total} pageSize={inbox.page_size} noun="notifications" onPage={next => { setPage(next); setError(""); setInboxPending(true); }} />}
+          {inbox && !inboxPending && <TablePagination page={page} total={inbox.total} pageSize={inbox.page_size} noun="notifications" onSize={size=>{setPageSize(size);setPage(1);setError("");setInboxPending(true);}} onPage={next => { setPage(next); setError(""); setInboxPending(true); }} />}
           </div>
           <div id="notification-panel-sources" role="tabpanel" aria-labelledby="notification-tab-sources" hidden={tab !== "sources"}>
-            {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" onPage={setSourcePage} /></>}
-            {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <AdminLoadingSkeleton />)}
+            {inbox && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" pageSize={sourceSize} onSize={size=>{setSourceSize(size);setSourcePage(1);}} onPage={setSourcePage} /></>}
+            {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <><HubRowsSkeleton tab="sources"/><HubPaginationSkeleton/></>)}
           </div>
           <div id="notification-panel-results" role="tabpanel" aria-labelledby="notification-tab-results" hidden={tab !== "results"}>
-            <div className="admin-panel-heading"><div><h2>Collection results</h2><p>Latest manual collection outcomes by registered source.</p></div></div>
-            {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" onPage={setResultPage} /></>}
+            
+            {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" pageSize={resultSize} onSize={size=>{setResultSize(size);setResultPage(1);}} onPage={setResultPage} /></>}
             {control && control.reports.length === 0 && <div className="admin-empty">{active ? "Collection is in progress. Source results will appear here." : "No collection results yet. Use Fetch All Data to start."}</div>}
-            {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <AdminLoadingSkeleton />)}
+            {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <><HubRowsSkeleton tab="results"/><HubPaginationSkeleton/></>)}
           </div>
         </section>
       </div>

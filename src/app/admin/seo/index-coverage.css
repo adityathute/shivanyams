@@ -1,0 +1,51 @@
+/* File Location: shivanyams/src/app/admin/seo/index-coverage.css
+ * References: existing SEO card and admin form styles.
+ * Cleanup Status: Not Reviewed; scope limited to the manual indexing form.
+ */
+.seo-index-coverage-form { display:grid; gap:.6rem; }
+.seo-index-coverage-form label { display:grid; gap:.25rem; min-width:0; font-size:.8rem; }
+.seo-index-coverage-form input { min-width:0; width:100%; box-sizing:border-box; padding:.45rem; border:1px solid var(--shivanya-color-border,#dbe3ef); border-radius:.4rem; background:var(--shivanya-color-surface,#fff); color:var(--shivanya-color-text,#172b4d); font:inherit; }
+.seo-index-coverage-form button { justify-self:start; }
+
+.seo-external-panel .seo-index-coverage-form{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:12px}
+.seo-external-panel .seo-index-coverage-form input{min-height:36px;padding:8px 10px;border-radius:8px}
+.seo-external-panel .seo-index-coverage-form button{min-height:36px;display:inline-flex;align-items:center;gap:6px}
+@media(max-width:700px){.seo-external-panel .seo-index-coverage-form{grid-template-columns:minmax(0,1fr)}.seo-external-panel .seo-index-coverage-form button{width:100%}}
+
+.seo-coverage-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.seo-coverage-summary>div:nth-child(2) strong,.seo-coverage-distribution>div:first-child>span:first-child{color:var(--seo-good,#15803d)}
+.seo-coverage-summary>div:nth-child(3) strong,.seo-coverage-distribution>div:first-child>span:last-child{color:var(--seo-warning,#b45309)}
+.seo-coverage-distribution,.seo-coverage-editor,.seo-coverage-upload,.seo-coverage-preview{display:grid;gap:8px;min-width:0}
+.seo-coverage-distribution>div:first-child,.seo-coverage-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.seo-coverage-bar{display:flex;height:8px;border-radius:8px;overflow:hidden;background:var(--shivanya-color-border,#dce4ee)}
+.seo-coverage-bar>span:first-child{background:#15803d}.seo-coverage-bar>span:last-child{background:#d97706}
+.seo-coverage-editor{padding:10px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--seo-report-soft)}
+.seo-coverage-editor h4{margin:0;font-size:13px}.seo-coverage-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seo-coverage-methods button[aria-pressed=true]{border-color:var(--admin-accent,#075be8);color:var(--admin-accent,#075be8)}
+.seo-coverage-upload label{display:grid;gap:4px;font-size:12px}.seo-coverage-upload input[type=file]{max-width:100%;min-width:0;font:inherit}
+.seo-coverage-preview{padding:8px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;background:var(--shivanya-color-surface,#fff)}
+.seo-coverage-preview .seo-coverage-confirm{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}.seo-coverage-confirm input{flex-shrink:0}.seo-coverage-actions{justify-content:flex-end}
+@media(max-width:700px){.seo-coverage-summary .seo-metric-tile{padding:6px;min-width:0}.seo-coverage-summary strong{overflow-wrap:anywhere}.seo-coverage-editor{padding:8px}}
+
+/* Compact indexing actions and native modal focus/scroll containment. */
+.seo-coverage-header-actions{float:right;display:flex;align-items:center;gap:8px;margin-left:8px}
+.seo-coverage-header-actions .admin-secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;white-space:nowrap}
+.seo-coverage-dialog{border:0;padding:0;border-radius:12px;width:min(620px,calc(100% - 24px));max-width:620px;max-height:calc(100dvh - 24px);margin:auto;background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text,#172b4d);overflow:hidden;box-shadow:0 20px 64px #0003}
+.seo-coverage-dialog::backdrop{background:#17243870;backdrop-filter:blur(4px)}
+.seo-coverage-modal{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);min-width:0}
+.seo-coverage-modal-header,.seo-coverage-modal-footer{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px;background:var(--shivanya-color-surface,#fff)}
+.seo-coverage-modal-header h2{margin:4px 0;font-size:20px}.seo-coverage-modal-header small{color:var(--admin-accent,#075be8);font-weight:700;font-size:10px;letter-spacing:1px}
+.seo-coverage-modal-header p,.seo-coverage-modal-body p{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.seo-coverage-modal-body{min-height:0;overflow:auto;display:grid;gap:12px;padding:12px;background:var(--seo-report-soft,#eef2f7)}
+.seo-coverage-modal-card{display:grid;gap:12px;min-width:0;background:var(--shivanya-color-surface,#fff);border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:9px;padding:12px}
+.seo-coverage-modal-footer{justify-content:flex-end;border-top:1px solid var(--shivanya-color-border,#dce4ee)}
+.seo-coverage-modal-footer button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px}
+.seo-coverage-file-input{display:none}
+.seo-coverage-dropzone{display:grid;justify-items:center;text-align:center;gap:8px;padding:16px;border:1px dashed var(--shivanya-color-border,#b6c5d8);border-radius:8px;background:var(--seo-report-soft,#f8fafc);overflow-wrap:anywhere}
+.seo-coverage-dropzone>svg{color:var(--admin-accent,#075be8)}
+.seo-coverage-count-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.seo-coverage-manual label{display:grid;gap:4px;min-width:0;font-size:12px}
+.seo-coverage-manual input{box-sizing:border-box;min-width:0;width:100%;min-height:36px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;padding:8px;background:var(--seo-report-soft,#f8fafc);color:inherit;font:inherit}
+.seo-coverage-modal .seo-coverage-confirm{display:flex;gap:8px;align-items:flex-start;font-size:12px;overflow-wrap:anywhere}.seo-coverage-confirm input{flex-shrink:0}
+.seo-coverage-modal .seo-metric-tiles{display:grid;gap:8px}
+@media(max-width:700px){.seo-coverage-header-actions{gap:4px;margin-left:4px}.seo-coverage-header-actions .admin-secondary-button{width:32px;min-width:32px;min-height:32px;padding:0}.seo-coverage-header-actions .admin-secondary-button>span{display:none}.seo-coverage-modal-footer button{width:100%}.seo-coverage-modal-header h2{font-size:17px}}

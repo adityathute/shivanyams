@@ -69,3 +69,27 @@ Use separate local env files, project names and network, not production credenti
 
 ### Client IP forwarding
 In the public portal API Nginx location, overwrite `proxy_set_header X-Real-IP $remote_addr;` and `proxy_set_header X-Forwarded-For $remote_addr;`. Verify the immediate peer seen by Gunicorn and set `PORTAL_TRUSTED_PROXY_NETWORKS` in the API env file to that exact /32 or /128 only. Do not trust an entire Docker subnet or arbitrary client headers. Recreate the API after env changes. If a CDN is used, configure its verified trusted ranges at Nginx first. Historical IPs are not rewritten; legacy IP-based anonymous visitor rows remain separate from new browser-ID rows.
+
+## Daily application expiry (Portal)
+
+Published Jobs with a confirmed application deadline are closed automatically at **00:05 Asia/Kolkata (IST) every day**. The expiry command updates only `JobDetails.applications_open`; it does not unpublish a post or change the post content revision, slug, SEO fields or publication timestamp. It is idempotent and only closes currently open applications. Unknown or tentative deadlines are left open for manual review.
+
+The management command alone is not a scheduler. Install the host systemd timer on the VPS after the Portal checkout and Docker Compose deployment are available. The checked-in unit defaults to the current Portal checkout at `/opt/shivanya/apps/shivanyams`; adjust both `SHIV_PORTAL_DIR` and the script path in the service unit if the checkout lives elsewhere.
+
+From the Portal checkout:
+
+```bash
+sudo install -D -m 0644 deploy/systemd/shivanyams-expiry.service /etc/systemd/system/shivanyams-expiry.service
+sudo install -D -m 0644 deploy/systemd/shivanyams-expiry.timer /etc/systemd/system/shivanyams-expiry.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now shivanyams-expiry.timer
+systemctl list-timers shivanyams-expiry.timer
+```
+
+Preview affected records before the first scheduled run:
+
+```bash
+docker compose --env-file .env.production -f compose.yml run --rm --no-deps -T api python manage.py close_expired_applications --dry-run
+```
+
+Inspect execution and failures with `sudo systemctl status shivanyams-expiry.timer` and `sudo journalctl -u shivanyams-expiry.service`. The timer is persistent, so a missed run while the VPS is powered off is caught after boot. The service retries transient failures. Installing/enabling the timer is a separate VPS operation; a Git push alone does not activate the schedule.

@@ -92,3 +92,25 @@ class AnalyticsExplorerTests(TestCase):
     def test_unauthenticated_admin_request_denied(self):
         response = AdminAnalyticsExplorer.as_view()(self.factory.get("/"))
         self.assertIn(response.status_code, (401, 403))
+
+    def test_today_yesterday_ist_windows_and_pinned_yesterday(self):
+        from zoneinfo import ZoneInfo
+
+        local = self.end.astimezone(ZoneInfo("Asia/Kolkata"))
+        midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        visitor = WebsiteVisitor.objects.create(visitor_id="calendar-window")
+        WebsiteView.objects.all().delete()
+        for stamp, path in ((midnight - timedelta(hours=1), "/yesterday"),
+                            (midnight, "/today"), (midnight - timedelta(days=2), "/earlier")):
+            event = WebsiteView.objects.create(visitor=visitor, path=path)
+            WebsiteView.objects.filter(pk=event.pk).update(viewed_at=stamp)
+        # Use an explicit non-midnight report cutoff in the same IST date.
+        cutoff = midnight + timedelta(seconds=1)
+        with patch("apps.portal.statistics_records.timezone.now", return_value=cutoff + timedelta(seconds=1)):
+            for period, expected in (("today", "/today"), ("yesterday", "/yesterday")):
+                response = self.request("website", "page", period=period, as_of=cutoff.isoformat())
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(response.data["results"], [{"key": expected, "views": 1}])
+            pinned = self.request("website", "page", period="yesterday", as_of=midnight.isoformat())
+            self.assertEqual(pinned.status_code, 200, pinned.data)
+            self.assertEqual(pinned.data["results"], [{"key": "/yesterday", "views": 1}])

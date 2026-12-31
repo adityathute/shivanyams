@@ -1,18 +1,19 @@
 export type BulkPostAction = "publish" | "delete";
-export type BulkPostRow = { id: number; status: string };
+export type BulkPostRow = { id: number; status: string; has_unpublished_changes?: boolean; latest_version_number?: number | null };
 export function selectBulkPostRows(rows: readonly BulkPostRow[], action: BulkPostAction): BulkPostRow[] {
   const seen = new Set<number>();
   return rows.filter(row => {
-    if (seen.has(row.id) || (action === "publish" && row.status === "published")) return false;
+    if (seen.has(row.id) || (action === "publish" && row.status === "published" && !row.has_unpublished_changes)) return false;
     seen.add(row.id);
     return true;
   });
 }
 export function bulkPostRequest(row: BulkPostRow, action: BulkPostAction) {
   if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid selected post ID.");
+  if (action === "publish" && row.status === "published" && (!row.has_unpublished_changes || !Number.isSafeInteger(row.latest_version_number) || (row.latest_version_number ?? 0) <= 0)) throw new Error("Selected edited post has no valid revision. Refresh the table.");
   return action === "publish" ? {
     path: "/admin/content/" + row.id + "/review/",
-    init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "published", only_unpublished: true }) } satisfies RequestInit,
+    init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(row.status === "published" ? { status: "published", expected_pending_version_number: row.latest_version_number } : { status: "published", only_unpublished: true }) } satisfies RequestInit,
   } : {
     path: "/admin/content/" + row.id + "/delete/",
     init: { method: "DELETE" } satisfies RequestInit,

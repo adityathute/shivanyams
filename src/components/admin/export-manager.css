@@ -1,7 +1,7 @@
 /* Compact shared Admin/Staff browser export dialog. */
 .admin-export-manager-dialog:not([open]){display:none}
 .admin-export-manager-dialog[open]{position:fixed;inset:0;margin:auto;width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
-.admin-export-manager-dialog::backdrop{background:rgba(15,23,42,.48)}
+.admin-export-manager-dialog::backdrop{background:rgba(15,23,42,.44);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 .admin-export-manager-body{display:grid;gap:12px;padding:16px;overflow-y:auto;min-height:0}
 .admin-export-manager-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .admin-export-manager-fields>*{min-width:0}
@@ -9,18 +9,59 @@
 .admin-export-manager-progress{display:grid;gap:8px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:8px;padding:12px;min-width:0}
 .admin-export-manager-progress>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
 .admin-export-manager-progress .admin-export-percent{font-size:18px;font-variant-numeric:tabular-nums}
-.admin-export-manager-progress progress{width:100%;height:8px;accent-color:var(--shivanya-color-primary,#2563eb)}
-.admin-export-manager-progress[data-ready="true"] progress{accent-color:#15803d}
-.admin-export-manager-steps{padding-top:8px;border-top:1px solid var(--shivanya-color-border,#e1e8f2)}
-.admin-export-manager-progress .admin-export-manager-steps small{font-size:11px}
-.admin-export-manager-steps small[data-complete="true"]{font-weight:700;color:var(--shivanya-color-text,#132642)}
+/* Match the Action Center's measured-progress treatment. */
+.admin-export-manager-progress{--export-progress:#2563eb;background:color-mix(in srgb,var(--export-progress) 3%,var(--shivanya-color-surface,#fff));}
+.admin-export-manager-progress[data-ready="true"]{--export-progress:#15803d;border-color:color-mix(in srgb,var(--export-progress) 35%,var(--shivanya-color-border,#e1e8f2));}
+[data-theme="dark"] .admin-export-manager-progress{--export-progress:#93c5fd}
+[data-theme="dark"] .admin-export-manager-progress[data-ready="true"]{--export-progress:#86efac}
+.admin-export-progress-heading>strong:first-child{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.admin-export-manager-progress .admin-export-percent{color:var(--export-progress);white-space:nowrap}
+.admin-export-manager-progress>.admin-export-track{position:relative;display:block;height:7px;border-radius:999px;background:var(--shivanya-color-border,#e1e8f2);overflow:hidden}
+.admin-export-fill,.admin-export-indeterminate{position:relative;display:block;height:100%;border-radius:999px;background:var(--export-progress)}
+.admin-export-indeterminate{width:35%;animation:export-progress-indeterminate 1.2s ease-in-out infinite}
+.admin-export-manager-progress[data-busy="true"] .admin-export-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#ffffff66,transparent);animation:export-progress-shine 1.15s linear infinite}
+@keyframes export-progress-indeterminate{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
+@keyframes export-progress-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.admin-export-manager-progress>.admin-export-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-export-counts>div{display:grid;gap:4px;min-width:0}
+.admin-export-counts strong{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.admin-export-live-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.admin-export-indeterminate,.admin-export-manager-progress[data-busy="true"] .admin-export-fill::after{animation:none}}
+
 .admin-export-manager-ready{display:flex;align-items:center;gap:8px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:8px;padding:10px}
 .admin-export-manager-ready>svg{flex-shrink:0}
 .admin-export-manager-ready>div{display:grid;gap:3px;min-width:0;font-size:12px;overflow-wrap:anywhere}
 .admin-export-manager-progress small,.admin-export-manager-ready small{font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
 .admin-export-manager-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);flex-wrap:wrap;flex-shrink:0}
-.admin-export-manager-footer>button{min-height:36px;white-space:nowrap}
+:is(.admin-export-manager-dialog .admin-export-manager-footer,.admin-post-import-dialog .post-import-progress-footer) > .admin-export-main-action{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 155px;width:155px;min-height:38px;height:38px;padding:0 10px;white-space:nowrap;border:1px solid #9bb9ea;border-radius:8px;color:#175cd3;background:#eff5ff;font-size:13px;font-weight:600;transition:background .18s,border-color .18s}
+.admin-export-main-action > svg{flex-shrink:0}
+:is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action:hover:not(:disabled){border-color:#2563eb;background:#e5efff}
+:is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+:is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action:disabled{border-color:var(--shivanya-color-border,#cbd5e1);background:var(--shivanya-color-surface,#f1f5f9);color:var(--shivanya-color-text-secondary,#64748b);opacity:.75;cursor:default}
+:is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action[aria-busy="true"]{cursor:wait}
+[data-theme="dark"] :is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action:not(:disabled){color:#93c5fd;background:#1e3a5f;border-color:#5279a9}
+[data-theme="dark"] :is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action:hover:not(:disabled){background:#24486e;border-color:#93c5fd}
+.admin-export-footer-status{flex:1 1 0;min-width:0;font-size:11px;color:var(--shivanya-color-text-secondary,#64748b);font-variant-numeric:tabular-nums}
+.admin-export-footer-status[data-ready="true"]{color:#15803d}
+[data-theme="dark"] .admin-export-footer-status[data-ready="true"]{color:#86efac}
+.admin-export-manager-progress > .admin-export-activity{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:7px;box-sizing:border-box;min-width:0;min-height:30px;padding-top:8px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.admin-export-activity > span:last-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.admin-export-activity > svg{flex-shrink:0}
+.admin-export-activity[data-active="true"],.admin-export-activity[data-ready="true"]{color:var(--export-progress)}
+.admin-export-activity-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 7px}
+.admin-export-activity[data-active="true"] .admin-export-activity-dot{animation:admin-export-activity-pulse 1.8s ease-out infinite}
+@keyframes admin-export-activity-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 45%,transparent)}75%,100%{box-shadow:0 0 0 5px transparent}}
+@media(prefers-reduced-motion:reduce){.admin-export-activity[data-active="true"] .admin-export-activity-dot{animation:none}:is(.admin-export-manager-dialog,.admin-post-import-dialog) .admin-export-main-action{transition:none}}
 @media(min-width:901px){.admin-dashboard-header-actions>.admin-export-manager-trigger{order:-2}}
 @media(max-width:900px){.admin-dashboard-header-actions>.admin-export-manager-trigger.admin-secondary-button{display:none}}
-@media(max-width:540px){.admin-export-manager-body{padding:12px;gap:10px}.admin-export-manager-footer{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.admin-export-manager-footer:has(>button:nth-child(3)){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.5fr)}.admin-export-manager-footer>button{padding-inline:5px;font-size:11px;min-width:0;gap:4px}.admin-export-manager-footer>button>svg{flex-shrink:0;width:14px}.admin-export-manager-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.admin-export-manager-fields>:last-child{grid-column:1/-1}}
-@media(max-width:360px){.admin-export-manager-fields{grid-template-columns:minmax(0,1fr)}.admin-export-manager-footer:has(>button:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}.admin-export-manager-footer:has(>button:nth-child(3))>button:last-child{grid-column:1/-1}}
+@media(max-width:540px){.admin-export-manager-body{padding:12px;gap:10px}.admin-export-manager-footer{padding:12px;gap:8px;flex-wrap:nowrap}.admin-export-manager-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.admin-export-manager-fields>:last-child{grid-column:1/-1}:is(.admin-export-manager-dialog .admin-export-manager-footer,.admin-post-import-dialog .post-import-progress-footer) > .admin-export-main-action{min-height:44px;height:44px;flex-basis:145px;width:145px;font-size:12px}}
+@media(max-width:360px){.admin-export-manager-fields{grid-template-columns:minmax(0,1fr)}.admin-export-footer-status{font-size:10px}}
+
+.admin-export-manager-dialog .admin-analytics-header{padding:16px;gap:12px}
+.admin-export-manager-dialog .admin-analytics-header p{margin-top:4px}
+.admin-export-manager-body{overscroll-behavior:contain}
+.admin-export-manager-footer{background:var(--shivanya-color-surface,#fff)}
+.admin-export-manager-ready{border-color:color-mix(in srgb,#15803d 40%,var(--shivanya-color-border,#e1e8f2))}
+@media(max-width:540px){.admin-export-manager-dialog .admin-analytics-header{padding:12px}.admin-export-manager-progress{padding:10px}}
+
+.admin-export-advanced{display:flex;align-items:center;justify-content:space-between;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;padding:3px 0}.admin-export-manager-fields.admin-export-advanced-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-export-filter-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.admin-export-filter-actions button{font-size:12px;min-height:32px}@media(max-width:600px){.admin-export-manager-fields.admin-export-advanced-fields{grid-template-columns:minmax(0,1fr)}}

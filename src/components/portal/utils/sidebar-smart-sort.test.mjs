@@ -15,7 +15,18 @@ const exports = {};
 vm.runInNewContext(js, {
   exports,
   require(name) {
-    if (name === "./job-deadline") return { getJobApplicationDeadline: item => item.end_date || "" };
+    if (name === "./job-deadline") return {
+      getJobApplicationDeadline: item => item.end_date || item.important_dates?.find(row => row.date_type === "application_end")?.date || "",
+      isHomepagePostVisible: item => {
+        if (item.type === "job" || item.type === "scheme" || item.type === "exam" || item.type === "examination") {
+          if (item.type === "scheme" && item.scheme_details?.scheme_status === "closed") return false;
+          const deadline = item.end_date || item.important_dates?.find(row => row.date_type === "application_end")?.date || "";
+          return !deadline || deadline >= "2026-12-09";
+        }
+        if (item.type === "admit") return item.completed !== true;
+        return true;
+      },
+    };
     if (name === "./latest-updates-sort") return {
       sortLatestUpdates: (items) => [...items].sort((a, b) => (a.end_date || "9999").localeCompare(b.end_date || "9999")),
     };
@@ -53,4 +64,26 @@ test("popularity uses actual views and freshness, tools seven", () => {
   assert.equal(selectSmartSidebarPosts(posts, "tools", now).length, 7);
   assert.equal(selectSmartSidebarPosts(posts, "tools", now)[0].id, "11");
   assert.equal(selectSmartSidebarPosts(posts, "guides", now).length, 5);
+});
+
+
+test("all sidebar categories exclude expired applications and completed admit cards", () => {
+  const posts = [
+    post("open-job", "job", "2026-12-12"),
+    post("closed-job", "job", "2026-12-08"),
+    post("open-scheme", "scheme", "2026-12-12"),
+    post("closed-scheme", "scheme", "2026-12-12", { scheme_details: { scheme_status: "closed" } }),
+    post("open-admit", "admit", ""),
+    post("completed-admit", "admit", "", { completed: true }),
+    post("guide", "guide", ""),
+  ];
+  for (const slug of ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools"]) {
+    const ids = selectSmartSidebarPosts(posts, slug, now).map(row => row.id);
+    assert.equal(ids.includes("closed-job"), false, slug);
+    assert.equal(ids.includes("closed-scheme"), false, slug);
+    assert.equal(ids.includes("completed-admit"), false, slug);
+    assert.equal(ids.includes("open-job"), true, slug);
+    assert.equal(ids.includes("open-scheme"), true, slug);
+    assert.equal(ids.includes("open-admit"), true, slug);
+  }
 });

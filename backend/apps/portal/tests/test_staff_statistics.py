@@ -9,6 +9,7 @@ from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import (
+    AdminIdentity,
     Category,
     PortalStaff,
     Post,
@@ -111,6 +112,34 @@ class StaffStatisticsTests(APITestCase):
         self.assertEqual(individual.data["totals"]["created"], 1)
         self.assertEqual(self.report(period="all").status_code, 403)
         self.assertTrue(StaffSubmission.objects.filter(pk=item.pk).exists())
+
+    def test_admin_report_resolves_creator_actor_and_historical_account_names(self):
+        AdminIdentity.objects.create(auth_user_id="admin", full_name="Review Admin", email="admin@example.test")
+        AdminIdentity.objects.create(auth_user_id="former", full_name="Former Staff", email="former@example.test")
+        item = self.proposal()
+        self.event(item, "approve", 2, NOW - timedelta(minutes=3))
+        former = self.proposal(author="former")
+        self.event(former, "publish", 3, NOW - timedelta(minutes=2))
+        missing = self.proposal(author="missing")
+        self.event(missing, "publish", 4, NOW - timedelta(minutes=1))
+
+        data = self.report(admin=True, period="all").data
+        activity = {row["submission_id"]: row for row in data["activity"]["rows"]}
+        self.assertEqual(activity[item.pk]["creator_name"], "Staff One")
+        self.assertEqual(activity[item.pk]["actor_name"], "Review Admin")
+        self.assertEqual(activity[former.pk]["creator_name"], "Former Staff")
+        self.assertEqual(activity[missing.pk]["creator_name"], "Unknown Account")
+        contributors = {row["author_auth_id"]: row for row in data["contributors"]["rows"]}
+        self.assertEqual(contributors["former"]["display_name"], "Former Staff")
+        self.assertEqual(contributors["former"]["configuration"], "historical")
+        self.assertEqual(contributors["missing"]["display_name"], "Unknown Account")
+        self.assertEqual(self.report(admin=True, auth_user_id="former", period="all").data["display_name"], "Former Staff")
+        self.assertNotIn("@example.test", str(data))
+        personal = self.report(period="all").data
+        event = personal["activity"]["rows"][0]
+        for key in ("creator_name", "actor_name", "actor_auth_id", "submission__author_auth_id"):
+            self.assertNotIn(key, event)
+        self.assertNotIn("contributors", personal)
 
     def test_permissions_filters_and_pagination(self):
         for _ in range(16):

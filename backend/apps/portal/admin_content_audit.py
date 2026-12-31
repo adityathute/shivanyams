@@ -2,15 +2,24 @@
 import json
 from collections import Counter
 from threading import Lock
+from uuid import UUID
 
+from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_audit_score import content_audit_score, content_audit_summary
+from .audit_run_progress import AuditRunProgress, read_audit_progress
+from .content_audit_score import (
+    content_audit_score,
+    content_audit_summary,
+    saved_score_index,
+)
+from .content_versions import latest_pending_rows, pending_version
 from .duplicate_content import AUDIT_VERSION
 from .management.commands.audit_published_content import (
     AuditCapacityError,
@@ -18,7 +27,7 @@ from .management.commands.audit_published_content import (
     audit_rows,
     build_published_audit,
 )
-from .models import Post, SeoMeasurement, StaffSubmission
+from .models import ContentComparisonInvalidation, Post, SeoMeasurement, StaffSubmission
 from .permissions import IsPortalAdmin
 from .post_table_metadata import DETAILS
 from .public_content import public_post_filter
@@ -34,20 +43,79 @@ REPORT_SERVICE = "content-audit"
 
 
 def saved_report():
-    return SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values_list("latest", flat=True).first() or None
+    report = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE).values_list("latest", flat=True).first() or None
+    if report and report.get("checked_at"):
+        checked = parse_datetime(report["checked_at"])
+        if checked:
+            ids = [row["post_id"] for row in report.get("rows", [])]
+            report["affected_post_ids"] = list(ContentComparisonInvalidation.objects.filter(
+                post_id__in=ids, changed_at__gt=checked).values_list("post_id", flat=True))
+    return report
+
+
+def snapshot_stale(post, report):
+    if report.get("audit_version") != AUDIT_VERSION:
+        return True
+    try:
+        checked = parse_datetime(report.get("checked_at") or "")
+        if checked and timezone.is_naive(checked):
+            checked = timezone.make_aware(checked)
+    except (TypeError, ValueError):
+        checked = None
+    if checked is None or bool(post.updated_at and post.updated_at > checked):
+        return True
+    affected = report.get("affected_post_ids")
+    if affected is not None:
+        return post.pk in affected
+    return ContentComparisonInvalidation.objects.filter(post_id=post.pk, changed_at__gt=checked).exists()
+
+
+def document_result(post, pending=None):
+    # Only a single authorized saved document, cached by its revision.
+    revision = f":{pending.pk}:{pending.updated_at.isoformat()}" if pending else ""
+    key = f"content-audit-document:{AUDIT_VERSION}:{post.pk}:{post.updated_at.isoformat()}{revision}"
+    result = cache.get(key)
+    if result is None:
+        data = audit_post_document(post)
+        if pending:
+            data.update(pending.payload)
+        row = audit_rows([(post.pk, post.category.slug, data)])[0]
+        result = {"row": row, "checked_at": timezone.now().isoformat()}
+        cache.set(key, result, 300)
+    return result
+
+
+def valid_run_id(value):
+    try:
+        return str(UUID(value, version=4)) if isinstance(value, str) and len(value) == 36 and str(UUID(value)) == value and UUID(value).version == 4 else None
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 class AdminContentAudit(PrivateStaffView):
     permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
-        return Response({"report": saved_report()})
+        if "progress" in request.query_params:
+            run_id = valid_run_id(request.query_params["progress"])
+            if not run_id or set(request.query_params) != {"progress"}:
+                return Response({"detail": "Invalid audit run ID."}, status=400)
+            return Response({"progress": read_audit_progress(run_id)})
+        from .content_verification import decorate_catalogue
+        return Response({"report": decorate_catalogue(saved_report())})
 
     def post(self, request):
-        if request.query_params or request.data != {"manual": True} or request.data.get("manual") is not True:
+        if (request.query_params or not isinstance(request.data, dict)
+                or set(request.data) not in ({"manual"}, {"manual", "run_id"})
+                or request.data.get("manual") is not True):
             return Response({"detail": "Explicit manual audit required."}, status=400)
+        run_id = valid_run_id(request.data.get("run_id")) if "run_id" in request.data else None
+        if "run_id" in request.data and not run_id:
+            return Response({"detail": "Invalid audit run ID."}, status=400)
         if not local_lock.acquire(blocking=False):
             return Response({"detail": "An audit is already running."}, status=409)
+        progress = None
+        finished = False
         try:
             with transaction.atomic():
                 if connection.vendor == "postgresql":
@@ -55,10 +123,14 @@ class AdminContentAudit(PrivateStaffView):
                         cursor.execute("SELECT pg_try_advisory_xact_lock(%s)", [AUDIT_LOCK_KEY])
                         if not cursor.fetchone()[0]:
                             return Response({"detail": "An audit is already running."}, status=409)
-                rows, tags = build_published_audit(max_posts=MAX_POSTS)
+                if run_id:
+                    progress = AuditRunProgress(run_id)
+                    progress.update(0, None, "preparing")
+                checked_at = timezone.now().isoformat()
+                rows, tags = build_published_audit(max_posts=MAX_POSTS, **({"progress": progress.update} if progress else {}))
                 payload = {
                     "audit_version": AUDIT_VERSION,
-                    "checked_at": timezone.now().isoformat(),
+                    "checked_at": checked_at,
                     "compared_published_posts": len(rows),
                     "priorities": dict(Counter(row["priority"] for row in rows)),
                     "rows": rows,
@@ -69,10 +141,16 @@ class AdminContentAudit(PrivateStaffView):
                     raise AuditCapacityError("Report exceeds interactive size limit; use the management command.")
                 SeoMeasurement.objects.update_or_create(origin=REPORT_ORIGIN, service=REPORT_SERVICE,
                     defaults={"latest": payload, "previous": {}, "attempted_at": timezone.now()})
-            return Response(payload)
+            finished = True
+            if progress:
+                progress.update(len(rows), len(rows), "complete")
+            from .content_verification import decorate_catalogue
+            return Response(decorate_catalogue(saved_report()))
         except AuditCapacityError as exc:
             return Response({"detail": str(exc)}, status=422)
         finally:
+            if progress and not finished:
+                progress.fail()
             local_lock.release()
 
 
@@ -124,7 +202,9 @@ class PublishedContentAuditDetail(PrivateStaffView):
             # Cross-post evidence may mention posts outside the staff member's scope.
             row = staff_safe_row(row)
         return Response({"checked_at": (report or {}).get("checked_at"), "row": row,
-                         "cross_post_details_restricted": not admin})
+                         "cross_post_details_restricted": not admin,
+                         "stale": snapshot_stale(post, report) if row and report else None,
+                         "compared_published_posts": (report or {}).get("compared_published_posts")})
 
 
 class ContentAuditScores(PrivateStaffView):
@@ -134,24 +214,59 @@ class ContentAuditScores(PrivateStaffView):
         access = None if admin else current_staff(request)
         if not admin and access is None:
             raise PermissionDenied("Administrator or active staff access required.")
-        if set(request.query_params) != {"ids"}:
-            raise ValidationError("Select post IDs.")
-        raw = request.query_params["ids"].split(",")
-        if not 1 <= len(raw) <= 50 or any(not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) <= 0 for value in raw):
-            raise ValidationError("Select 1 to 50 valid post IDs.")
-        posts = Post.objects.filter(pk__in={int(value) for value in raw}, category__is_active=True).filter(public_post_filter())
+        all_scores = set(request.query_params) == {"all"} and request.query_params["all"] == "1"
+        if all_scores:
+            if not admin:
+                raise PermissionDenied("Administrator access required for the full score index.")
+            scores, checked_at = saved_score_index()
+            selected_ids = [int(key) for key in scores if key.isascii() and key.isdigit()]
+            # Include active working revisions even when no catalogue score exists.
+            from .content_versions import pending_versions
+            selected_ids = list(set(selected_ids) | set(pending_versions().values_list("post_id", flat=True).distinct()[:MAX_POSTS]))
+        else:
+            if set(request.query_params) != {"ids"}:
+                raise ValidationError("Select post IDs.")
+            raw = request.query_params["ids"].split(",")
+            if not 1 <= len(raw) <= 50 or any(not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) <= 0 for value in raw):
+                raise ValidationError("Select 1 to 50 valid post IDs.")
+            selected_ids = {int(value) for value in raw}
+            scores, checked_at = saved_score_index()
+        posts = Post.objects.filter(pk__in=selected_ids, category__is_active=True)
         if not admin:
-            posts = posts.filter(category__slug__in=access[2])
-        ids = {str(pk) for pk in posts.values_list("pk", flat=True)}
-        if not ids:
-            return Response({"scores": {}})
-        measurement = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE)
-        scores = measurement.values_list("latest__scores", flat=True).first()
-        if scores is None:
-            # Older snapshots did not have a compact index. Reuse their findings without re-auditing.
-            report = saved_report() or {}
-            scores = {str(row["post_id"]): content_audit_summary(row) for row in report.get("rows", []) if str(row["post_id"]) in ids}
-        return Response({"scores": {key: value for key, value in scores.items() if key in ids}})
+            posts = posts.filter(public_post_filter(), category__slug__in=access[2])
+        updated = {str(pk): stamp for pk, stamp in posts.values_list("pk", "updated_at")}
+        ids = set(updated)
+        try:
+            checked = parse_datetime(checked_at) if isinstance(checked_at, str) else None
+            if checked is not None and timezone.is_naive(checked):
+                checked = timezone.make_aware(checked)
+        except (TypeError, ValueError):
+            checked = None
+        affected = set(str(pk) for pk in ContentComparisonInvalidation.objects.filter(post_id__in=selected_ids, changed_at__gt=checked).values_list("post_id", flat=True)) if checked else set()
+        result = {key: {**value, "checked_at": checked_at,
+            "stale": bool(value.get("stale")) or key in affected or checked is None or bool(updated[key] and updated[key] > checked)}
+            for key, value in scores.items() if key in ids}
+        if admin:
+            from .incremental_audit import current_results, score_summary
+            for pk, evidence in current_results(selected_ids).items():
+                key = str(pk)
+                if key in ids and (key not in result or result[key].get("stale")):
+                    result[key] = score_summary(evidence)
+        # A new post has no catalogue score. Give visible rows a provisional
+        # document-only score without silently running a full catalogue audit.
+        if admin:
+            pending = latest_pending_rows(selected_ids)
+            for post in posts.filter(pk__in=pending).select_related("category"):
+                local = document_result(post, pending[post.pk])
+                result[str(post.pk)] = {**content_audit_summary(local["row"]), "checked_at": local["checked_at"],
+                                        "stale": False, "document_only": True}
+        if not all_scores:
+            missing = ids - result.keys()
+            for post in posts.filter(pk__in=missing).select_related("category"):
+                local = document_result(post)
+                result[str(post.pk)] = {**content_audit_summary(local["row"]),
+                    "checked_at": local["checked_at"], "stale": False, "document_only": True}
+        return Response({"scores": result})
 
 
 class ContentItemAudit(PrivateStaffView):
@@ -167,13 +282,42 @@ class ContentItemAudit(PrivateStaffView):
                 posts = posts.filter(category__slug__in=access[2], category__is_active=True).filter(
                     Q(owner_auth_id=access[0].auth_user_id) | public_post_filter())
             post = get_object_or_404(posts, pk=item_id)
+            document_scope = request.query_params.get("document", "latest" if admin else "published")
+            if document_scope not in ("latest", "published"):
+                raise ValidationError("Invalid document scope.")
+            pending = pending_version(post) if admin and document_scope == "latest" else None
+            individual = request.query_params.get("individual")
+            if individual not in (None, "1"):
+                raise ValidationError("Invalid individual audit option.")
+            if individual == "1":
+                result = document_result(post, pending)
+                if admin:
+                    from .content_index import published
+                    from .incremental_audit import calculate, refresh_post
+                    result = refresh_post(post) if pending is None and published().filter(pk=post.pk).exists() else calculate(post, pending)
+                return Response({**result, "snapshot": False,
+                                 "can_refresh_catalogue": False,
+                                 "limitations": "Individual score includes detected indexed narrative/passage flags for administrators; not a complete catalogue score. Concentrated shared narrative and other catalogue checks may differ."})
+            if pending:
+                return Response({**document_result(post, pending), "snapshot": False, "can_refresh_catalogue": False,
+                                 "limitations": "Working revision only; no cross-post comparison."})
             if post.status == Post.Status.PUBLISHED and post.is_active and post.published_at and post.category.is_active:
                 report = saved_report() or {}
                 row = next((row for row in report.get("rows", []) if row["post_id"] == post.pk), None)
+                if admin and (not row or snapshot_stale(post, report)):
+                    from .incremental_audit import current_results
+                    evidence = current_results([post.pk]).get(post.pk)
+                    if evidence:
+                        return Response({**evidence, "can_refresh_catalogue": True,
+                                         "full_catalogue_stale": True})
                 if row:
                     row = {**row, "audit_score": content_audit_score(row)}
                     return Response({"row": row if admin else staff_safe_row(row), "checked_at": report.get("checked_at"),
-                                     "snapshot": True, "cross_post_details_restricted": not admin})
+                                     "snapshot": True, "stale": snapshot_stale(post, report),
+                                     "compared_published_posts": report.get("compared_published_posts"),
+                                     "can_refresh_catalogue": admin, "cross_post_details_restricted": not admin})
+                return Response({**document_result(post), "snapshot": False, "can_refresh_catalogue": admin,
+                                 "limitations": "Document-only score; no catalogue snapshot. Recheck the published catalogue for cross-post evidence."})
             category, data = post.category.slug, audit_post_document(post)
         elif kind == "submission":
             items = StaffSubmission.objects.all()
@@ -185,7 +329,7 @@ class ContentItemAudit(PrivateStaffView):
             raise ValidationError("Invalid audit item type.")
         row = audit_rows([(item_id, category, data)])[0]
         return Response({"row": row, "checked_at": timezone.now().isoformat(), "snapshot": False,
-                         "limitations": "Saved document only; no cross-post comparison."})
+                         "can_refresh_catalogue": False, "limitations": "Saved document only; no cross-post comparison."})
 
 
 class ContentDocumentAudit(PrivateStaffView):

@@ -1059,7 +1059,10 @@ DETAIL_SERIALIZERS = {
 class PostListSerializer(serializers.ListSerializer):
     def to_representation(self, data):
         posts = list(data.all() if hasattr(data, "all") else data)
-        if not self.child.context.get("ssr_public_listing", False):
+        if not (
+            self.child.context.get("ssr_public_listing", False)
+            or self.child.context.get("search_public_listing", False)
+        ):
             self.child.load_outgoing_relations(posts)
             self.child.load_listing_neighbours(posts)
             if not self.child.context.get("include_unpublished_relations", False):
@@ -1183,8 +1186,12 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
                 "signature_requirements", "resources",
             ):
                 fields.pop(key, None)
-        if self.context.get("ssr_public_listing", False):
-            # SSR already discards these graphs after mapping each row.
+        if (
+            self.context.get("ssr_public_listing", False)
+            or self.context.get("search_public_listing", False)
+        ):
+            # SSR and browser search listings do not render workflow graphs.
+            # Avoid serializing related-post trees that are only needed on detail pages.
             fields.pop("related_posts", None)
             fields.pop("workflow_connections", None)
         return fields

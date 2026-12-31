@@ -65,6 +65,30 @@ class AdminBulkPostActionsTests(APITestCase):
         self.other.refresh_from_db()
         self.assertEqual(self.other.status, Post.Status.DRAFT)
 
+    def test_selected_edited_revision_publishes_only_expected_version(self):
+        from apps.portal.content_versions import baseline, save_draft
+        from apps.portal.serializers import PostWriteSerializer
+
+        self.admin()
+        canonical = dict(PostWriteSerializer(self.live).data)
+        baseline(self.live, canonical, "admin")
+        version = save_draft(self.live, {**canonical, "title_en": "Updated selected title"}, "admin")
+        url = reverse("admin-post-review", args=[self.live.pk])
+        stale = self.client.post(url, {"status": "published",
+                                       "expected_pending_version_number": version.version_number + 1}, format="json")
+        self.assertEqual(stale.status_code, 400)
+        self.live.refresh_from_db()
+        self.assertEqual(self.live.title_en, "Selected published")
+        result = self.client.post(url, {"status": "published",
+                                        "expected_pending_version_number": version.version_number}, format="json")
+        self.assertEqual(result.status_code, 200, result.data)
+        self.live.refresh_from_db()
+        self.other.refresh_from_db()
+        self.assertEqual(self.live.title_en, "Updated selected title")
+        self.assertEqual(self.other.status, Post.Status.DRAFT)
+        from apps.portal.content_versions import pending_version
+        self.assertIsNone(pending_version(self.live))
+
     def test_delete_uses_exact_id_even_after_slug_change(self):
         self.admin()
         self.live.slug = "renamed-live"

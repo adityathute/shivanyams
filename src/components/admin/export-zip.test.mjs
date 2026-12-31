@@ -50,3 +50,47 @@ test("partial, duplicate and unsafe exports are rejected",async()=>{
   assert.ok(zip.finish(1).size>0);
   assert.throws(()=>zip.finish(1),/Incomplete/);
 });
+
+test("full export preserves nested ZIP bytes and rejects unsafe bundle paths",async()=>{
+  const inner=new JsonZip();
+  await inner.add("jobs/1-first.json",{post:{}});
+  const nested=inner.finish(1);
+  const bundle=new JsonZip(true);
+  await bundle.addArchive("all-posts.zip",nested);
+  await assert.rejects(bundle.addArchive("../bad.zip",nested),/Invalid/);
+  await assert.rejects(bundle.addArchive("schemas-and-ai-instructions.zip",new Blob(["not a zip".repeat(3)])),/signature/);
+  await bundle.addArchive("schemas-and-ai-instructions.zip",nested);
+  await assert.rejects(bundle.add("reports/statistics.json",{ok:true}),/Invalid/);
+  for(const name of ["content-audit","adsense-readiness"])await bundle.add("reports/"+name+".json",{ok:true});
+  await bundle.add("manifest.json",{total:1});
+  const result=Buffer.from(await bundle.finish(5).arrayBuffer());
+  assert.equal(result.readUInt16LE(result.length-12),5);
+  const pos=30+result.readUInt16LE(26);
+  assert.deepEqual(result.subarray(pos,pos+nested.size),Buffer.from(await nested.arrayBuffer()));
+});
+
+test("full export worker emits five entries without statistics",async()=>{
+  const inner=new JsonZip();
+  await inner.add("jobs/1-first.json",{post:{}});
+  const nested=inner.finish(1);
+  const messages=[];
+  const original=globalThis.self;
+  globalThis.self={postMessage:message=>messages.push(message)};
+  try{
+    await import("../../../public/post-export/worker.mjs");
+    await globalThis.self.onmessage({data:{type:"bundle",posts:nested,kit:nested,reports:{"content-audit":{ok:true},"adsense-readiness":{ok:true}},manifest:{total:1}}});
+    const final=messages.at(-1);
+    assert.equal(final.type,"ready");
+    assert.deepEqual(messages.filter(m=>m.type==="progress").map(m=>m.count),[1,2,3,4,5]);
+    const bytes=Buffer.from(await final.blob.arrayBuffer());
+    const end=bytes.length-22;
+    let offset=bytes.readUInt32LE(end+16);
+    const names=[];
+    for(let i=0;i<bytes.readUInt16LE(end+10);i++){
+      const size=bytes.readUInt16LE(offset+28);
+      names.push(bytes.subarray(offset+46,offset+46+size).toString("utf8"));
+      offset+=46+size+bytes.readUInt16LE(offset+30)+bytes.readUInt16LE(offset+32);
+    }
+    assert.deepEqual(names,["all-posts.zip","schemas-and-ai-instructions.zip","reports/content-audit.json","reports/adsense-readiness.json","manifest.json"]);
+  }finally{if(original===undefined)delete globalThis.self;else globalThis.self=original;}
+});

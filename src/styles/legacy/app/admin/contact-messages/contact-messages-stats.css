@@ -61,3 +61,41 @@
 [data-theme="dark"] .admin-contact-messages-page .admin-comments-total {
   border-color: #344154;
 }
+
+/* Inbox refresh follows the three counters and stretches to their height. */
+.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals{display:flex;align-items:stretch;flex-wrap:nowrap;gap:8px}
+.admin-contact-messages-page .admin-comments-totals>.contact-inbox-refresh{align-self:stretch;display:flex;align-items:center;justify-content:center;height:auto;min-height:0;width:40px;min-width:40px;box-sizing:border-box;padding:0;margin:0}
+
+
+.admin-contact-messages-page .contact-total-short{display:none}
+.admin-contact-messages-page .admin-comments-panel-heading h2{display:flex;align-items:center;justify-content:flex-start;gap:5px}
+.admin-contact-messages-page .admin-comments-panel-heading h2>.admin-notification-count{align-self:center;margin:0;flex:none}
+@media(max-width:760px){
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading{align-items:stretch;flex-direction:column;text-align:start}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading>div:first-child{width:100%;margin:0;padding:0;align-self:stretch;text-align:start}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2,.admin-page.admin-contact-messages-page .admin-comments-panel-heading p{margin-inline:0;padding-inline:0;text-align:start;justify-content:flex-start}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;align-items:stretch}
+ .admin-page.admin-contact-messages-page .admin-comments-totals>.admin-comments-total{display:flex;flex-direction:column;justify-content:center;align-items:center;flex-wrap:nowrap;min-width:0;min-height:42px;padding:4px 3px;gap:2px;box-sizing:border-box}
+ .admin-page.admin-contact-messages-page .admin-comments-totals>.admin-comments-total>strong{font-size:16px;line-height:1.1}
+ .admin-page.admin-contact-messages-page .admin-comments-totals>.admin-comments-total>span{font-size:10px;line-height:1.2;white-space:nowrap}
+ .admin-page.admin-contact-messages-page .contact-total-full{display:none}
+ .admin-page.admin-contact-messages-page .contact-total-short{display:inline}
+ .admin-page.admin-contact-messages-page .admin-comments-totals>.contact-inbox-refresh{position:absolute;inset-inline-end:0;top:0;width:34px;min-width:34px;height:34px;min-height:34px;padding:0}
+}
+
+@media(max-width:760px){
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2{display:flex;align-items:center;line-height:20px;gap:5px}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2 > svg{display:block;flex:none;width:16px;height:16px;align-self:center;margin:0;vertical-align:middle}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading h2 > .admin-notification-count{display:inline-flex;align-items:center;justify-content:center;align-self:center;height:20px;min-width:20px;line-height:1;margin:0;transform:none;position:static;vertical-align:middle}
+}
+
+@media(max-width:760px){
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading{position:relative;}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading>div:first-child{padding-inline-end:42px;box-sizing:border-box;min-height:34px;}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals{position:static;}
+ .admin-page.admin-contact-messages-page .admin-comments-panel-heading .admin-comments-totals>.contact-inbox-refresh{top:10px;inset-inline-end:10px;}
+}
+
+.admin-contact-messages-page .contact-avatar-placeholder{display:block;width:32px;height:32px;border-radius:50%}
+.admin-contact-messages-page .admin-contact-messages-table.admin-post-skeleton td{vertical-align:middle}
+.admin-contact-messages-page .admin-contact-messages-table.admin-post-skeleton .management-bone-wrap{display:inline-flex;align-items:center;max-width:100%}

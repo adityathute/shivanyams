@@ -20,9 +20,10 @@ from .permissions import IsPortalAdmin, IsPortalIdentity
 from .staff_dashboard import current_staff
 
 MAX_INPUT_BYTES = 512 * 1024
-MAX_OUTPUT_BYTES = 256 * 1024
+TARGET_OUTPUT_BYTES = 100 * 1024
+MAX_OUTPUT_BYTES = 150 * 1024
 MAX_PIXELS = 4_000_000
-MAX_EDGE = 1600
+MAX_EDGE = 1280
 MAX_STORAGE_BYTES = 512 * 1024 * 1024
 IMAGE_NAME = re.compile(r"^[a-f0-9]{64}\.webp$")
 EDIT_GRANTS = {"posts.create", "posts.edit_own", "posts.edit_others", "posts.import"}
@@ -44,16 +45,21 @@ def optimize_article_image(upload):
             clean = Image.new(image.mode, image.size)
             clean.paste(image)
             for _ in range(4):
+                acceptable = None
                 for quality in (82, 74, 66, 58):
                     buffer = io.BytesIO()
                     clean.save(buffer, format="WEBP", quality=quality, method=4)
                     data = buffer.getvalue()
-                    if len(data) <= MAX_OUTPUT_BYTES:
+                    if len(data) <= TARGET_OUTPUT_BYTES:
                         return data, clean.width, clean.height
+                    if acceptable is None and len(data) <= MAX_OUTPUT_BYTES:
+                        acceptable = data
+                if acceptable is not None:
+                    return acceptable, clean.width, clean.height
                 clean.thumbnail((max(1, int(clean.width * .8)), max(1, int(clean.height * .8))), Image.Resampling.LANCZOS)
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError, SyntaxError) as exc:
         raise ValidationError({"image": "Use a valid still JPEG, PNG or WebP image."}) from exc
-    raise ValidationError({"image": "Image could not be compressed within 256 KiB."})
+    raise ValidationError({"image": "Image could not be compressed within 150 KiB."})
 
 
 def image_directory():
@@ -110,8 +116,10 @@ class ArticleImageUpload(APIView):
             raise ValidationError({"image": "Invalid upload size."}) from exc
         if size > MAX_INPUT_BYTES + 32 * 1024:
             raise ValidationError({"image": "Image upload is too large."})
-        if set(request.data.keys()) != {"image"} or len(request.FILES.getlist("image")) != 1:
+        if set(request.data.keys()) - {"image", "rights_confirmed"} or len(request.FILES.getlist("image")) != 1:
             raise ValidationError({"image": "Select one image."})
+        if request.data.getlist("rights_confirmed") != ["true"] or "rights_confirmed" in request.FILES:
+            raise ValidationError({"image": "Confirm that you have the rights to publish this image."})
         data, width, height = optimize_article_image(request.FILES["image"])
         name = store_article_image(data)
         response = Response({"filename": name, "width": width, "height": height, "bytes": len(data)}, status=201)

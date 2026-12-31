@@ -222,3 +222,12 @@ html body .shivanya-confirm-dialog .shivanya-confirm-dialog-footer :is(.shivanya
 html body .shivanya-confirm-dialog .shivanya-confirm-dialog-footer :is(.shivanya-button-primary,.shivanya-button-secondary,.shivanya-button-danger,.shivanya-button-success,.shivanya-button-info,.shivanya-button-warning) .shivanya-button-content span {
   color: #fff !important;
 }
+
+
+/* Shared SDK inputs have one focus owner: the rounded field container.
+   Do not draw a second rectangular browser/host outline on its inner input.
+   Standalone fields and non-input keyboard controls keep their own focus styles. */
+html body :is(.shivanya-input-container > input.shivanya-input, .shivanya-password > input, .shivanya-number-main > input):focus {
+  border: 0;
+  outline: none;
+}

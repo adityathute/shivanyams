@@ -1,5 +1,8 @@
+# File Location: shivanyams/backend/apps/portal/seo_metrics.py
+# References: existing Portal models and cached aggregate services.
+# Cleanup Status: Not Reviewed; existing SEO service; invalidate saved dashboard report on success.
 """Opt-in, read-only SEO measurements. No user-supplied network destinations."""
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from math import isfinite
 from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
@@ -7,14 +10,20 @@ from zoneinfo import ZoneInfo
 import requests
 from decouple import config
 from django.core.cache import cache
+from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .index_coverage_import import parse_index_coverage
 from .models import SeoMeasurement
 from .permissions import IsPortalAdmin
 
 GSC_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
+COMMAND_SEARCH_CACHE_KEY = "portal:admin-command-search:v2"
+COMMAND_COVERAGE_CACHE_KEY = "portal:admin-command-coverage:v1"
+COVERAGE_SERVICE = "index-coverage"
 CRUX_ENDPOINT = "https://chromeuxreport.googleapis.com/v1/records:queryRecord"
 PSI_ENDPOINT = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
 
@@ -44,6 +53,80 @@ def safe_origin():
     return ""
 
 
+def coverage_property(origin):
+    prop = setting("GOOGLE_SEARCH_CONSOLE_PROPERTY")
+    host = urlsplit(origin).hostname if origin else None
+    if not host:
+        return ""
+    if prop.startswith("sc-domain:"):
+        domain = prop[len("sc-domain:"):].lower()
+        return prop if domain and (host == domain or host.endswith("." + domain)) else ""
+    return prop if prop == origin + "/" else ""
+
+
+def coverage_state(origin, record=None):
+    prop = coverage_property(origin)
+    if not prop:
+        return {"property": None, "report": None, "previous": None,
+                "reason": "Configure the canonical SEO origin and matching Search Console property."}
+    if record is None:
+        record = SeoMeasurement.objects.filter(origin=origin, service=COVERAGE_SERVICE).first()
+    latest = record.latest if record else {}
+    def valid(value):
+        return isinstance(value, dict) and value.get("property") == prop and value.get("source") in ("manual-gsc", "import-gsc") and value.get("scope") == "all-known-pages"
+    report = latest if valid(latest) else None
+    prior = record.previous if record else None
+    previous = prior if report and valid(prior) and prior.get("report_date", "") < report["report_date"] else None
+    return {"property": prop, "report": report, "previous": previous, "reason": ""}
+
+
+def cached_coverage():
+    cached = cache.get(COMMAND_COVERAGE_CACHE_KEY)
+    if cached is not None:
+        return cached["report"]
+    report = coverage_state(safe_origin())["report"]
+    cache.set(COMMAND_COVERAGE_CACHE_KEY, {"report": report}, 60)
+    return report
+
+
+def save_coverage(origin, data, source="manual-gsc"):
+    prop = coverage_property(origin)
+    if not prop:
+        raise ValidationError("Configure a matching Search Console property first.")
+    if not isinstance(data, dict) or set(data) != {"property", "report_date", "indexed", "not_indexed"}:
+        raise ValidationError("Provide the property, report date and both exact counts.")
+    if data["property"] != prop:
+        raise ValidationError("Search Console property does not match the configured property.")
+    try:
+        report_date = date.fromisoformat(data["report_date"])
+        if report_date.isoformat() != data["report_date"] or report_date > datetime.now(ZoneInfo("America/Los_Angeles")).date():
+            raise ValueError
+    except (ValueError, TypeError):
+        raise ValidationError("Enter a valid report date, not a future date.")
+    for field in ("indexed", "not_indexed"):
+        if type(data[field]) is not int or not 0 <= data[field] <= 2**31 - 1:
+            raise ValidationError("Counts must be nonnegative whole numbers.")
+    now = timezone.now()
+    with transaction.atomic():
+        record, _ = SeoMeasurement.objects.select_for_update().get_or_create(origin=origin, service=COVERAGE_SERVICE)
+        latest = record.latest if isinstance(record.latest, dict) else {}
+        if latest.get("property") == prop and latest.get("report_date", "") > report_date.isoformat():
+            raise ValidationError("An existing report has a newer date.")
+        if latest.get("property") != prop:
+            record.previous = {}
+        elif latest.get("report_date", "") < report_date.isoformat():
+            record.previous = latest
+        record.latest = {"available": True, "source": source, "property": prop,
+                         "scope": "all-known-pages", "report_date": report_date.isoformat(),
+                         "indexed": data["indexed"], "not_indexed": data["not_indexed"],
+                         "retrieved_at": now.isoformat()}
+        record.attempted_at = now
+        record.last_attempt = {"available": True, "reason": ""}
+        record.save(update_fields=["latest", "previous", "attempted_at", "last_attempt", "updated_at"])
+    cache.delete(COMMAND_COVERAGE_CACHE_KEY)
+    return coverage_state(origin, record)
+
+
 def number(value):
     if isinstance(value, bool):
         return None
@@ -65,8 +148,18 @@ def search_console(service, origin):
         return unavailable("Search Console integration is disabled.")
     property_id = setting("GOOGLE_SEARCH_CONSOLE_PROPERTY")
     path = setting("GOOGLE_SEARCH_CONSOLE_CREDENTIALS")
-    if not origin or not property_id or not path:
-        return unavailable("Configure the site origin, Search Console property and read-only credentials.")
+    if not origin:
+        return unavailable("SEO_METRICS_SITE_URL is missing or invalid in the running backend.")
+    if not property_id:
+        return unavailable("GOOGLE_SEARCH_CONSOLE_PROPERTY is missing in the running backend.")
+    if not path:
+        return unavailable("GOOGLE_SEARCH_CONSOLE_CREDENTIALS is missing in the running backend.")
+    from pathlib import Path
+    try:
+        if not Path(path).is_file():
+            return unavailable("Search Console credential file is not accessible to the running backend.")
+    except (OSError, ValueError):
+        return unavailable("Search Console credential file is not accessible to the running backend.")
     if property_id.startswith("sc-domain:"):
         domain = property_id[len("sc-domain:"):].lower()
         host = urlsplit(origin).hostname or ""
@@ -310,6 +403,8 @@ def refresh_measurement(origin, service, manual=False):
             record.previous = record.latest
             record.latest = payload
         record.save(update_fields=["latest", "previous", "last_attempt", "attempted_at", "updated_at"])
+        if service == "search-console" and payload.get("available"):
+            cache.delete(COMMAND_SEARCH_CACHE_KEY)
     finally:
         cache.delete(lock_key)
     return measurement_state(origin, service, record)
@@ -323,6 +418,9 @@ class AdminSeoMetrics(APIView):
         if service == "summary":
             records = {item.service: item for item in SeoMeasurement.objects.filter(origin=origin)}
             payload = {name: measurement_state(origin, name, records.get(name)) for name in SERVICES}
+            payload[COVERAGE_SERVICE] = coverage_state(origin, records.get(COVERAGE_SERVICE))
+        elif service == COVERAGE_SERVICE:
+            payload = coverage_state(origin)
         elif service in SERVICES:
             payload = measurement_state(origin, service)
         else:
@@ -332,6 +430,33 @@ class AdminSeoMetrics(APIView):
         return response
 
     def post(self, request, service):
+        if service in ("index-coverage-preview", "index-coverage-import"):
+            import csv
+            import zipfile
+            origin = safe_origin()
+            prop = coverage_property(origin)
+            upload = request.FILES.get("report")
+            if not prop or upload is None:
+                raise ValidationError("Configure the property and choose a report file.")
+            try:
+                values = parse_index_coverage(upload)
+            except ValueError as exc:
+                raise ValidationError(str(exc) if type(exc) is ValueError else "Invalid report date or encoding.")
+            except (TypeError, AttributeError, KeyError, OSError, RuntimeError, NotImplementedError, csv.Error, zipfile.BadZipFile, SyntaxError):
+                raise ValidationError("Invalid report. Export an English All known pages ZIP, Chart.csv or Excel within 20 MB.")
+            if service == "index-coverage-preview":
+                result = {"property": prop, **values}
+            else:
+                if request.data.get("confirmed") != "true" or request.data.get("property") != prop:
+                    raise ValidationError("Confirm the report property and All known pages scope.")
+                result = save_coverage(origin, {"property": prop, **values}, source="import-gsc")
+            response = Response(result)
+            response["Cache-Control"] = "private, no-store"
+            return response
+        if service == COVERAGE_SERVICE:
+            response = Response(save_coverage(safe_origin(), request.data))
+            response["Cache-Control"] = "private, no-store"
+            return response
         if service not in SERVICES:
             return Response({"detail": "Unknown SEO metric."}, status=404)
         if not isinstance(request.data, dict) or set(request.data) - {"manual"} or not isinstance(request.data.get("manual", False), bool):

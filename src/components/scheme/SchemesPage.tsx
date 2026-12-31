@@ -30,6 +30,7 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 
 import {
   baseDictionary,
@@ -151,6 +152,7 @@ export function SchemesPage() {
 
                     <span className="update-title">
                       {getLocalizedPostTitle(item, language)}
+                      <FreshPostBadge item={item} language={language} />
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                     {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}

@@ -11,7 +11,7 @@ import { API_URL } from "../portal/category/CategoryGrid";
 import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/portal-data";
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
 import { adminFetch } from "../../app/admin/admin-utils";
-import { ContentQualityAuditButton } from "./ContentQualityAuditButton";
+import { PreviewAuditActions, PreviewActionIcon } from "./PreviewAuditActions";
 import { PreviewStatusBadges } from "./PreviewStatusBadges";
 import { RevisionHistory } from "./RevisionHistory";
 import { PreviewOwnPosts } from "./PreviewOwnPosts";
@@ -99,7 +99,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   }
   if (loading) return <PreviewLoadingSkeleton/>;
   if (!permitted) return null;
-  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}<Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Dashboard</span><span className="portal-preview-back-mobile">Back</span></Link></div></main>;
+  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}<Link className="portal-preview-button portal-preview-back" href={back} aria-label={admin?"Back to Submissions":"Back to Posts"}><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">{admin?"Back to Submissions":"Back to Posts"}</span><span className="portal-preview-back-mobile">Back</span></Link></div></main>;
   if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
   // Editable drafts open the shared editor directly; pending review must first be withdrawn.
@@ -108,18 +108,18 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
     : "/staff/editor?target=" + id;
   return <><PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict ? <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/> : !current.historical && current.status==="approved" ? <p className="staff-version-status-note">{current.adminPending ? "Approved. Publishing will preserve the competing administrator draft in version history; it must be restored and compared before reuse." : "Approved by administrator. Awaiting publication."}</p> : undefined} previewToolbar={
     <div className="portal-preview-actions">
-      <Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Dashboard</span><span className="portal-preview-back-mobile">Back</span></Link>
-      {current.auditDocument&&<ContentQualityAuditButton key={key} category={current.category} document={current.auditDocument} postId={kind==="post"?Number(id):undefined} editHref={actions.can_edit?previewHref(editHref,back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1)):undefined} className="portal-preview-button"/>}
+      <Link className="portal-preview-button portal-preview-back" href={back} aria-label={admin?"Back to Submissions":"Back to Posts"}><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">{admin?"Back to Submissions":"Back to Posts"}</span><span className="portal-preview-back-mobile">Back</span></Link>
+      {current.auditDocument&&<PreviewAuditActions key={key} target={{kind:kind==="post"?"post":"submission",id:Number(id),title:String(current.auditDocument.title_en??""),editHref:actions.can_edit?previewHref(editHref,back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1)):undefined,...((kind==="submission"||current.historical||current.status!=="published")?{preview:{category:current.category,document:current.auditDocument,version:current.version??"",status:current.status??"draft"}}:{})}}/>}
       {kind==="submission" && <RevisionHistory endpoint={endpoint+"/"} previewHref={event=>"?"+new URLSearchParams({event:String(event),back})}/>}
       {admin ? <>
-        {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}
-        {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve")}>Approve</button>}
-        {actions.can_approve_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve_publish")}>Approve &amp; Publish</button>}
-        {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("publish")}>Publish</button>}
+        {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}><PreviewActionIcon name="review"/>Review Submission</Link>}
+        {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve")}><PreviewActionIcon name="approve"/>Approve</button>}
+        {actions.can_approve_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve_publish")}><PreviewActionIcon name="approve"/>Approve &amp; Publish</button>}
+        {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("publish")}><PreviewActionIcon name="publish"/>Publish</button>}
       </> : <>
-        {kind==="post"&&actions.can_export&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>void downloadPost()}>Download JSON</button>}
-        {actions.can_edit && <Link className="portal-preview-button" href={previewHref(editHref,back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
-        {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("submit")}>Submit for Review</button>}
+        {kind==="post"&&actions.can_export&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>void downloadPost()}><PreviewActionIcon name="download"/>Download JSON</button>}
+        {actions.can_edit && <Link className="portal-preview-button" href={previewHref(editHref,back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}><PreviewActionIcon name="edit"/>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
+        {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("submit")}><PreviewActionIcon name="send"/>Submit for Review</button>}
       </>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>

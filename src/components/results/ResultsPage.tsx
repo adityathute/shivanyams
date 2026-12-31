@@ -31,6 +31,7 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 import { priorityBadge } from "../portal/utils/priority-listing";
 import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 
@@ -128,6 +129,7 @@ export function ResultsPage() {
 
                     <span className="update-title">
                       {getLocalizedPostTitle(item, language)}
+                      <FreshPostBadge item={item} language={language} />
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                     {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}

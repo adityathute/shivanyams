@@ -35,6 +35,8 @@ import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config"
 import { getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { FreshPostBadge } from "../utils/FreshPostBadge";
+import { isHomepagePostVisible } from "../utils/job-deadline";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import "./../../../styles/legacy/components/portal/post/PortalPostSidebar.css";
 
@@ -237,27 +239,26 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
   const [active, setActive] = useState<ItemType | "all">("all");
   const [search, setSearch] = useState("");
   const { data } = usePortalData();
-  const tickerItems = useMemo(() => data.items.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [data.items]);
+  const [homeNow, setHomeNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setHomeNow(Date.now());
+    const initial = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 60_000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, []);
+  const activePosts = useMemo(() => data.items.filter(item => isHomepagePostVisible(item, homeNow)), [data.items, homeNow]);
+  const tickerItems = useMemo(() => activePosts.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [activePosts]);
   const { links, getLinkTitle } = useImportantLinks(true, true, true, initialLinks);
   const enabledCategoryCount = STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)).length;
   const sidebarCategories = enabledCategoryCount > 0 && enabledCategoryCount <= 2;
 
   const sidebarCategorySections = useMemo(() => {
-    const categoryTypes = {
-      jobs: "job",
-      schemes: "scheme",
-      exams: "examination",
-      results: "result",
-      "admit-cards": "admit",
-      guides: "guide",
-      videos: "video",
-      tools: "tool",
-    } as const;
-
     return POST_DETAIL_SIDEBAR_CATEGORY_ORDER.jobs.map((slug) => {
-      const type = categoryTypes[slug];
-      const matchingPosts = data.items.filter((item) => item.type === type);
-      const posts = selectSmartSidebarPosts(matchingPosts, slug);
+      // Match the public category slug, not a single legacy type spelling.
+      // This keeps canonical and legacy exam rows together and prevents a
+      // category from disappearing when API type aliases are present.
+      const matchingPosts = activePosts.filter((item) => getCategorySlugForType(item.type) === slug);
+      const posts = selectSmartSidebarPosts(matchingPosts, slug, homeNow);
       const categorySlug = slug;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
         (item) => item.slug === categorySlug,
@@ -272,7 +273,7 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
         totalPosts: matchingPosts.length,
       };
     }).filter((section) => section.posts.length > 0 && isPortalCategoryEnabled(section.slug));
-  }, [data.items, selectedLanguage]);
+  }, [activePosts, selectedLanguage, homeNow]);
 
   const t = (key: Parameters<typeof getBaseText>[0]) =>
     getBaseText(key, selectedLanguage);
@@ -428,7 +429,7 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
                       key={item.id}
                     >
                       <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
-                      <span>{getHomePostTitle(item, selectedLanguage)}</span>
+                      <span>{getHomePostTitle(item, selectedLanguage)}<FreshPostBadge item={item} language={selectedLanguage} now={homeNow} /></span>
                       <SidebarListingBadge item={item} language={selectedLanguage} />
                     </Link>
                   ))}

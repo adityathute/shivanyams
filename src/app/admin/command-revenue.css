@@ -1,0 +1,31 @@
+/* Admin-only revenue preview; no earnings API or invented values. */
+.command-revenue {
+  --revenue-money:#15803d; --revenue-analytics:#2563eb;
+  container-type:inline-size; flex:0 0 auto; display:flex; flex-direction:column; gap:12px;
+}
+[data-theme="dark"] .command-revenue { --revenue-money:#86efac; --revenue-analytics:#93c5fd; }
+.command-revenue-heading { align-items:center; }
+.command-revenue-heading h2 svg { color:var(--revenue-money); flex-shrink:0; }
+.command-revenue-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; flex:0 0 auto; align-content:start; }
+.command-revenue-tile {
+  display:flex; flex-direction:column; gap:7px; min-width:0;
+  border:1px solid var(--cc-border); border-radius:8px; padding:8px; background:var(--cc-card);
+}
+.command-revenue-tile h3 { display:flex; align-items:center; gap:4px; margin:0; font-size:12px; font-weight:600; line-height:1.3; color:var(--cc-text); }
+.command-revenue-tile h3 svg { flex:0 0 14px; color:var(--revenue-analytics); }
+.command-revenue-tile[data-financial="true"] h3 svg { color:var(--revenue-money); }
+.command-revenue-tile h3 span { min-width:0; overflow-wrap:anywhere; }
+.command-revenue-main { display:grid; gap:2px; min-width:0; }
+.command-revenue-main strong { font-size:1.35rem; line-height:1.2; font-variant-numeric:tabular-nums; color:var(--cc-text); overflow-wrap:anywhere; }
+.command-revenue-tile[data-financial="true"] .command-revenue-main strong { color:var(--revenue-money); }
+.command-revenue-tile small { font-size:12px; line-height:1.3; overflow-wrap:anywhere; }
+.command-revenue-tile dl { display:grid; gap:5px; padding-top:6px; border-top:1px solid var(--cc-border); margin:auto 0 0; }
+.command-revenue-tile dl > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 4px; min-width:0; font-size:12px; line-height:1.3; }
+.command-revenue-tile dt { color:var(--cc-muted); min-width:0; overflow-wrap:anywhere; }
+.command-revenue-tile dd { margin:0 0 0 auto; font-weight:600; color:var(--cc-text); font-variant-numeric:tabular-nums; }
+.command-revenue-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
+.command-revenue-foot small { flex:1 1 240px; min-width:0; font-size:12px; }
+.command-revenue-foot a:hover { text-decoration:underline; }
+@container (max-width:799px) { .command-revenue-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (max-width:519px) { .command-revenue-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:767px) { .command-revenue-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }

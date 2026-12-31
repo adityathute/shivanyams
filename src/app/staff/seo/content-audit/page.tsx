@@ -1,8 +1,12 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { formatAdminCategoryLabel } from "@/lib/admin-category-label";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon } from "shivanya-ui";
 import { useAuth } from "shivanya-auth";
 import { authenticatedFetch } from "../../../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../../../../components/portal/category/CategoryGrid";
@@ -41,16 +45,16 @@ function StaffAudit({accountId}:{accountId:string}){
   },[report,query,priority,category,editable]);
   const pages=Math.max(1,Math.ceil(rows.length/15)), current=Math.min(page,pages-1);
   return <main className="admin-page statistics-workspace"><div className="admin-shell"><div className="seo-dashboard-layout content-audit">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span><h1>Content Quality Audit</h1><p>Saved findings for published posts in your permitted categories.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button management-back-button" href="/staff"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to Manage Site</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" onClick={()=>{setResult(null);setRevision(value=>value+1);}}><RefreshIcon size={16} decorative/>Reload</button><Link className="admin-secondary-button" href="/staff/seo/adsense-readiness">AdSense Readiness Audit</Link></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span><h1>Content Quality Audit</h1><p>Saved findings for published posts in your permitted categories.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button management-back-button" href="/staff"><ArrowLeftIcon size={16} decorative/><span className="management-back-full">Back to Manage Site</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={!result} onClick={()=>{setResult(null);setRevision(value=>value+1);}}><RefreshGlyph size={16} spinning={!result}/>Reload</button><Link className="admin-secondary-button" href="/staff/seo/adsense-readiness">AdSense Readiness Audit</Link></div></header>
     {!result?<AdminLoadingSkeleton/>:result.error?<p className="admin-error" role="alert">{result.error}</p>:!report?<section className="admin-post-panel audit-panel"><p className="audit-note">No published audit has been saved yet. An administrator must run the full catalogue audit. You can check any working document in the post editor.</p></section>:<>
       <section className="admin-post-panel audit-panel"><div className="audit-summary">
         <div className="audit-stat"><small>Permitted posts</small><strong>{report.rows.length}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div key={key} className="audit-stat" data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
-      </div><p className="audit-note">Saved audit: {new Date(report.checked_at).toLocaleString()} · Only an administrator refreshes the full catalogue. Cross-post evidence outside your access is restricted.</p>{(report.audit_version??3)<8&&<p className="audit-status">Older report. Ask an administrator to refresh for the V8 checks.</p>}</section>
+      </div><p className="audit-note">Saved audit: {new Date(report.checked_at).toLocaleString()} · Only an administrator refreshes the full catalogue. Cross-post evidence outside your access is restricted.</p>{(report.audit_version??3)<9&&<p className="audit-status">Older report. Ask an administrator to refresh for the V9 checks.</p>}</section>
       <section className="admin-post-panel audit-panel">
         <div className="audit-filters">
-          <input aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
-          <select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All permitted categories</option>{[...new Set(report.rows.map(row=>row.category))].sort().map(key=><option key={key}>{key}</option>)}</select>
+          <ManagementSearch aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onValueChange={value=>{setQuery(value);setPage(0);}}/>
+          <select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All permitted categories</option>{[...new Set(report.rows.map(row=>row.category))].sort().map(key=><option key={key} value={key}>{formatAdminCategoryLabel(key)}</option>)}</select>
           <select aria-label="Priority" value={priority} onChange={e=>{setPriority(e.target.value);setPage(0);}}><option value="">All priorities</option>{["High","Review","No flags"].map(key=><option key={key}>{key}</option>)}</select>
           <label className="audit-selected"><input type="checkbox" checked={editable} onChange={e=>{setEditable(e.target.checked);setPage(0);}}/> Editable only</label>
         </div>
@@ -60,7 +64,7 @@ function StaffAudit({accountId}:{accountId:string}){
           {expanded===row.post_id&&<ContentAuditEvidence row={row} editHref={row.can_edit?"/staff/editor?target="+row.post_id+"&back="+encodeURIComponent("/staff/seo/content-audit"):undefined}/>}
         </article>)}
         {!rows.length&&<p className="audit-status">No posts match these filters.</p>}
-        <div className="audit-pagination"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{rows.length} posts · {current+1}/{pages}</small><button type="button" className="admin-secondary-button" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div>
+        <div className="audit-pagination"><small>{rows.length} posts</small><ManagementPaginationNav page={current+1} pages={pages} onPage={page=>setPage(page-1)}/></div>
       </section>
     </>}
   </div></div></main>;

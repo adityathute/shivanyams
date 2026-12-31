@@ -20,6 +20,9 @@ from .achievements import (
     AchievementSettings,
 )
 from .activity_tracking import TrackPortalActivity
+from .admin_command_inventory import AdminCommandInventory
+from .admin_command_summary import AdminCommandSummary
+from .admin_command_traffic import AdminCommandTraffic
 from .admin_content_audit import (
     AdminContentAudit,
     ContentAuditScores,
@@ -28,10 +31,14 @@ from .admin_content_audit import (
     PublishedContentAuditDetail,
     StaffContentAudit,
 )
+from .admin_live_terminal import AdminLiveTerminal, AdminLiveTerminalPage
+from .admin_live_views import AdminLiveWebsiteViews
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
-from .adsense_readiness import AdsenseReadiness
+from .admin_vps_health import AdminVpsHealth
+from .adsense_readiness import AdsenseReadiness, WebsiteReadinessVerification
 from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
 from .article_images import ArticleImageFile, ArticleImageUpload
+from .content_verification import ContentVerificationView
 from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications, StaffContentNotifications
 from .notification_review import AdminNotificationReview
@@ -130,6 +137,7 @@ from .views import (
     PublicContactMessage,
     PublicContent,
     PublicContentRevision,
+    PublicSearchResults,
     SavedPosts,
     SearchHistoryView,
     SearchSuggestions,
@@ -158,9 +166,11 @@ admin_content_detail = AdminContent.as_view(
 )
 
 urlpatterns = [
+    path('plugin/v1/', include('apps.portal.plugin_api.urls')),
     path("", include(router.urls)),
     path("visitor-language/", VisitorLanguage.as_view(), name="visitor-language"),
     # Search suggestions and authenticated search history
+    path("search/results/", PublicSearchResults.as_view(), name="search-results"),
     path("search/suggestions/", SearchSuggestions.as_view(), name="search-suggestions"),
     path("search/history/", SearchHistoryView.as_view(), name="search-history"),
     # Categories
@@ -240,6 +250,13 @@ urlpatterns = [
     path("achievements/acknowledge/", AchievementAcknowledgement.as_view(), name="achievement-acknowledge"),
     path("staff/notification-counts/", StaffNotificationCounts.as_view(), name="staff-notification-counts"),
     path("admin/notification-counts/", AdminNotificationCounts.as_view(), name="admin-notification-counts"),
+    path("admin/command-summary/", AdminCommandSummary.as_view(), name="admin-command-summary"),
+    path("admin/command-traffic/", AdminCommandTraffic.as_view(), name="admin-command-traffic"),
+    path("admin/command-inventory/", AdminCommandInventory.as_view(), name="admin-command-inventory"),
+    path("admin/vps-health/", AdminVpsHealth.as_view(), name="admin-vps-health"),
+    path("admin/live-website-views/", AdminLiveWebsiteViews.as_view(), name="admin-live-website-views"),
+    path("admin/live-terminal/", AdminLiveTerminal.as_view(), name="admin-live-terminal"),
+    path("admin/live-terminal/page/", AdminLiveTerminalPage.as_view(), name="admin-live-terminal-page"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("seo/corrections/<int:post_id>/preview/", SeoCorrectionPreview.as_view(), name="seo-correction-preview"),
     path("seo/corrections/<int:post_id>/create/", SeoCorrectionCreate.as_view(), name="seo-correction-create"),
@@ -248,7 +265,9 @@ urlpatterns = [
     path("seo/audit/<str:kind>/<int:item_id>/", PostSeoAudit.as_view(), name="post-seo-audit"),
     path("admin/seo/metrics/<str:service>/", AdminSeoMetrics.as_view(), name="admin-seo-metrics"),
     path("seo/adsense-readiness/", AdsenseReadiness.as_view(), name="adsense-readiness"),
+    path("seo/adsense-readiness/website-verification/", WebsiteReadinessVerification.as_view(), name="website-readiness-verification"),
     path("admin/seo/content-audit/", AdminContentAudit.as_view(), name="admin-content-audit"),
+    path("admin/seo/content-verification/<int:post_id>/", ContentVerificationView.as_view(), name="content-verification"),
     path("seo/content-audit/post/<int:post_id>/", PublishedContentAuditDetail.as_view(), name="published-content-audit-detail"),
     path("seo/content-audit/document/", ContentDocumentAudit.as_view(), name="content-document-audit"),
     path("seo/content-audit/scores/", ContentAuditScores.as_view(), name="content-audit-scores"),

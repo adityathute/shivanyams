@@ -1484,7 +1484,7 @@
     min-width: 0;
   }
   .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-has-deadline:not(:has(> .utility-tool-icon)) {
-    /* All dated homepage rows must share one axis, including long schedules. */
+    /* Keep the date/status column close to the card's right edge. */
     --home-update-date-width: clamp(126px, 40vw, 164px);
     grid-template-columns: minmax(0, 1fr) var(--home-update-date-width);
     padding-right: 5px;
@@ -1862,4 +1862,32 @@ html:not([data-theme="dark"]) .update-row .update-job-badge-closed {
   .updates-panel-sortable > .section-heading > .updates-view-all { font-size: 10px; gap: 2px; }
   .updates-panel-sortable > .section-heading > .updates-view-all svg { width: 12px; }
   .updates-panel-sortable > .section-heading > .updates-total-count { font-size: 10px; }
+}
+
+
+/* NEW is an inline title label, never a full-width flex/grid bar. */
+#updates .update-title > .updates-fresh-badge,
+#updates .update-title .updates-fresh-badge {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: max-content !important;
+  align-self: center;
+  justify-self: start;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] #updates .update-title > .updates-fresh-badge,
+:root[data-theme="dark"] #updates .update-title .updates-fresh-badge {
+  background: #14532d;
+  color: #bbf7d0;
 }

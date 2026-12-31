@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_identity import author_names, enrich_post_authors
+from .content_audit_score import saved_score_index
 from .content_versions import label, live_label, post_label
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
@@ -60,6 +61,11 @@ class PrivateStaffView(APIView):
         return result
 
 
+def welcome_pending(staff):
+    """One fixed v1.4.0 celebration, independent of later version bumps."""
+    return staff.welcome_completed_at is None or staff.welcome_v140_completed_at is None
+
+
 class StaffAccess(PrivateStaffView):
     def get(self, request):
         access = current_staff(request)
@@ -68,7 +74,7 @@ class StaffAccess(PrivateStaffView):
         staff = access[0]
         return Response({
             "available": True,
-            "welcome_pending": staff.welcome_completed_at is None,
+            "welcome_pending": welcome_pending(staff),
             "display_name": staff.display_name,
             "role": staff.role,
             "permissions": access[1],
@@ -77,7 +83,7 @@ class StaffAccess(PrivateStaffView):
 
 
 class StaffWelcome(PrivateStaffView):
-    """Acknowledge onboarding for the authenticated staff member only."""
+    """Acknowledge onboarding and the v1.4.0 celebration for this account only."""
 
     @transaction.atomic
     def post(self, request):
@@ -89,9 +95,16 @@ class StaffWelcome(PrivateStaffView):
         staff = PortalStaff.objects.select_for_update().filter(pk=access[0].pk).first()
         if staff is None or current_staff(request) is None:
             raise PermissionDenied("Active staff access is required.")
+        completed_at = timezone.now()
+        fields = []
         if staff.welcome_completed_at is None:
-            staff.welcome_completed_at = timezone.now()
-            staff.save(update_fields=["welcome_completed_at"])
+            staff.welcome_completed_at = completed_at
+            fields.append("welcome_completed_at")
+        if staff.welcome_v140_completed_at is None:
+            staff.welcome_v140_completed_at = completed_at
+            fields.append("welcome_v140_completed_at")
+        if fields:
+            staff.save(update_fields=fields)
         return Response({"welcome_pending": False})
 
 
@@ -116,7 +129,7 @@ class StaffDashboard(PrivateStaffView):
         size = request.query_params.get("page_size", str(PAGE_SIZE))
         orders = {"updated": ("-updated_at", "-pk"), "updated_oldest": ("updated_at", "pk"),
                   "newest": ("-published_at", "-pk"), "oldest": ("published_at", "pk"), "title": ("title_en", "pk")}
-        if active not in ("all", "active", "inactive") or changed not in ("all", "1", "7", "30") or sort not in orders or size not in ("10", "15", "25", "50"):
+        if active not in ("all", "active", "inactive") or changed not in ("all", "1", "7", "30") or sort not in (*orders, "views", "views_asc", "seo_asc", "seo_desc", "audit_asc", "audit_desc") or size not in ("10", "15", "25", "50"):
             raise ValidationError({"filters": "Invalid staff dashboard filters."})
         size = int(size)
         if (len(term) > 200 or status not in ("all", *Post.Status.values)
@@ -133,12 +146,18 @@ class StaffDashboard(PrivateStaffView):
         proposals = StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories).exclude(status="published").exclude(events__action="discard")
         table_total = counts["total"] + proposals.count()
         posts = visible
-        if term.startswith("#") and term[1:].isascii() and term[1:].isdigit() and len(term) <= 19:
-            posts = posts.filter(pk=int(term[1:]))
+        id_text = term.removeprefix("#")
+        post_id = int(id_text) if id_text.isascii() and id_text.isdigit() and len(id_text) <= 19 else None
+        if post_id is not None and not 0 < post_id <= 9223372036854775807:
+            post_id = None
+        if term.startswith("#") and id_text.isascii() and id_text.isdigit():
+            posts = posts.filter(pk=post_id) if post_id is not None else posts.none()
             proposals = proposals.none()
         elif term:
-            posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
-                                 | Q(title_hi__icontains=term) | Q(slug__icontains=term))
+            match = Q(title_en__icontains=term) | Q(title_mr__icontains=term) | Q(title_hi__icontains=term) | Q(slug__icontains=term)
+            if post_id is not None:
+                match |= Q(pk=post_id)
+            posts = posts.filter(match)
             proposals = proposals.filter(Q(title__icontains=term) | Q(slug__icontains=term)
                                          | Q(document__post__title_mr__icontains=term) | Q(document__post__title_hi__icontains=term))
         if status != "all":
@@ -176,8 +195,35 @@ class StaffDashboard(PrivateStaffView):
             "updated": ("-row_updated", "-row_id"), "updated_oldest": ("row_updated", "row_id"),
             "newest": ("-row_published", "-row_id"), "oldest": ("row_published", "row_id"),
             "title": ("row_title", "row_id"),
-        }[sort]
+            "views": ("-row_views", "-row_updated", "-row_id"),
+            "views_asc": ("row_views", "-row_updated", "-row_id"),
+        }.get(sort, ("-row_updated", "-row_id"))
         combined = post_rows.union(proposal_rows, all=True).order_by(*order, "row_kind")
+        if sort.startswith(("seo_", "audit_")):
+            # Rank compact permission-scoped rows before taking the page.
+            # SEO uses the same revision-keyed cache as the displayed table.
+            candidates = list(combined.iterator(chunk_size=250))
+            metrics = {}
+            if sort.startswith("seo_"):
+                post_items = [{"id": item["row_id"], "updated_at": item["row_updated"]} for item in candidates if item["row_kind"] == "post"]
+                for start in range(0, len(post_items), 50):
+                    enrich_post_rows(post_items[start:start + 50])
+                metrics.update({("post", item["id"]): item["seo_score"] for item in post_items})
+                for item in proposals.only("id", "category_slug", "document").iterator(chunk_size=50):
+                    metrics[("submission", item.pk)] = score_document(item.category_slug, item.document.get("post", {}))
+            else:
+                saved, _ = saved_score_index()
+                for item in candidates:
+                    if item["row_kind"] == "post" and item["row_status"] == Post.Status.PUBLISHED and item["row_active"] and item["row_published"]:
+                        metrics[("post", item["row_id"])] = saved.get(str(item["row_id"]), {}).get("score")
+            descending = sort.endswith("_desc")
+
+            def rank(item):
+                value = metrics.get((item["row_kind"], item["row_id"]))
+                return (value is None, 0 if value is None else -value if descending else value)
+
+            candidates.sort(key=rank)  # Stable default last-changed order for ties.
+            combined = candidates
         rows = [{
             "id": item["row_id"], "row_kind": item["row_kind"], "title_en": item["row_title"],
             "slug": item["row_slug"], "category__slug": item["row_category"], "status": item["row_status"],
@@ -224,7 +270,7 @@ class StaffDashboard(PrivateStaffView):
         return Response({
             "scope": scope,
             "display_name": staff.display_name,
-            "welcome_pending": staff.welcome_completed_at is None,
+            "welcome_pending": welcome_pending(staff),
             "role": staff.role,
             "configured_permissions": permissions, "categories": categories,
             "feature_access_enabled": False, "submission_workflow_enabled": True, "counts": counts,

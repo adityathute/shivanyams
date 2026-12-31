@@ -24,5 +24,16 @@ test("editor and historical preview preserve safe workspace return",()=>{
 test("edited sidebar filter survives navigation without introducing unsupported dashboard filters",()=>{
   const href=previewHref("/admin/preview/jobs/example","/admin","edited",2);
   assert.equal(new URLSearchParams(href.split("?")[1]).get("sidebar_status"),"edited");
-  assert.equal(sidebarDashboard(false,"edited"),"/admin?scope=mine&status=draft&page=1&sort=updated");
+  assert.equal(sidebarDashboard(false,"edited"),"/admin/posts?scope=all&status=edited&page=1&sort=updated");
+});
+
+test("admin post route preserves legacy filters and rejects external returns",()=>{
+  for (const path of ["/admin", "/admin/posts"]) {
+    const back=safeDashboardReturn(path+"?scope=mine&page=3&q=exam",false,"/admin");
+    assert.ok(back.startsWith("/admin/posts?"));
+    const state=readDashboardState(new URLSearchParams(back.split("?")[1]),false);
+    assert.equal(state.scope,"mine");assert.equal(state.page,3);assert.equal(state.q,"exam");
+  }
+  assert.equal(safeDashboardReturn("https://example.com",false,"/admin"),"/admin/posts");
+  assert.equal(safeDashboardReturn("/admin/posts-evil",false,"/admin"),"/admin/posts");
 });

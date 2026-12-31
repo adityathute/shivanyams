@@ -55,6 +55,7 @@ from .comment_moderation import contains_abusive_language, validate_comment_cont
 from .content_versions import (
     baseline,
     pending_version,
+    pending_versions,
     post_pair,
     publish_snapshot,
     same_snapshot,
@@ -100,6 +101,7 @@ from .models import (
 from .permissions import IsPortalAdmin, IsPortalIdentity
 from .post_table_metadata import enrich_post_rows
 from .public_content import public_post_filter, public_video_filter
+from .public_search import search_public_posts
 from .serializers import (
     AdminPostListingSerializer,
     CategorySerializer,
@@ -230,6 +232,67 @@ def public_posts_for_kind(kind, *, compact=False, ssr_listing=False):
     )
 
 
+
+class PublicSearchResults(APIView):
+    """Bounded public search results for browser clients."""
+    permission_classes = (permissions.AllowAny,)
+    authentication_classes = ()
+
+    def get(self, request):
+        from rest_framework.exceptions import ValidationError
+
+        query = request.query_params.get("q", "").strip()
+        if len(query) > 100 or "\x00" in query:
+            raise ValidationError({"q": "Enter at most 100 characters."})
+        terms = query.split()
+        if len(terms) > 8:
+            raise ValidationError({"q": "Use at most eight search terms."})
+        category = request.query_params.get("category", "")
+        if category and category not in SUPPORTED_CONTENT_KINDS:
+            raise ValidationError({"category": "Unknown category."})
+        try:
+            page = int(request.query_params.get("page", 1))
+            size = int(request.query_params.get("page_size", 15))
+        except (TypeError, ValueError):
+            raise ValidationError("Invalid pagination.")
+        if not 1 <= page <= 10000 or not 1 <= size <= 50:
+            raise ValidationError("Invalid pagination.")
+
+        matches = Post.objects.filter(
+            public_post_filter(), category__is_active=True,
+            category__slug__in=SUPPORTED_CONTENT_KINDS,
+        ).filter(~Q(category__slug="videos") | public_video_filter())
+        for term in terms:
+            matches = search_public_posts(matches, term)
+        counts = dict(matches.order_by().values("category__slug").annotate(
+            total=Count("pk")
+        ).values_list("category__slug", "total"))
+        selected = matches.filter(category__slug=category) if category else matches
+        ids = list(selected.order_by("-published_at", "-id").values_list("pk", "category__slug")[
+            (page - 1) * size:page * size
+        ])
+        rows = {}
+        for kind in {kind for _, kind in ids}:
+            group = [pk for pk, slug in ids if slug == kind]
+            for post in public_posts_for_kind(kind, compact=True).filter(pk__in=group):
+                rows[post.pk] = post
+        serializer = PostSerializer(
+            [rows[pk] for pk, _ in ids if pk in rows], many=True,
+            context={
+                "request": request,
+                "compact_public_listing": True,
+                "search_public_listing": True,
+            },
+        )
+        response = Response({
+            "count": counts.get(category, 0) if category else sum(counts.values()),
+            "category_counts": counts, "page": page, "page_size": size,
+            "results": serializer.data,
+        })
+        response["Cache-Control"] = "no-store"
+        return response
+
+
 class SearchSuggestions(APIView):
     """Return search suggestions derived directly from published database content."""
 
@@ -250,127 +313,8 @@ class SearchSuggestions(APIView):
             .filter(~Q(category__slug="videos") | public_video_filter())
             .annotate(meta_keywords_text=Cast("meta_keywords", output_field=TextField()))
         )
-        # Independent EXISTS predicates avoid multiplying unrelated child rows
-        # (FAQs × dates × documents × links × vacancy rows) before DISTINCT.
-        matches = (
-                Q(title_en__icontains=query)
-                | Q(title_mr__icontains=query)
-                | Q(title_hi__icontains=query)
-                | Q(summary_en__icontains=query)
-                | Q(summary_mr__icontains=query)
-                | Q(summary_hi__icontains=query)
-                | Q(body_en__icontains=query)
-                | Q(body_mr__icontains=query)
-                | Q(body_hi__icontains=query)
-                | Q(slug__icontains=query)
-                | Q(meta_keywords_text__icontains=query)
-                | Q(meta_title_en__icontains=query)
-                | Q(meta_title_mr__icontains=query)
-                | Q(meta_title_hi__icontains=query)
-                | Q(meta_description_en__icontains=query)
-                | Q(meta_description_mr__icontains=query)
-                | Q(meta_description_hi__icontains=query)
-                | Q(location__icontains=query)
-                | Q(state__icontains=query)
-                | Q(category__name_en__icontains=query)
-                | Q(category__name_mr__icontains=query)
-                | Q(category__name_hi__icontains=query)
-                | Q(job_details__department__icontains=query)
-                | Q(job_details__designation__icontains=query)
-                | Q(job_details__post_details__icontains=query)
-                | Q(job_details__advertisement_no__icontains=query)
-                | Q(job_details__educational_qualification__icontains=query)
-                | Q(job_details__age_limit_note_en__icontains=query)
-                | Q(job_details__age_limit_note_mr__icontains=query)
-                | Q(job_details__age_limit_note_hi__icontains=query)
-                | Q(job_details__application_fee__icontains=query)
-                | Q(job_details__selection_process__icontains=query)
-                | Q(job_details__exam_pattern__icontains=query)
-                | Q(job_details__syllabus__icontains=query)
-                | Q(job_details__physical_test_details__icontains=query)
-                | Q(job_details__interview_details__icontains=query)
-                | Q(scheme_details__beneficiaries__icontains=query)
-                | Q(scheme_details__eligibility__icontains=query)
-                | Q(scheme_details__benefits__icontains=query)
-                | Q(scheme_details__required_documents__icontains=query)
-                | Q(examination_details__exam_name__icontains=query)
-                | Q(examination_details__conducting_authority__icontains=query)
-                | Q(examination_details__exam_pattern__icontains=query)
-                | Q(examination_details__syllabus__icontains=query)
-                | Q(examination_details__instructions__icontains=query)
-                | Q(admit_card_details__issuing_authority__icontains=query)
-                | Q(admit_card_details__exam_name__icontains=query)
-                | Q(admit_card_details__required_credentials__icontains=query)
-                | Q(admit_card_details__download_instructions__icontains=query)
-                | Q(admit_card_details__important_instructions__icontains=query)
-                | Q(result_details__examination_name__icontains=query)
-                | Q(result_details__instructions__icontains=query)
-                | Q(article_guide_details__source_name__icontains=query)
-                | Q(tool_details__instructions_en__icontains=query)
-                | Q(tool_details__instructions_mr__icontains=query)
-                | Q(tool_details__instructions_hi__icontains=query)
-        )
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(job_details__posts__post_name_en__icontains=query)
-                | Q(job_details__posts__post_name_mr__icontains=query)
-                | Q(job_details__posts__post_name_hi__icontains=query)
-                | Q(job_details__posts__department_en__icontains=query)
-                | Q(job_details__posts__department_mr__icontains=query)
-                | Q(job_details__posts__department_hi__icontains=query)
-                | Q(job_details__posts__educational_qualification_en__icontains=query)
-                | Q(job_details__posts__educational_qualification_mr__icontains=query)
-                | Q(job_details__posts__educational_qualification_hi__icontains=query)
-        )))
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(faqs__question_en__icontains=query)
-                | Q(faqs__question_mr__icontains=query)
-                | Q(faqs__question_hi__icontains=query)
-                | Q(faqs__answer_en__icontains=query)
-                | Q(faqs__answer_mr__icontains=query)
-                | Q(faqs__answer_hi__icontains=query)
-        )))
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(important_dates__label_en__icontains=query)
-                | Q(important_dates__label_mr__icontains=query)
-                | Q(important_dates__label_hi__icontains=query)
-        )))
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(required_documents__name_en__icontains=query)
-                | Q(required_documents__name_mr__icontains=query)
-                | Q(required_documents__name_hi__icontains=query)
-                | Q(required_documents__description_en__icontains=query)
-                | Q(required_documents__description_mr__icontains=query)
-                | Q(required_documents__description_hi__icontains=query)
-                | Q(required_documents__instructions_en__icontains=query)
-                | Q(required_documents__instructions_mr__icontains=query)
-                | Q(required_documents__instructions_hi__icontains=query)
-        )))
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(photo_requirements__photo_size__icontains=query)
-                | Q(photo_requirements__photo_background__icontains=query)
-                | Q(photo_requirements__other_specifications__icontains=query)
-                | Q(photo_requirements__instructions_en__icontains=query)
-                | Q(photo_requirements__instructions_mr__icontains=query)
-                | Q(photo_requirements__instructions_hi__icontains=query)
-        )))
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(signature_requirements__signature_format__icontains=query)
-                | Q(signature_requirements__signature_size__icontains=query)
-                | Q(signature_requirements__other_specifications__icontains=query)
-                | Q(signature_requirements__instructions_en__icontains=query)
-                | Q(signature_requirements__instructions_mr__icontains=query)
-                | Q(signature_requirements__instructions_hi__icontains=query)
-        )))
-        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
-                Q(important_links__name_en__icontains=query)
-                | Q(important_links__name_mr__icontains=query)
-                | Q(important_links__name_hi__icontains=query)
-                | Q(important_links__action_text_en__icontains=query)
-                | Q(important_links__action_text_mr__icontains=query)
-                | Q(important_links__action_text_hi__icontains=query)
-        )))
         matching_posts = (
-            public_posts.filter(matches)
+            search_public_posts(public_posts, query)
             .select_related("category", "job_details")
             .only("title_en", "title_mr", "title_hi", "meta_keywords", "category__name_en",
                   "job_details__department", "job_details__designation", "published_at")
@@ -751,6 +695,8 @@ class AdminTags(APIView):
                 fields=["meta_keywords", "updated_at"],
                 batch_size=AdminTags.UPDATE_BATCH_SIZE,
             )
+            from .content_verification import carry_known_tag_revisions
+            carry_known_tag_revisions({post.pk: (post._previous_tag_revision, post.updated_at) for post in posts})
             posts.clear()
 
     def get(self, request):
@@ -785,6 +731,7 @@ class AdminTags(APIView):
                     elif not key:
                         updated.append(value)
 
+                post._previous_tag_revision = post.updated_at
                 post.meta_keywords = updated
                 post.updated_at = timezone.now()
                 updated_posts.append(post)
@@ -813,6 +760,7 @@ class AdminTags(APIView):
                 if updated == keywords:
                     continue
 
+                post._previous_tag_revision = post.updated_at
                 post.meta_keywords = updated
                 post.updated_at = timezone.now()
                 updated_posts.append(post)
@@ -825,9 +773,6 @@ class AdminTags(APIView):
 
 
 def annotate_admin_post_rows(queryset):
-    latest_published_number = PostVersion.objects.filter(
-        post_id=OuterRef(OuterRef("pk")), is_published=True
-    ).order_by("-version_number").values("version_number")[:1]
     latest_post_version_number = PostVersion.objects.filter(
         post_id=OuterRef("pk")
     ).order_by("-version_number").values("version_number")[:1]
@@ -838,11 +783,7 @@ def annotate_admin_post_rows(queryset):
     latest_published_for_post = PostVersion.objects.filter(
         post_id=OuterRef("pk"), is_published=True
     ).order_by("-version_number").values("version_number")[:1]
-    active_unpublished_revision = PostVersion.objects.filter(
-        post_id=OuterRef("pk"),
-        is_published=False,
-        version_number__gt=Subquery(latest_published_number),
-    )
+    active_unpublished_revision = pending_versions().filter(post_id=OuterRef("pk"))
 
     # Keep the distinct viewer aggregate independent of the wide post/detail
     # joins so PostgreSQL does not group every selected metadata column.
@@ -891,7 +832,7 @@ class AdminPostListing(APIView):
             row["revision_author_label"] = post.resolved_owner if post.resolved_revision_id in (None, post.owner_auth_id) else post.resolved_revision_author
             row["publisher_label"] = post.resolved_owner if post.resolved_publisher_id == post.owner_auth_id else post.resolved_publisher
             row["is_own"] = post.owner_auth_id == str(request.user.id)
-        enrich_post_rows(rows)
+        enrich_post_rows(rows, working=True)
         response = Response(rows)
         response["Cache-Control"] = "private, no-store"
         return response
@@ -989,6 +930,7 @@ class AdminContent(viewsets.ModelViewSet):
             serializer.instance = locked
             actor = str(self.request.user.id)
             before = PostWriteSerializer(locked).data
+            previous_revision = locked.updated_at
             old_major = post_pair(locked)[0]
             if locked.status == Post.Status.PUBLISHED:
                 baseline(locked, before, actor)
@@ -997,6 +939,8 @@ class AdminContent(viewsets.ModelViewSet):
             if post.status == Post.Status.PUBLISHED:
                 if not same_snapshot(before, snapshot):
                     publish_snapshot(post, snapshot, actor, timezone.now(), previous_major=old_major)
+                from .content_verification import carry_tag_only_verification
+                carry_tag_only_verification(post, previous_revision, before, snapshot)
             else:
                 save_draft(post, snapshot, actor)
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
@@ -1199,6 +1143,8 @@ class AdminPostVersionPublish(APIView):
             # PostWriteSerializer here needlessly rewrites every related job
             # row and can fail on legacy database constraints. Only apply the
             # snapshot again when publishing a revision of an existing post.
+            previous_revision = post.updated_at
+            previous_document = PostWriteSerializer(post).data if latest_published else None
             if latest_published:
                 # Older snapshots may contain null reverse one-to-one detail fields.
                 # Omit absent details as in draft validation; keep the stored snapshot intact.
@@ -1212,9 +1158,13 @@ class AdminPostVersionPublish(APIView):
             now, auth_id = timezone.now(), str(request.user.id)
             post.status, post.published_at, post.published_by_auth_id = Post.Status.PUBLISHED, now, auth_id
             post.save(update_fields=["status", "published_at", "published_by_auth_id", "updated_at"])
-            version = publish_snapshot(post, PostWriteSerializer(post).data, auth_id, now,
+            published_document = PostWriteSerializer(post).data
+            version = publish_snapshot(post, published_document, auth_id, now,
                                        author=version.created_by_auth_id, previous_major=previous_major,
                                        pair=(version.content_major, version.content_minor))
+            if previous_document is not None:
+                from .content_verification import carry_tag_only_verification
+                carry_tag_only_verification(post, previous_revision, previous_document, published_document)
             PostStatusHistory.objects.create(
                 post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                 changed_by_auth_id=auth_id, note=f"Published content version {version.version_number}.",
@@ -1255,6 +1205,15 @@ class AdminPostReview(APIView):
                 Post.objects.select_for_update(),
                 pk=post_id,
             )
+            if "expected_pending_version_number" in request.data:
+                expected = request.data["expected_pending_version_number"]
+                if (new_status != Post.Status.PUBLISHED or type(expected) is not int
+                        or expected <= 0 or post.status != Post.Status.PUBLISHED or not post.published_at):
+                    raise ValidationError({"detail": "Invalid edited publication request. Refresh the table."})
+                pending = pending_version(post)
+                if pending is None or pending.version_number != expected:
+                    raise ValidationError({"detail": "The pending revision changed. Refresh before publishing."})
+                return AdminPostVersionPublish().post(request, post_id, pending.pk)
             if (request.data.get("only_unpublished") is True
                     and new_status == Post.Status.PUBLISHED
                     and post.status == Post.Status.PUBLISHED):
@@ -2646,6 +2605,8 @@ class TrackWebsiteView(APIView):
         if len(visitor_id) > 128:
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
         route = path.split("?", 1)[0].split("#", 1)[0].rstrip("/")
+        if route in ("/admin/live", "/admin/terminal") or route.startswith(("/admin/live/", "/admin/terminal/")):
+            return Response({"tracked": False})
         if route == "/admin" or route.startswith("/admin/"):
             if IsPortalAdmin().has_permission(request, self):
                 # Keep only the top-level section, never draft slugs or object IDs.
@@ -2653,11 +2614,14 @@ class TrackWebsiteView(APIView):
                 allowed = {
                     "add-content", "add-post", "comments", "contact-messages",
                     "edit-post", "engagement", "preview", "questions", "reports",
-                    "statistics", "tags",
+                    "statistics", "tags", "achievements", "staff", "posts",
+                    "seo", "notifications", "vps-health", "inventory",
                 }
                 safe_path = "/admin"
                 if section:
                     safe_path += "/" + (section[0] if section[0] in allowed else "other")
+                if route in {"/admin/staff/review", "/admin/staff/statistics", "/admin/seo/content-audit", "/admin/seo/adsense-readiness", "/admin/seo/review"}:
+                    safe_path = route
                 ExcludedTrafficEvent.objects.create(
                     kind="admin", source="custom_admin",
                     identity_key=account_key(str(request.user.id)), path=safe_path,
@@ -2673,10 +2637,13 @@ class TrackWebsiteView(APIView):
                     "add-post", "edit-post", "submissions", "preview", "statistics",
                     "website-statistics", "achievements", "contact", "tags",
                     "comments", "questions", "reports", "seo", "content-hub",
+                    "editor", "revisions", "features", "post-statistics",
                 }
                 safe_path = "/staff"
                 if section:
                     safe_path += "/" + (section[0] if section[0] in allowed else "other")
+                if route in {"/staff/seo/content-audit", "/staff/seo/adsense-readiness", "/staff/seo/corrections"}:
+                    safe_path = route
                 ExcludedTrafficEvent.objects.create(
                     kind="staff", source="custom_staff",
                     identity_key=account_key(str(request.user.id)), path=safe_path,
@@ -3213,14 +3180,8 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
 
         identities = VisitorAnalytics()
         users_count = identities.users_count()
-        published_version_number = PostVersion.objects.filter(
-            post_id=OuterRef("pk"), is_published=True
-        ).order_by("-version_number").values("version_number")[:1]
-        edited_posts_count = Post.objects.filter(
-            status=Post.Status.PUBLISHED,
-            versions__is_published=False,
-            versions__version_number__gt=Subquery(published_version_number),
-        ).values("pk").distinct().count()
+        edited_posts_count = Post.objects.filter(status=Post.Status.PUBLISHED).filter(
+            Exists(pending_versions().filter(post_id=OuterRef("pk")))).count()
 
         return Response({
             "edited_posts_count": edited_posts_count,

@@ -1,0 +1,20 @@
+{
+  "name": "shivanyams-development",
+  "interface": {
+    "displayName": "ShivanyaMS Development"
+  },
+  "plugins": [
+    {
+      "name": "shivanyams",
+      "source": {
+        "source": "local",
+        "path": "./plugins/shivanyams"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

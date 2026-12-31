@@ -22,6 +22,7 @@ from .content_versions import (
 )
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
+from .import_run_progress import import_progress_response, start_import_progress
 from .indexnow import public_post_path, queue_indexnow
 from .models import (
     Category,
@@ -53,7 +54,7 @@ from .serializers import (
     RelatedPostSerializer,
 )
 from .staff_dashboard import PrivateStaffView, current_staff
-from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
+from .staff_management import PrivateAdminView, management_page_size, page_number
 from .workflow import (
     is_public_workflow_post,
     propagate_parent_publication,
@@ -223,6 +224,7 @@ def row(item, detail=False, names=None, targets=None, allow_comparison=False):
 def listing(request, queryset, *, admin=False):
     queryset = queryset.exclude(events__action="discard")
     page = page_number(request.query_params.get("page", "1"))
+    size = management_page_size(request)
     state = request.query_params.get("status", "all")
     if state not in ("all", "outdated", *STATUSES):
         raise ValidationError({"status": "Invalid submission status."})
@@ -248,10 +250,10 @@ def listing(request, queryset, *, admin=False):
         queryset = outdated
     elif state != "all":
         queryset = queryset.filter(status=state)
-    rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+    rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * size:page * size])
     names = author_names({item.author_auth_id: item.author_label for item in rows})
     targets = Post.objects.in_bulk([item.published_post_id or item.target_post_id for item in rows if item.published_post_id or item.target_post_id])
-    return Response({"page": page, "page_size": PAGE_SIZE, "total": queryset.count(), "counts": counts,
+    return Response({"page": page, "page_size": size, "total": queryset.count(), "counts": counts,
                      "rows": [row(item, names=names, targets=targets) for item in rows]})
 
 
@@ -307,18 +309,33 @@ class StaffSubmissions(PrivateStaffView):
 
 
 class StaffSubmissionImport(PrivateStaffView):
+    def get(self, request):
+        access(request, "posts.import")
+        return import_progress_response(request, "staff")
+
     @transaction.atomic
     def post(self, request):
         staff, _, categories = access(request, "posts.import")
+        progress = start_import_progress(request, "staff")
+        try:
+            return self.transfer(request, staff, categories, progress)
+        except Exception:
+            if progress:
+                progress.fail()
+            raise
+
+    def transfer(self, request, staff, categories, progress):
         upload = request.FILES.get("archive")
         validate_only = request.headers.get("X-Validate-Import") == "1"
-        data = read_import_archive(upload, max_posts=MAX_STAFF_IMPORT_POSTS) if upload is not None else request.data
+        data = read_import_archive(upload, max_posts=MAX_STAFF_IMPORT_POSTS, progress=progress) if upload is not None else request.data
         documents = data if isinstance(data, list) else [data]
         if (not documents or len(documents) > MAX_STAFF_IMPORT_POSTS
                 or len(json.dumps(documents, ensure_ascii=False).encode()) > MAX_IMPORT_BATCH_BYTES):
             raise ValidationError({"file": "Provide 1–100 posts, up to 40 MB."})
         rows = []
         seen = set()
+        if progress:
+            progress.update(0, len(documents), "processing")
         for document in documents:
             item = create_submission(request, document, staff, categories, source="zip" if upload is not None else "json")
             key = item.slug.casefold()
@@ -326,6 +343,10 @@ class StaffSubmissionImport(PrivateStaffView):
                 raise ValidationError({"slug": "Duplicate slug in batch."})
             seen.add(key)
             rows.append(row(item))
+            if progress:
+                progress.update(len(rows), len(documents), "processing")
+        if progress:
+            progress.update(len(rows), len(documents), "finalizing")
         if validate_only:
             transaction.set_rollback(True)
         return Response({"count": len(rows), "rows": rows}, status=200 if validate_only else 201)
@@ -436,12 +457,13 @@ class StaffRevisionTargets(PrivateStaffView):
         staff, grants, categories = access(request)
         if not any(value in grants for value in ("posts.edit_own", "posts.edit_others")):
             raise PermissionDenied("Edit permission is required.")
-        if set(request.query_params) - {"q", "page"}:
+        if set(request.query_params) - {"q", "page", "page_size"}:
             raise ValidationError({"filters": "Unsupported revision target filter."})
         term = request.query_params.get("q", "").strip()
         if len(term) > 200:
             raise ValidationError({"q": "Search is too long."})
         page = page_number(request.query_params.get("page", "1"))
+        size = management_page_size(request)
         scope = Q(pk__in=[])
         if "posts.edit_own" in grants:
             scope |= Q(owner_auth_id=staff.auth_user_id)
@@ -452,8 +474,8 @@ class StaffRevisionTargets(PrivateStaffView):
             posts = posts.filter(Q(title_en__icontains=term) | Q(slug__icontains=term))
         rows = list(posts.order_by("-updated_at", "-pk").values(
             "id", "title_en", "slug", "category__slug",
-        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"rows": rows, "page": page, "page_size": PAGE_SIZE, "total": posts.count()})
+        )[(page - 1) * size:page * size])
+        return Response({"rows": rows, "page": page, "page_size": size, "total": posts.count()})
 
 
 def visible_staff_post(staff, categories, pk):
@@ -607,7 +629,16 @@ class StaffSubmissionExport(PrivateStaffView):
     def get(self, request, pk):
         staff, _, categories = access(request, "posts.export")
         item = get_object_or_404(StaffSubmission, pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
-        return Response(item.document)
+        from .export_reports import fresh_document_reports
+        document = dict(item.document)
+        document["_reports"] = {
+            "submission_id": item.pk,
+            "category": item.category_slug,
+            **fresh_document_reports(item.category_slug, document["post"]),
+        }
+        response = Response(document)
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class StaffRevisionSource(PrivateStaffView):
@@ -671,6 +702,7 @@ class StaffSubmissionDetail(PrivateStaffView):
         checked_revision(request, item)
         action = request.data.get("action")
         validate_import = action == "validate_import"
+        importing = action == "import"
         if action in ("import", "validate_import"):
             if "posts.import" not in grants:
                 raise PermissionDenied("Import permission is required.")
@@ -722,10 +754,13 @@ class StaffSubmissionDetail(PrivateStaffView):
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
                 if validate_import:
-                    return Response({"id": item.pk, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "category": category.slug, "revision": item.revision})
+                    return Response({"id": item.pk, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "category": category.slug, "revision": item.revision, "action": "unchanged" if item.document == document else "replace"})
                 # Identical saves are not content revisions or workflow events.
                 if item.document == document:
-                    return Response(row(item, True))
+                    result = row(item, True)
+                    if importing:
+                        result["action"] = "unchanged"
+                    return Response(result)
                 # Autosave changes the working document and workflow revision, not its content label.
                 item.document = document
                 item.title = writer.validated_data["title_en"]

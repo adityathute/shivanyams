@@ -1,4 +1,5 @@
 import ManagementLayout from "@/components/admin/ManagementLayout";
+import "../admin/management-compact.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 

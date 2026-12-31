@@ -43,3 +43,14 @@ test("admin summaries retain status counts and views independently of activity",
   assert.deepEqual(summarizeAdminPosts(rows), { published: 1, drafts: 1, review: 1, views: 12 });
   assert.deepEqual(summarizeAdminPosts([]), { published: 0, drafts: 0, review: 0, views: 0 });
 });
+
+ test("post ID search accepts plain and prefixed IDs and preserves filters and numeric text search", () => {
+  const timestamp = (post: typeof rows[number]) => post.updated;
+  for (const search of ["2", "#2", " 002 ", "#002"]) {
+    assert.deepEqual(rows.filter(createAdminPostFilter({...defaults,search},timestamp)).map(post=>post.id),[2]);
+    assert.equal(rows.filter(createAdminPostFilter({...defaults,search,status:"published"},timestamp)).length,0);
+  }
+  const numbered = {...rows[0],title_en:"Recruitment 2026"};
+  assert.equal(createAdminPostFilter({...defaults,search:"2026"},timestamp)(numbered),true);
+  assert.equal(rows.filter(createAdminPostFilter({...defaults,search:"999999"},timestamp)).length,0);
+});

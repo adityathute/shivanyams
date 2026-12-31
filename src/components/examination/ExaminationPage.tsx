@@ -38,6 +38,7 @@ import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 import { priorityBadge } from "../portal/utils/priority-listing";
 import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 
 export function ExaminationPage() {
   useRefreshPortalDataOnMount();
@@ -160,6 +161,7 @@ export function ExaminationPage() {
                     />
                     <span className="update-title">
                       {getLocalizedPostTitle(item, language)}
+                      <FreshPostBadge item={item} language={language} />
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                     {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}

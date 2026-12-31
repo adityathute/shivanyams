@@ -292,7 +292,7 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.admin-posts-total span {
+.admin-posts-total > span {
   color: #748299;
   font-size: 12px;
   font-weight: 650;
@@ -321,9 +321,7 @@
   padding: 5px 12px;
   height: 40px;
 }
-.shivanya-select-arrow{
-  top: 20px;
-}
+/* SDK Select uses its own relative vertical centering for every control height. */
 .admin-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -1380,7 +1378,7 @@
 
 
 /* Category badges in the admin posts table reuse the portal category palette. */
-.admin-post-table .admin-category-badge {
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1397,20 +1395,20 @@
 }
 
 /* Use lightweight outlined category badges: no filled backgrounds. */
-.admin-post-table .admin-category-badge {
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge {
   background: transparent !important;
   font-weight: 700;
 }
 
-.admin-post-table .admin-category-badge.job { color: #2563eb; }
-.admin-post-table .admin-category-badge.scheme { color: #059669; }
-.admin-post-table .admin-category-badge.exam,
-.admin-post-table .admin-category-badge.examination { color: #4f46e5;}
-.admin-post-table .admin-category-badge.result { color: #7c3aed; }
-.admin-post-table .admin-category-badge.admit { color: #0891b2;}
-.admin-post-table .admin-category-badge.guide { color: #d97706; }
-.admin-post-table .admin-category-badge.video { color: #dc2626; }
-.admin-post-table .admin-category-badge.tool { color: #4b5563; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.job { color: #2563eb; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.scheme { color: #059669; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.exam,
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.examination { color: #4f46e5;}
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.result { color: #7c3aed; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.admit { color: #0891b2;}
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.guide { color: #d97706; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.video { color: #dc2626; }
+:is(.admin-post-table,.admin-content-audit .audit-post-table) .admin-category-badge.tool { color: #4b5563; }
 
 
 /* Admin post activity, latest update and expanded filters. */
@@ -1719,7 +1717,7 @@
     gap: 4px;
     padding: 8px 4px;
   }
-  .admin-post-panel .admin-toolbar-actions .admin-posts-total span {
+  .admin-post-panel .admin-toolbar-actions .admin-posts-total > span {
     font-size: 11px;
     line-height: 1.3;
   }
@@ -3405,7 +3403,9 @@ dialog.admin-post-import-dialog[open] {
   overflow: hidden;
 }
 dialog.admin-post-import-dialog::backdrop {
-  background: rgba(15, 23, 42, .48);
+  background: rgba(15, 23, 42, .44);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
 }
 
 /* Post import: scoped layout around shared SDK controls. */
@@ -3456,7 +3456,7 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 /* Match the import trigger to the existing dashboard toolbar controls. */
-.admin-dashboard-header-actions .admin-post-import-trigger.shivanya-button {
+:is(.admin-dashboard-header-actions,.admin-posts-header-actions) .admin-post-import-trigger.shivanya-button {
   box-sizing: border-box;
   height: 40px;
   min-height: 40px;
@@ -3469,7 +3469,7 @@ dialog.admin-post-import-dialog::backdrop {
   letter-spacing: normal;
   gap: 8px;
 }
-.admin-dashboard-header-actions .admin-post-import-trigger .shivanya-button-content {
+:is(.admin-dashboard-header-actions,.admin-posts-header-actions) .admin-post-import-trigger .shivanya-button-content {
   font: inherit;
   letter-spacing: normal;
 }
@@ -3648,6 +3648,23 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 .admin-selection-actions .admin-refresh-button { display: inline-flex; align-items: center; gap: 6px; }
+.admin-selection-actions [data-bulk-action] { transition: border-color 180ms ease, background-color 180ms ease; }
+.admin-selection-actions [data-bulk-action] > svg { transition: color 180ms ease; }
+.admin-selection-actions [data-bulk-action="csv"], .admin-selection-actions [data-bulk-action="activate"] { --bulk-action-color: #16a34a; }
+.admin-selection-actions [data-bulk-action="json"] { --bulk-action-color: #2563eb; }
+.admin-selection-actions [data-bulk-action="deactivate"] { --bulk-action-color: #d97706; }
+.admin-selection-actions [data-bulk-action="publish"] { --bulk-action-color: #9333ea; }
+.admin-selection-actions [data-bulk-action="delete"] { --bulk-action-color: #dc2626; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="csv"], [data-theme="dark"] .admin-selection-actions [data-bulk-action="activate"] { --bulk-action-color: #4ade80; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="json"] { --bulk-action-color: #60a5fa; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="deactivate"] { --bulk-action-color: #fbbf24; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="publish"] { --bulk-action-color: #c084fc; }
+[data-theme="dark"] .admin-selection-actions [data-bulk-action="delete"] { --bulk-action-color: #f87171; }
+.admin-selection-actions [data-bulk-action]:enabled:is(:hover,:focus-visible) { border-color: var(--bulk-action-color); background-color: color-mix(in srgb, var(--bulk-action-color) 7%, var(--shivanya-color-background, #fff)); }
+.admin-selection-actions [data-bulk-action]:enabled:is(:hover,:focus-visible) > svg { color: var(--bulk-action-color); }
+@media (prefers-reduced-motion: reduce) {
+  .admin-selection-actions [data-bulk-action], .admin-selection-actions [data-bulk-action] > svg { transition: none; }
+}
 .admin-post-table.admin-post-table-stable { min-width: 1280px; }
 
 /* Keep selection labels and per-post actions on a single line. */
@@ -4203,14 +4220,40 @@ dialog.admin-post-import-dialog::backdrop {
 .staff-version-status-note { font-size:11px; color:var(--shivanya-color-text-secondary,#64748b); line-height:1.4; margin:0; }
 .admin-status.status-changes_requested { background:#fff5df; color:#946200; }
 
-.revision-history-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(15,23,42,.48); }
-.revision-history-panel { width:min(900px,100%); max-height:85dvh; overflow:auto; background:var(--shivanya-color-surface,#fff); color:var(--shivanya-color-text,#1b304d); padding:20px; border-radius:12px; display:grid; gap:12px; }
-.revision-history-header,.revision-history-row { display:flex; align-items:center; gap:10px; justify-content:space-between; }
-.revision-history-row { border-bottom:1px solid #e5e7eb; padding:10px 0; flex-wrap:wrap; }
-.revision-history-row>div { flex:1; min-width:140px; }
-.revision-history-row small { display:block; margin-top:4px; }
-.revision-history-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.revision-history-compare pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; padding:10px; border:1px solid #e5e7eb; }
+/* Version history uses the same surface hierarchy as the individual audits. */
+.revision-history-panel{--rh-card:#fff;--rh-bg:#e9eef5;--rh-border:#d4dde8;--rh-red:#991b1b;--rh-red-bg:#fef2f2;--rh-red-border:#fecaca;--rh-green:#166534;--rh-green-bg:#f0fdf4;--rh-green-border:#bbf7d0;box-sizing:border-box;width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:88dvh;margin:auto;padding:0;border:1px solid var(--rh-border);border-radius:14px;background:var(--rh-card);color:var(--shivanya-color-text,#1b304d);overflow:hidden}
+[data-theme="dark"] .revision-history-panel{--rh-card:#263447;--rh-bg:#172233;--rh-border:#435268;--rh-red:#fecaca;--rh-red-bg:#452525;--rh-red-border:#854343;--rh-green:#bbf7d0;--rh-green-bg:#183a2b;--rh-green-border:#38674b}
+.revision-history-panel[open]{display:flex;flex-direction:column}
+.revision-history-panel::backdrop{background:rgba(15,23,42,.48);backdrop-filter:blur(6px)}
+.revision-history-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--rh-border);flex-shrink:0}
+.revision-history-header h2{margin:4px 0 0;font-size:20px;line-height:1.3}
+.revision-history-body{display:flex;flex-direction:column;gap:12px;padding:12px;overflow:auto;min-height:0;background:var(--rh-bg);scrollbar-gutter:stable}.revision-history-body>*{flex-shrink:0;min-width:0}
+.revision-history-search{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:36px;background:var(--rh-card);border:1px solid var(--rh-border);border-radius:8px}
+.revision-history-search:focus-within{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb22}
+.revision-history-search input{flex:1;min-width:0;width:100%;padding:8px 0;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:inherit;font:inherit;font-size:12px}
+.revision-history-list{display:grid;gap:12px}
+.revision-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--rh-border);border-radius:8px;background:var(--rh-card);min-width:0}
+.revision-history-meta{display:grid;gap:4px;min-width:0;flex:1;overflow-wrap:anywhere}
+.revision-history-version{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.revision-history-status{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--rh-bg)}
+.revision-history-status[data-published="true"]{background:var(--rh-green-bg);color:var(--rh-green)}
+.revision-history-meta small{font-size:12px;line-height:1.4}
+.revision-history-actions{display:flex;gap:8px;align-items:center}
+.revision-history-actions .portal-preview-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid var(--rh-border);border-radius:7px;background:var(--rh-card);color:inherit;text-decoration:none;font:inherit;font-size:12px;font-weight:600;box-sizing:border-box;cursor:pointer}
+.revision-history-actions .portal-preview-button:hover{border-color:#2563eb;color:#2563eb}
+.revision-history-actions .portal-preview-button:disabled{opacity:.55;cursor:not-allowed}
+.revision-history-comparison{display:grid;gap:12px;padding:12px;background:var(--rh-card);border:1px solid var(--rh-border);border-radius:8px;min-width:0}
+.revision-history-comparison :is(h3,p){margin:0}
+.revision-history-comparison h3{font-size:15px}
+.revision-history-comparison p{font-size:12px}
+.revision-history-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.revision-history-difference{display:grid;gap:8px;min-width:0;font-size:12px}
+.revision-history-compare :is(pre,small){box-sizing:border-box;margin:0;padding:8px;border:1px solid;border-radius:7px;min-width:0}
+.revision-history-compare pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font:inherit;font-size:12px;line-height:1.5}
+.revision-history-compare .revision-before{color:var(--rh-red);background:var(--rh-red-bg);border-color:var(--rh-red-border)}
+.revision-history-compare .revision-after{color:var(--rh-green);background:var(--rh-green-bg);border-color:var(--rh-green-border)}
+@media(max-width:700px){.revision-history-panel{max-height:90dvh}.revision-history-body,.revision-history-list{gap:8px}.revision-history-row{display:grid;gap:8px;padding:10px}.revision-history-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.revision-history-actions>.portal-preview-button:only-child{grid-column:1/-1}.revision-history-actions .portal-preview-button{width:100%;min-height:34px}.revision-history-compare{gap:8px}}
+
 
 /* Dashboard-only desktop alignment; preserve the established mobile grid. */
 .admin-dashboard-desktop-break { display: none; }
@@ -4251,9 +4294,40 @@ dialog.admin-post-import-dialog::backdrop {
 /* Shared post and website SEO audit design. */
 .seo-audit-score-button { display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;padding:2px;border-radius:50%;cursor:pointer;vertical-align:middle;color:inherit; }
 .seo-audit-score-button:hover { background:var(--shivanya-color-surface-hover,#eef2f7); }
+/* Keep the hover surface on the ring, not around the stale caption. */
+.admin-management-table .seo-audit-score-button {
+  display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:0; padding:0; border:0; border-radius:8px; background:transparent;
+  min-width:48px; box-shadow:none; vertical-align:middle;
+}
+.admin-management-table .seo-audit-score-button:hover,
+.admin-management-table .seo-audit-score-button:active {
+  background:transparent; box-shadow:none;
+}
+.admin-management-table .seo-audit-score-button .admin-table-seo {
+  border-radius:50%; transition:background-color 150ms ease;
+}
+.admin-management-table .seo-audit-score-button:hover .admin-table-seo {
+  background:color-mix(in srgb,currentColor 8%,transparent);
+}
+.admin-management-table .admin-audit-stale-label {
+  display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  font-size:10px; font-weight:500; line-height:12px; white-space:nowrap;
+  color:#b45309; margin:0; padding:0;
+}
+.admin-management-table .admin-audit-stale-label svg {
+  display:block; width:10px; height:10px; flex:none;
+}
+.admin-management-table .seo-audit-score-button:hover .admin-audit-stale-label {
+  text-decoration:underline; text-underline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .admin-management-table .seo-audit-score-button .admin-table-seo { transition:none; }
+}
+
 .seo-audit-score-button:focus-visible,.seo-audit-count:focus-visible,.seo-audit-tabs button:focus-visible { outline:2px solid #075be8;outline-offset:2px; }
 .seo-audit-dialog { width:min(900px,calc(100vw - 32px));max-width:none;max-height:90dvh;padding:0;border:1px solid var(--admin-border,#e0e5ec);border-radius:14px;background:var(--shivanya-color-surface,#fff);color:var(--shivanya-color-text,#1b304d);box-shadow:0 24px 80px rgba(15,23,42,.24);overflow:hidden;margin:auto; }
-.seo-audit-dialog::backdrop { background:rgba(15,23,42,.55); }
+.seo-audit-dialog::backdrop { background:rgba(15,23,42,.55); backdrop-filter:blur(6px); }
 .seo-audit-modal-layout { display:flex;flex-direction:column;max-height:90dvh;min-width:0; }
 .seo-audit-modal-header,.seo-audit-modal-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;flex-shrink:0; }
 .seo-audit-modal-header { border-bottom:1px solid var(--admin-border,#e0e5ec); }
@@ -4433,6 +4507,7 @@ dialog.admin-post-import-dialog::backdrop {
 }
 .seo-audit-dialog .shivanya-select-sm,
 .seo-website-panel .shivanya-select-sm { padding-right:30px; }
+
 
 .seo-dashboard-layout { display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:16px;min-width:0; }
 .seo-dashboard-layout .admin-topbar,.seo-dashboard-layout .admin-post-panel { margin:0;min-width:0; }
@@ -4822,3 +4897,124 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .management-route .admin-page .admin-refresh-button > svg {
   display:block; flex-shrink:0; align-self:center; margin-block:0; vertical-align:middle;
 }
+
+/* Native Admin controls retain neutral keyboard focus.
+   SDK text fields own their focus treatment (container or textarea), including validation states. */
+.management-route[data-workspace="admin"] { --admin-keyboard-focus:#075be8; }
+[data-theme="dark"] .management-route[data-workspace="admin"] { --admin-keyboard-focus:#93c5fd; }
+.management-route[data-workspace="admin"] :is(a,button,input,textarea,select,[tabindex]):focus:not(:focus-visible) { outline:none!important; }
+.management-route[data-workspace="admin"] :is(input,textarea,select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input)):focus { box-shadow:none!important; border-color:var(--admin-border,var(--shivanya-color-border,#dfe6ee))!important; }
+.management-route[data-workspace="admin"] :is(a,button,input,textarea,[tabindex]):not(select):not(:where(.shivanya-input, .shivanya-password > input, .shivanya-number-main > input, .shivanya-textarea)):not(:where(.portal-topbar-search input,.portal-topbar-search-mobile-panel input,.search-query-summary input,.post-editor-tags-input input,.seo-audit-search-box input,.revision-history-search input)):focus-visible { outline:1px solid var(--admin-keyboard-focus)!important; outline-offset:2px!important; }
+/* Do not give native selects an outer focus outline. Match SDK specificity
+   and use only the existing border for keyboard focus. */
+.management-route[data-workspace="admin"] :is(select,select.shivanya-select):focus { outline:none!important; outline-offset:0!important; box-shadow:none!important; }
+.management-route[data-workspace="admin"] :is(select,select.shivanya-select):focus-visible { border-color:var(--admin-keyboard-focus)!important; }
+.management-route[data-workspace="admin"] .command-traffic-chart svg g[tabindex]:focus { outline:none!important; }
+.management-route[data-workspace="admin"] .command-traffic-chart svg g[tabindex]:focus-visible .command-traffic-highlight { stroke:var(--admin-keyboard-focus); stroke-width:1.5; stroke-dasharray:3 2; stroke-opacity:1; }
+
+/* Post Management has four primary controls, in source order on every screen. */
+.management-route .admin-posts-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:stretch; gap:8px; min-width:0; }
+.management-route .admin-posts-header-actions > :is(button,a,span) { order:0; min-height:40px; }
+.management-route .admin-posts-header-actions > .admin-selection-placeholder-button { width:124px; }
+@media(max-width:767px) {
+ .management-route .admin-posts-header-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+ .management-route .admin-posts-header-actions > :is(button,a,span) { box-sizing:border-box; width:100%; min-width:0; min-height:44px; }
+}
+
+/* Shared post counters: keep the animated number separate from the muted label. */
+.management-route .admin-post-panel .admin-toolbar-actions .admin-posts-total{gap:8px;border-color:var(--shivanya-color-border,#dce3ec);border-radius:8px;background:var(--shivanya-color-background,#fff)}
+.management-route .admin-posts-total>strong{display:inline-flex;align-items:center;justify-content:center;min-width:3ch;flex:0 0 auto;color:#111111;font-size:18px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums}
+.management-route .admin-posts-total>strong :is(span,b){color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+.management-route .admin-posts-total>span{color:var(--shivanya-color-text-secondary,#64748b);font-size:12px;font-weight:600}
+[data-theme="dark"] .management-route .admin-posts-total>strong,.management-route[data-theme="dark"] .admin-posts-total>strong{color:var(--shivanya-color-text-primary,#f8fafc)}
+.management-route .admin-posts-header-actions .admin-post-import-trigger.shivanya-button{font-size:12px;font-weight:700;line-height:1;gap:8px}
+.management-route .admin-posts-header-actions .admin-post-import-trigger .shivanya-button-content{font:inherit;letter-spacing:normal}
+@media(max-width:767px){
+ .management-route .admin-posts-header-actions>.admin-post-import-trigger.shivanya-button{height:44px;min-height:44px;padding:8px}
+ .management-route .admin-post-panel .admin-toolbar-actions .admin-posts-total{gap:4px}
+ .management-route .admin-posts-total>span{font-size:11px;line-height:1.3}
+}
+
+/* Sortable management columns; preserve score buttons and table geometry. */
+:is(.admin-management-table,.admin-content-audit .audit-post-table) th .admin-post-sort-header{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:3px;min-width:0;max-width:100%;padding:4px 2px;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;line-height:1.25;cursor:pointer}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header svg{display:block;flex:0 0 14px;width:14px;height:12px;color:#8290a4}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header[data-active="true"],:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header:hover{color:#175cd3;background:#2563eb0a}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header[data-active="true"] svg{color:currentColor}
+:is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+[data-theme="dark"] :is(.admin-management-table,.admin-content-audit .audit-post-table) .admin-post-sort-header:is(:hover,[data-active="true"]){color:#93c5fd}
+@media(max-width:767px){:is(.admin-management-table,.admin-content-audit .audit-post-table) th .admin-post-sort-header{min-height:40px}}
+
+/* Independent individual audit workspaces, using the existing management theme. */
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){width:min(960px,calc(100vw - 32px));border-radius:16px;}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-header{padding:12px;background:var(--shivanya-color-surface,#fff)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body{background:var(--shivanya-color-background,#f8fafc)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-post-meta{padding:16px;border:1px solid var(--admin-border,#e0e5ec);border-radius:10px;background:var(--shivanya-color-surface,#fff)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-footer{justify-content:space-between;background:var(--shivanya-color-surface,#fff)}
+@media(prefers-reduced-motion:no-preference){.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog)[open]{animation:individual-audit-enter .18s ease-out}@keyframes individual-audit-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}
+@media(max-width:700px){.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){width:calc(100% - 16px);border-radius:12px}.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-header{padding:12px}.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-footer{display:flex}}
+
+/* Individual audit surfaces and consistent 12px layout rhythm. */
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog){--individual-audit-card:#fff;--individual-audit-soft:#e9eef5;--individual-audit-nested:#f0f3f8;--individual-audit-border:#d4dde8}
+[data-theme="dark"] .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog),.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog)[data-theme="dark"]{--individual-audit-card:var(--shivanya-color-surface,#263447);--individual-audit-soft:#172233;--individual-audit-nested:#1c293a;--individual-audit-border:#435268}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body{display:flex;flex-direction:column;gap:12px;padding:12px;background:var(--individual-audit-soft)!important}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body>*{flex-shrink:0;min-width:0;margin-block:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body{scrollbar-gutter:stable;box-sizing:border-box}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body::-webkit-scrollbar-track{background:var(--individual-audit-soft)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-summary,.seo-audit-count,.seo-audit-check,.seo-compact-score,.seo-search-preview,.seo-audit-note,.seo-other-improvements,.seo-audit-tabs button,.seo-audit-search-box,.seo-language-static){background:var(--individual-audit-card)!important;border-color:var(--individual-audit-border)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-summary,.seo-audit-check,.seo-search-preview,.seo-audit-post-meta,.seo-other-improvements){padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-summary,.seo-audit-count-grid,.seo-audit-filters,.seo-grouped-field,.seo-compact-score,.seo-search-preview,.seo-audit-note,.seo-workspace-tabs){margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-post-meta,.seo-audit-post-meta>div,.seo-audit-summary,.seo-audit-summary-copy,.seo-audit-count-grid,.seo-audit-count,.seo-audit-filters,.seo-audit-tabs,.seo-audit-search,.seo-audit-results,.seo-audit-check-head,.seo-grouped-field,.seo-grouped-rule,.seo-inline-edit,.seo-inline-field,.seo-inline-field-meta,.seo-search-preview,.seo-compact-score,.seo-audit-disclosure>summary,.content-audit-evidence,.cae-metrics,.cae-metrics>div,.cae-findings,.cae-card,.cae-tag-group,.cae-tag-list,.cae-extra,.cae-correction-list,.cae-correction-list>li,.cae-issue-list){gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-checks,.seo-audit-check){display:grid;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence{--cae-surface:var(--individual-audit-card);--cae-soft:var(--individual-audit-nested);--cae-border:var(--individual-audit-border);background:var(--individual-audit-soft)!important;margin:0;padding:0;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence :is(.cae-metrics,.cae-findings){background:transparent!important;margin:0;padding:0;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence>.cae-muted{margin:0;padding:12px;border:1px solid var(--individual-audit-border);border-radius:8px;background:var(--individual-audit-card)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body :is(.seo-audit-checks,.seo-audit-results,.seo-audit-count-grid,.seo-audit-filters,.seo-workspace-tabs,.seo-audit-search){background:transparent;margin:0;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body>.admin-error{margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-check-head>div{margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body .seo-inline-edit{margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-modal-body .seo-search-preview h4{margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence :is(.cae-metrics>div,.cae-card){background:var(--individual-audit-card)!important}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence :is(.cae-extra>div,.cae-correction-list>li,.cae-tag-list>span,.cae-card h4 span){background:var(--individual-audit-nested)!important}
+/* Avoid nested white-on-white cards; the report itself is a neutral layout wrapper. */
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-current-value{background:var(--individual-audit-nested)!important;border-color:var(--individual-audit-border);padding:12px;display:grid;gap:8px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) :is(.seo-audit-check p,.seo-current-value p,.seo-inline-edit,.seo-audit-check h4){margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-grouped-rule{background:var(--individual-audit-nested);border:1px solid var(--individual-audit-border);border-radius:8px;padding:12px;margin-top:12px;gap:8px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-disclosure>summary{padding:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-other-improvements{border:1px solid var(--individual-audit-border);border-radius:9px;margin:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-other-improvements[open]>.seo-audit-checks{margin-top:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-other-improvements .seo-audit-check{background:var(--individual-audit-nested)!important}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-other-improvements .seo-current-value{background:var(--individual-audit-card)!important}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-check-head>div{display:grid;gap:4px;min-width:0}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .seo-audit-check.content-quality-findings{padding:0;margin:0;border:0;border-radius:0;background:var(--individual-audit-soft)!important;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-quality-findings>.seo-audit-check-head{background:var(--individual-audit-card)!important;gap:12px;border-color:var(--individual-audit-border)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics{display:flex;flex-wrap:wrap;gap:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics>div{flex:1 1 135px;min-width:0;gap:12px;padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics dd{overflow-wrap:anywhere}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-card{padding:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-card h4{padding-bottom:12px}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-extra>div{padding:12px;border:1px solid var(--individual-audit-border)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics dd{font-size:15px;line-height:1.35}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;align-content:start}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>:first-child{grid-row:auto}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings>.cae-tags{grid-column:1/-1}
+@media(max-width:700px){
+  .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-metrics>div{flex-basis:calc(50% - 6px)}
+  .seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .content-audit-evidence .cae-findings{grid-template-columns:minmax(0,1fr)}
+}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:12px;padding:12px;background:var(--individual-audit-card)}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>:is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;flex:0 0 auto;white-space:nowrap}
+.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>.individual-audit-recheck{margin-inline-end:auto}
+.individual-audit-actions svg{flex-shrink:0}
+@media(max-width:700px){.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>:is(button,a){flex:1 1 0;min-width:0;min-height:44px;padding:6px 2px;font-size:11px;white-space:normal;line-height:1.25;text-align:center;gap:4px}.seo-audit-dialog:is(.individual-seo-dialog,.individual-content-dialog) .individual-audit-actions>.individual-audit-recheck{margin-inline-end:0}.individual-audit-actions svg{width:14px;height:14px}}
+
+/* Version comparison shares import review markup and keeps controls in view. */
+.revision-history-compare-sticky{position:sticky;top:0;z-index:2;box-shadow:0 3px 8px #0000000c}
+.revision-history-diffs .post-import-review-section{padding-top:8px}
+.revision-history-diffs .post-import-review-values>div{background:color-mix(in srgb,var(--rh-card) 94%,var(--rh-red));border-color:var(--rh-border);color:inherit}
+.revision-history-diffs .post-import-review-values>.revision-after{background:color-mix(in srgb,var(--rh-card) 94%,var(--rh-green))}
+.revision-history-diffs .revision-before>small{color:var(--rh-red);font-weight:650}
+.revision-history-diffs .revision-after>small{color:var(--rh-green);font-weight:650}
+.revision-history-diffs .post-import-review-values pre{color:inherit;font-size:12px;line-height:1.5}
+.revision-history-diffs [data-kind="modified"]{color:#2563eb}
+[data-theme="dark"] .revision-history-diffs [data-kind="modified"]{color:#93c5fd}
+@media(max-width:700px){.revision-history-compare-sticky{padding:10px;gap:8px}.revision-history-diffs .post-import-review-values{grid-template-columns:repeat(2,minmax(0,1fr))}}

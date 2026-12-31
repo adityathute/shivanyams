@@ -11,15 +11,19 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { ManagementPageSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { TAGS_PAGE_SIZE, TagsRowsSkeleton, TagsPaginationSkeleton } from "@/components/admin/TagsLoadingSkeleton";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, ConfirmDialog, Modal, RefreshIcon, Select, TagIcon } from "shivanya-ui";
+import { ArrowLeftIcon, ConfirmDialog, Modal, Select, TagIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber, slugify } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -45,8 +49,8 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
   const [editName, setEditName] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [animationKey, setAnimationKey] = useState(0);
-  const pageSize = 15;
+  const [hasLoadedTags, setHasLoadedTags] = useState(false);
+  const [pageSize,setPageSize]=useState(TAGS_PAGE_SIZE);
 
   const loadTagsData = useCallback(async () => {
     try {
@@ -55,7 +59,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
       if (!response.ok) throw new Error(payload.detail || `Unable to load tags (${response.status}).`);
       setTags(Array.isArray(payload) ? payload : (Array.isArray(payload.tags) ? payload.tags : []));
       setReadOnly(staff && payload.read_only !== false);
-      setAnimationKey((value) => value + 1);
+      setHasLoadedTags(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load tags.");
     } finally {
@@ -78,6 +82,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
     setPreviousLoad([isAdmin]);
     if (isAdmin) {
       setLoadingTags(true);
+      setHasLoadedTags(false);
       setError("");
     }
   }
@@ -180,44 +185,43 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
     }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <ManagementPageSkeleton kind="tags" staff={staff}/>;
   if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-tags-page">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div>
             <span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span>
             <h1>Manage Tags</h1>
             <p>Rename or delete tags used across jobs, schemes, articles and other content.</p>
           </div>
           <div className="admin-top-actions admin-tags-header-actions">
-            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadTags()} disabled={loadingTags}>
-              <RefreshIcon size={16} />
-              <span>Refresh</span>
-            </button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
           </div>
         </header>
 
-        <section className="admin-post-panel admin-tags-panel">
+        <section className="admin-post-panel admin-tags-panel" aria-busy={loadingTags}>
           <div className="admin-panel-heading admin-tags-panel-heading">
-            <div>
+            <div className="admin-tags-heading-copy">
               <h2><TagIcon size={18} /> All tags</h2>
               <p>{staff ? "Changes apply only to permitted published posts." : "Changes apply to every post using the tag."}</p>
             </div>
-            <div className="admin-tags-total" aria-label={`${tags.length} total tags`}>
-              <strong><AnimatedNumber value={tags.length} replayKey={animationKey} /></strong>
-              <span>Total tags</span>
+            <div className="admin-tags-total" aria-label={loadingTags && !hasLoadedTags ? "Loading total tags" : `${tags.length} total tags`}>
+              <strong>{loadingTags && !hasLoadedTags ? <ManagementBone width="5ch" height="18px"/> : <AnimatedNumber value={tags.length} fromCurrent/>}</strong>
+              <span className="admin-tags-label-desktop">Total tags</span><span className="admin-tags-label-mobile">Total</span>
             </div>
+            <button type="button" aria-label="Refresh tags" title="Refresh tags" className="admin-secondary-button admin-tags-refresh" onClick={() => void loadTags()} disabled={loadingTags} aria-busy={loadingTags}>
+              <RefreshGlyph size={16} spinning={loadingTags}/>
+            </button>
           </div>
 
           <div className="admin-filters admin-tags-filters">
-            <input
+            <ManagementSearch
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onValueChange={value=> setSearch(value)}
               placeholder="Search tags..."
               aria-label="Search tags"
             />
@@ -238,8 +242,8 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
 
           {error && !editingTag && deleteTarget === null ? <div className="admin-error" role="alert">{error}</div> : null}
 
-          {loadingTags ? (
-            <AdminLoadingSkeleton />
+          {loadingTags && !hasLoadedTags ? (
+            <TagsRowsSkeleton readOnly={readOnly}/>
           ) : visibleTags.length ? (
             <div className="admin-table-wrap admin-tags-table-wrap">
               <table className="admin-post-table admin-tags-table">
@@ -275,13 +279,11 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
             <div className="admin-empty">{search.trim() ? "No tags match your search." : "No tags are available yet."}</div>
           )}
 
-          {!loadingTags && filteredTags.length > 0 ? (
+          {loadingTags && !hasLoadedTags ? <TagsPaginationSkeleton/> : filteredTags.length > 0 ? (
             <div className="admin-table-footer">
-              <span>Showing {firstTag}–{lastTag} of {formatCompactNumber(filteredTags.length)} tags</span>
+              <span>{firstTag}–{lastTag} of {filteredTags.length} results</span>
               <div className="admin-pagination">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
-                <span>Page {page} of {pageCount}</span>
-                <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+                <ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/>
               </div>
             </div>
           ) : null}

@@ -13,5 +13,5 @@ test("exact #ID search respects all existing filters", () => {
   );
   assert.deepEqual(posts.filter(filter("#12")).map(post => post.id), [12]);
   assert.deepEqual(posts.filter(filter("#12", "guides")), []);
-  assert.deepEqual(posts.filter(filter("12")).map(post => post.id), [124]);
+  assert.deepEqual(posts.filter(filter("12")).map(post => post.id), [12, 124]);
 });

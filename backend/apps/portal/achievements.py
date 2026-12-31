@@ -33,6 +33,7 @@ from .models import (
 from .permissions import IsPortalAdmin
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff
+from .staff_management import management_page_size
 from .statistics_auth import auth_statistics
 
 
@@ -83,14 +84,14 @@ def history_filters(request, scope):
 
 class Achievements(PrivateStaffView):
     def get(self, request):
-        if set(request.query_params) - {"scope", "owner", "page", "category", "q", "month"}:
+        if set(request.query_params) - {"scope", "owner", "page", "page_size", "category", "q", "month"}:
             raise ValidationError("Unsupported filters.")
         admin, scope, owner = authorized_scope(request, self)
         category, term, month = history_filters(request, scope)
         raw_page = request.query_params.get("page", "1")
         if not raw_page.isascii() or not raw_page.isdecimal() or len(raw_page) > 6 or not 1 <= int(raw_page) <= 100000:
             raise ValidationError("Invalid page.")
-        result = projection(scope, owner, str(request.user.id), int(raw_page), category, term, month)
+        result = projection(scope, owner, str(request.user.id), int(raw_page), category, term, month, page_size=management_page_size(request, default=100))
         if admin and scope == "personal":
             result["contributors"] = list(PortalStaff.objects.order_by("display_name", "pk").values("auth_user_id", "display_name")[:500])
         return Response(result)

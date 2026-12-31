@@ -35,6 +35,7 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
@@ -61,7 +62,7 @@ export function GuidesPage() {
     data.error &&
     (!data.failedTypes?.length || data.failedTypes.includes("guide")),
   );
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(guides);
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(guides);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -139,6 +140,7 @@ export function GuidesPage() {
 
                     <span className="update-title">
                       {getLocalizedPostTitle(item, language)}
+                      <FreshPostBadge item={item} language={language} now={now} />
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                   </Link>

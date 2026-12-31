@@ -1,4 +1,5 @@
 "use client";
+import { ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
@@ -49,6 +50,6 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
       })}
       {current?.error?<p className="preview-own-message" role="alert">{current.error}</p>:!current?<PreviewOwnRowsSkeleton/>:!current.data?.rows.length?<p className="preview-own-message">No posts found.</p>:null}
     </div>
-    {current?.data&&current.data.total>0&&<div className="preview-own-footer"><div className="preview-own-meta">Showing {(current.data.page-1)*20+1}–{(current.data.page-1)*20+current.data.rows.length} of {current.data.total} posts</div>{current.data.page_count>1&&<nav className="preview-own-pagination" aria-label="My posts pagination"><button className="preview-own-button" disabled={current.data.page<=1} onClick={()=>changeFilter(status,Math.max(1,current.data!.page-1))}>Previous</button><span>{current.data.page} / {current.data.page_count}</span><button className="preview-own-button" disabled={current.data.page>=current.data.page_count} onClick={()=>changeFilter(status,current.data!.page+1)}>Next</button></nav>}</div>}
+    {current?.data&&current.data.total>0&&<div className="preview-own-footer"><div className="preview-own-meta">Showing {(current.data.page-1)*20+1}–{(current.data.page-1)*20+current.data.rows.length} of {current.data.total} posts</div>{current.data.page_count>1&&<nav className="preview-own-pagination" aria-label="My posts pagination"><ManagementPaginationNav page={current.data.page} pages={current.data.page_count} onPage={next=>changeFilter(status,next)}/></nav>}</div>}
   </section>;
 }

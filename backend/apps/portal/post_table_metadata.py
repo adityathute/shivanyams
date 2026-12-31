@@ -1,7 +1,7 @@
 """Saved-content English SEO checklist and compact cached table metadata.
 
 Mirrors the verified weighted advisory checks in PostEditor (not a ranking signal).
-Never serializes pending admin revisions or exposes source content to table clients.
+Private admin listing may use working revisions; staff/public defaults remain published.
 """
 import re
 import unicodedata
@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from django.core.cache import cache
 from django.utils.dateparse import parse_datetime
 
+from .content_versions import latest_pending_rows
 from .models import Post
 
 DETAILS = {
@@ -207,14 +208,26 @@ def saved_post_payload(post):
     return payload
 
 
-def enrich_post_rows(rows):
+def revision_seo_payload(post, pending=None):
+    data = saved_post_payload(post)
+    if pending:
+        data.update(pending.payload)
+        data["_saved_canonical"] = data.get("slug") == post.slug
+    return data
+
+
+def enrich_post_rows(rows, *, working=False):
     """Read cached scores in a batch; populate missing saved revisions with bounded prefetches."""
+    pending_ids = [row["id"] for row in rows if row.get("has_unpublished_changes", True)] if working else []
+    pending = latest_pending_rows(pending_ids) if pending_ids else {}
     def key(row):
         stamp = row["updated_at"]
         if isinstance(stamp, str):
             stamp = parse_datetime(stamp)
         revision = stamp.timestamp() if stamp else ""
-        return "post-table-seo-v4:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
+        draft = pending.get(row["id"])
+        draft_key = f"{draft.pk}:{draft.updated_at.isoformat()}" if draft else ""
+        return "post-table-seo-v5:" + sha256(f"{row['id']}:{revision}:{draft_key}".encode()).hexdigest()
 
     keys = {row["id"]: key(row) for row in rows}
     if not keys:
@@ -230,9 +243,17 @@ def enrich_post_rows(rows):
         # Relation existence is sufficient for the checklist; don't serialize related post details.
         new_scores = {}
         for post in posts:
-            new_scores[keys[post.pk]] = score_document(post.category.slug, saved_post_payload(post))
+            new_scores[keys[post.pk]] = score_document(post.category.slug, revision_seo_payload(post, pending.get(post.pk)))
         cache.set_many(new_scores, timeout=86400)
         scores.update(new_scores)
     for row in rows:
         row["seo_score"] = scores.get(keys[row["id"]])
+        draft = pending.get(row["id"])
+        if draft and "has_unpublished_changes" in row:
+            row["has_unpublished_changes"] = True
+            row["latest_version_updated_at"] = draft.updated_at
+            row["latest_version_number"] = draft.version_number
+            row["working_version"] = f"{draft.content_major}.{draft.content_minor:02d}"
+            for field in ("title_en", "title_mr"):
+                row[field] = draft.payload.get(field, row.get(field))
         row["author_label"] = row.get("author_label") or "Unknown"

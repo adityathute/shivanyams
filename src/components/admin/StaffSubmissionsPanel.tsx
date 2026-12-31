@@ -1,4 +1,8 @@
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { ManagementPageSkeleton, ManagementFilterSkeleton, StaffReviewPanelSkeleton, StaffReviewRowsSkeleton, StaffReviewPaginationSkeleton } from "./ManagementPageSkeleton";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { postExportFilename } from "../../lib/post-export-filename";
 
@@ -10,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { AdminNotificationCount } from "./AdminNotificationCount";
 import { useAuth } from "shivanya-auth";
-import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon, ArrowLeftIcon, RefreshIcon, ClipboardIcon, ChevronLeftIcon, ChevronRightIcon, Input, Select, PlusIcon, EditIcon, FileTextIcon } from "shivanya-ui";
+import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon, ArrowLeftIcon, ClipboardIcon, Input, Select, PlusIcon, EditIcon, FileTextIcon } from "shivanya-ui";
 import StaffDocumentEditor from "./StaffDocumentEditor";
 import { ImportPostButton } from "./PostTransfer";
 import { StaffLoadingFooter } from "./AdminLoadingSkeleton";
@@ -42,7 +46,7 @@ function json(method: string, body: unknown): RequestInit {
 
 export default function StaffSubmissionsPanel({ admin = false }: { admin?: boolean }) {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return <main className="admin-page"><div className="admin-shell">Loading workspace…</div></main>;
+  if (loading) return <ManagementPageSkeleton kind={admin?"staffReview":"mySubmissions"} staff={!admin}/>;
   if (!isAuthenticated || !user || (admin && !user.roles?.includes("admin"))) return <main className="admin-page"><div className="admin-shell">Access unavailable. <Link href="/">Website</Link></div></main>;
   return <Workspace key={String(user.id)} admin={admin} />;
 }
@@ -53,11 +57,13 @@ function Workspace({ admin }: { admin: boolean }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [listing, setListing] = useState<Listing | null>(null);
   const [page, setPage] = useState(1);
+  const [pageSize,setPageSize]=useState(15);
   const [filter, setFilter] = useState(admin ? "pending_review" : "all");
   const [query,setQuery] = useState("");
   const [author,setAuthor] = useState("");
   const [category,setCategory] = useState("");
   const [revision, refresh] = useState(0);
+  const [listingRefreshing,setListingRefreshing]=useState(false);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
@@ -86,9 +92,9 @@ function Workspace({ admin }: { admin: boolean }) {
     async function load() {
       try {
         const grants = admin ? null : await request<Config>("staff/dashboard/", { signal: controller.signal });
-        const data = await request<Listing>(endpoint + "?" + new URLSearchParams({page:String(page),status:filter,...(admin?{q:query,author,category}:{})}), { signal: controller.signal });
+        const data = await request<Listing>(endpoint + "?" + new URLSearchParams({page:String(page),page_size:String(pageSize),status:filter,...(admin?{q:query,author,category}:{})}), { signal: controller.signal });
         if (controller.signal.aborted) return;
-        setConfig(grants); setListing(data); setError("");
+        setConfig(grants); setListing(data); setError(""); setListingRefreshing(false);
         if (!initialized.current) {
           initialized.current = true;
           const params = new URLSearchParams(window.location.search);
@@ -116,12 +122,12 @@ function Workspace({ admin }: { admin: boolean }) {
           }
         }
       } catch (failure) {
-        if (!controller.signal.aborted) { setListing(null); setConfig(null); setError(message(failure)); }
+        if (!controller.signal.aborted) { setListing(null); setConfig(null); setError(message(failure)); setListingRefreshing(false); }
       }
     }
     void load();
     return () => controller.abort();
-  }, [admin, endpoint, page, filter, revision, query, author, category,router]);
+  }, [admin, endpoint, page, pageSize, filter, revision, query, author, category,router]);
 
   async function confirmRowAction(item: Entry, action: "withdraw"|"discard") {
     if (admin || lock.current) return;
@@ -183,14 +189,15 @@ function Workspace({ admin }: { admin: boolean }) {
   }
   const canSubmit = config?.configured_permissions.includes("posts.submit");
   return <main className={"admin-page staff-submissions"+(!admin?" staff-my-submissions":"")}><div className="admin-shell">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => refresh(value => value + 1)}><RefreshIcon size={16}/><span>Refresh</span></button></div></header>
+    <header className="admin-topbar management-compact-header"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link></div></header>
     {notice && <div className="staff-submission-notice" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={()=>setNotice("")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}{error && <pre className="admin-error" role="alert">{error}</pre>}
-    {!listing&&!error&&<section className="admin-post-panel"><div className="submission-toolbar"><div className="submission-toolbar-heading"><div><h2>{admin?"Review submissions":"My submissions"}</h2><p>Loading submissions…</p></div></div><div className={"submission-filters"+(admin?" submission-filters-admin":"")}><span className="admin-post-placeholder staff-loading-placeholder staff-loading-control"/></div>{!admin&&<div className="submission-shortcuts">{Array.from({length:3},(_,i)=><span key={i} className="admin-post-placeholder staff-loading-placeholder staff-loading-control"/>)}</div>}</div><PostTableSkeleton variant="submissions" staff={!admin} actions={admin ? 2 : 3}/><StaffLoadingFooter/></section>}
+    {!listing&&!error&&admin&&<StaffReviewPanelSkeleton pageSize={pageSize} filter={filter} query={query} category={category} author={author}/>}
+    {!listing&&!error&&!admin&&<section className="admin-post-panel"><div className="submission-toolbar"><div className="submission-toolbar-heading"><div><h2>{admin?"Review submissions":"My submissions"}</h2><p>Loading submissions…</p></div><button aria-label="Refresh" title="Refresh" className="admin-secondary-button workspace-panel-refresh" type="button" disabled={busy||listingRefreshing} aria-busy={listingRefreshing} onClick={() => {setListingRefreshing(true);refresh(value => value + 1);}}><RefreshGlyph size={16} spinning={listingRefreshing}/></button></div><div className={"submission-filters"+(admin?" submission-filters-admin":"")}>{admin?<ManagementFilterSkeleton count={5} search/>:<span className="admin-post-placeholder staff-loading-placeholder staff-loading-control"/>}</div>{!admin&&<div className="submission-shortcuts">{Array.from({length:3},(_,i)=><span key={i} className="admin-post-placeholder staff-loading-placeholder staff-loading-control"/>)}</div>}</div><PostTableSkeleton variant="submissions" staff={!admin} actions={admin ? 2 : 3}/><StaffLoadingFooter/></section>}
     {listing && <section className="admin-post-panel">
       <div className="submission-toolbar">
-        <div className="submission-toolbar-heading"><div><h2><ClipboardIcon size={18}/> {admin?"Review submissions":"My submissions"}</h2><p>{listing.total} matching submissions</p></div>{admin&&<button type="button" className="admin-secondary-button" aria-pressed={filter==="pending_review"&&!query&&!author&&!category} onClick={()=>{setFilter("pending_review");setQuery("");setAuthor("");setCategory("");setPage(1);}}><ClipboardIcon size={16}/><span>Pending Review</span><AdminNotificationCount count={listing.counts.pending_review} label="pending reviews"/></button>}</div>
+        <div className="submission-toolbar-heading"><div><h2><ClipboardIcon size={18}/> {admin?"Review submissions":"My submissions"} {admin&&<AdminNotificationCount count={listing.counts.pending_review} label="pending reviews"/>}</h2><p>{listing.total} matching submissions</p></div><button aria-label="Refresh" title="Refresh" className="admin-secondary-button workspace-panel-refresh" type="button" disabled={busy||listingRefreshing} aria-busy={listingRefreshing} onClick={() => {setListingRefreshing(true);refresh(value => value + 1);}}><RefreshGlyph size={16} spinning={listingRefreshing}/></button></div>
         <div className={"submission-filters"+(admin?" submission-filters-admin":"")}>
-          {admin&&<Input label="Search submissions" placeholder="Search title or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}}/>}
+          {admin&&<ManagementSearch label="Search submissions" placeholder="Search title or slug" value={query} onValueChange={value=>{setQuery(value);setPage(1);}}/>}
           <Select label={admin?"Status":undefined} aria-label="Status" fullWidth value={filter} options={statuses.map(value=>({value,label:filterLabel(value)+(value!=="all"?" ("+(listing.counts[value]??0)+")":"")}))} onChange={event=>{setFilter(event.target.value);setPage(1);}}/>
           {admin&&<><Select label="Category" fullWidth value={category} options={[{value:"",label:"All categories"},...["jobs","schemes","exams","admit-cards","results","guides","videos","tools"].map(value=>({value,label:filterLabel(value)}))]} onChange={event=>{setCategory(event.target.value);setPage(1);}}/><Input label="Staff ID" placeholder="Filter by staff ID" value={author} onChange={event=>{setAuthor(event.target.value);setPage(1);}}/></>}
           {admin&&<button type="button" className="admin-secondary-button submission-clear-filters" disabled={!query&&!author&&!category&&filter==="pending_review"} onClick={()=>{setQuery("");setAuthor("");setCategory("");setFilter("pending_review");setPage(1);}}>Reset filters</button>}
@@ -199,8 +206,8 @@ function Workspace({ admin }: { admin: boolean }) {
         {!admin && <div className="submission-create-actions">{config?.configured_permissions.includes("posts.create") && <button type="button" className="admin-primary-button" onClick={()=>router.push("/staff/editor")}><PlusIcon size={16}/><span>Add New Post</span></button>}
         {config?.configured_permissions.includes("posts.import") && <ImportPostButton staff initialCategory={config.categories[0]??"jobs"} allowedCategories={config.categories} autoOpen={autoImport} disabled={busy} onImportComplete={()=>refresh(value=>value+1)}/>}</div>}
       </div>
-      {listing.rows.length === 0 ? <div className="admin-empty submission-empty"><ClipboardIcon size={30}/><strong>{admin&&filter==="pending_review"&&!query&&!author&&!category?"No pending reviews":"No submissions found"}</strong><p>{admin&&filter==="pending_review"&&!query&&!author&&!category?"New staff proposals will appear here when submitted for review.":"Try another status or adjust the filters."}</p></div> : <div className="admin-table-wrap submission-table-wrap" role="region" aria-label="Submissions" tabIndex={0}><table className={admin?"admin-post-table submission-table":"admin-post-table admin-post-table-stable admin-management-table staff-compact-management-table"}><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + formatAuthorName(item.author_label, "Unknown Staff") : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status} version={item.content_version} liveVersion={item.live_version} outdated={item.outdated}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><Link href={admin ? "/admin/preview/submission/" + item.id : "/staff/preview/submission/" + item.id}><EyeIcon size={14}/><span>Preview</span></Link><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin&&["draft","changes_requested"].includes(item.status)?<><EditIcon size={14}/><span>Edit</span></>:<><FileTextIcon size={14}/><span>View</span></>}</button>{!admin && ["draft","changes_requested"].includes(item.status) && <Link href={"/staff/submissions?submission="+item.id+"&json=1"} onClick={()=>{initialized.current=false;refresh(value=>value+1);}}><FileTextIcon size={14}/><span>JSON</span></Link>}{!admin&&!item.discarded&&["draft","changes_requested"].includes(item.status)&&grants.includes("posts.delete_own_drafts")&&<button type="button" className="danger" disabled={busy} onClick={()=>void confirmRowAction(item,"discard")}>Delete</button>}{!admin&&!item.discarded&&item.status==="pending_review"&&<button type="button" disabled={busy} onClick={()=>void confirmRowAction(item,"withdraw")}>Withdraw</button>}</div></td></tr>)}</tbody></table></div>}
-      <div className="admin-table-footer"><span>{listing.total} submissions</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeftIcon size={14}/><span>Previous</span></button><span>Page {page}</span><button type="button" disabled={page * listing.page_size >= listing.total} onClick={() => setPage(value => value + 1)}><span>Next</span><ChevronRightIcon size={14}/></button></div></div>
+      {admin&&listingRefreshing?<StaffReviewRowsSkeleton count={listing.rows.length||pageSize}/>:listing.rows.length === 0 ? <div className="admin-empty submission-empty"><ClipboardIcon size={30}/><strong>{admin&&filter==="pending_review"&&!query&&!author&&!category?"No pending reviews":"No submissions found"}</strong><p>{admin&&filter==="pending_review"&&!query&&!author&&!category?"New staff proposals will appear here when submitted for review.":"Try another status or adjust the filters."}</p></div> : <div className="admin-table-wrap submission-table-wrap" role="region" aria-label="Submissions" tabIndex={0}><table className={admin?"admin-post-table submission-table":"admin-post-table admin-post-table-stable admin-management-table staff-compact-management-table"}><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + formatAuthorName(item.author_label, "Unknown Staff") : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status} version={item.content_version} liveVersion={item.live_version} outdated={item.outdated}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><Link href={admin ? "/admin/preview/submission/" + item.id : "/staff/preview/submission/" + item.id}><EyeIcon size={14}/><span>Preview</span></Link><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin&&["draft","changes_requested"].includes(item.status)?<><EditIcon size={14}/><span>Edit</span></>:<><FileTextIcon size={14}/><span>View</span></>}</button>{!admin && ["draft","changes_requested"].includes(item.status) && <Link href={"/staff/submissions?submission="+item.id+"&json=1"} onClick={()=>{initialized.current=false;refresh(value=>value+1);}}><FileTextIcon size={14}/><span>JSON</span></Link>}{!admin&&!item.discarded&&["draft","changes_requested"].includes(item.status)&&grants.includes("posts.delete_own_drafts")&&<button type="button" className="danger" disabled={busy} onClick={()=>void confirmRowAction(item,"discard")}>Delete</button>}{!admin&&!item.discarded&&item.status==="pending_review"&&<button type="button" disabled={busy} onClick={()=>void confirmRowAction(item,"withdraw")}>Withdraw</button>}</div></td></tr>)}</tbody></table></div>}
+      {admin&&listingRefreshing?<StaffReviewPaginationSkeleton pageSize={pageSize}/>:<div className="admin-table-footer"><span>{listing.total?(page-1)*listing.page_size+1:0}–{Math.min(page*listing.page_size,listing.total)} of {listing.total} results</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={Math.max(1,Math.ceil(listing.total/listing.page_size))} onPage={setPage}/></div></div>}
     </section>}
     <dialog ref={dialog} className="submission-dialog staff-editor-dialog" onCancel={event => { if (lock.current||dirty){event.preventDefault();if(!lock.current)closeEditor();} }} aria-labelledby="submission-heading">
       <header><h2 id="submission-heading">{mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>

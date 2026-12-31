@@ -1,10 +1,16 @@
 """Private, bounded post list for the authenticated creator."""
-from django.db.models import F, OuterRef, Q, Subquery, Value
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import label, live_label, post_label
+from .content_versions import (
+    label,
+    latest_pending_rows,
+    live_label,
+    pending_versions,
+    post_label,
+)
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView
@@ -25,9 +31,14 @@ def personal_posts(request, identity, categories=None, staff=None, grants=()):
     if categories is not None:
         posts = posts.filter(category__slug__in=categories)
     if categories is None:
-        latest_version = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
-        posts = posts.annotate(latest_is_published=Subquery(latest_version.values("is_published")[:1]))
-        edited = Q(status="published", latest_is_published=False)
+        posts = posts.annotate(has_pending=Exists(pending_versions().filter(post_id=OuterRef("pk"))))
+        edited = Q(status="published", has_pending=True)
+        # An admin's imported/edited revisions also belong in their working sidebar.
+        if state != "published":
+            posts = Post.objects.filter(category__is_active=True).annotate(
+                has_pending=Exists(pending_versions().filter(post_id=OuterRef("pk"))),
+                pending_author=Subquery(pending_versions().filter(post_id=OuterRef("pk")).order_by("-version_number").values("created_by_auth_id")[:1]),
+            ).filter(Q(owner_auth_id=identity) | Q(pending_author=identity))
         if state == "draft":
             posts = posts.filter(Q(status="draft") | edited)
         elif state == "edited":
@@ -78,11 +89,7 @@ def personal_posts(request, identity, categories=None, staff=None, grants=()):
     # Staff never receive another account's administrator working version.
     pending_by_post = {}
     if categories is None and state != "published":
-        latest_pk = PostVersion.objects.filter(post_id=OuterRef("post_id")).order_by("-version_number").values("pk")[:1]
-        pending_by_post = {
-            version.post_id: version
-            for version in PostVersion.objects.filter(post_id__in=post_ids, pk=Subquery(latest_pk), is_published=False)
-        }
+        pending_by_post = latest_pending_rows(post_ids)
     for row in data:
         major, minor = row.pop("row_major"), row.pop("row_minor")
         working_major, working_minor = row.pop("row_work_major"), row.pop("row_work_minor")

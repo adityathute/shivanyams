@@ -79,3 +79,22 @@ html[data-css-mode="organized"] {
   --shivanya-shadow-sm: 0 1px 3px rgb(15 23 42 / 8%);
   --shivanya-shadow-md: 0 4px 14px rgb(15 23 42 / 8%);
 }
+/* Portal-wide focus: no browser-default black rectangle. Composite search
+   controls already own the visible focus ring on their outer wrapper. */
+html :is(a,button,input,textarea,select,[tabindex]):focus:not(:focus-visible) { outline:none; }
+html :is(a,button,input,textarea,select,[tabindex]):focus-visible { outline-color:var(--shivanya-color-primary,#075be8); }
+html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary) input:focus { outline:none!important; outline-offset:0!important; box-shadow:none!important; border:0!important; }
+html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary):focus-within { border-color:var(--shivanya-color-primary,#075be8); box-shadow:0 0 0 2px color-mix(in srgb,var(--shivanya-color-primary,#075be8) 20%,transparent); }
+@media(forced-colors:active){html :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary):focus-within{outline:2px solid Highlight;outline-offset:2px}}
+
+/* Shared focus treatment: replace browser black focus outlines, never hide keyboard focus. */
+html body :is(a,button,input,textarea,select,summary,[tabindex],[contenteditable="true"]):focus:not(:focus-visible){outline:none!important}
+html body :is(a,button,input,textarea,select,summary,[tabindex],[contenteditable="true"]):focus-visible{outline-color:var(--shivanya-color-primary,#2563eb)!important}
+/* Native fields retain their existing focus border or SDK ring; do not add a second outline. */
+html body :is(input,textarea,select):focus-visible{outline-color:var(--shivanya-color-primary,#2563eb)}
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input) input:is(:focus,:focus-visible){outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important}
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input):focus-within{border-color:var(--shivanya-color-primary,#2563eb);box-shadow:0 0 0 2px color-mix(in srgb,var(--shivanya-color-primary,#2563eb) 20%,transparent)}
+@media(forced-colors:active){html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input):focus-within{outline:2px solid Highlight!important;outline-offset:2px}}
+
+/* Composite inputs have one focus indicator on the wrapper, not the inner field. */
+html body :is(.portal-topbar-search,.portal-topbar-search-mobile-panel,.search-query-summary,.seo-audit-search-box,.revision-history-search,.post-editor-tags-input) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(:focus,:focus-visible){outline:none!important;outline-offset:0!important;box-shadow:none!important;border:0!important}

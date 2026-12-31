@@ -1,0 +1,16 @@
+/* Use browser intrinsic sizing, rather than SDK responsive pixel minimums.
+   Keep the SDK's normal styling; only this opt-in wrapper owns overflow. */
+.management-auto-table-wrap {
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  box-sizing:border-box;
+}
+.management-auto-table-wrap:focus-visible {outline:2px solid var(--shivanya-color-primary,#075be8);outline-offset:-2px}
+.management-auto-table-wrap > .shivanya-table-wrapper {width:100%;min-width:0}
+.management-auto-table-wrap .management-auto-table {width:max-content;min-width:100%;table-layout:auto}
+.management-auto-table-wrap .management-auto-table :is(th,td) {white-space:nowrap;vertical-align:middle}
+.management-auto-table-wrap .management-auto-table [data-column="number"] {text-align:center;font-variant-numeric:tabular-nums}
+.management-auto-table-wrap .management-auto-table [data-column="text"] {white-space:normal;overflow-wrap:anywhere}

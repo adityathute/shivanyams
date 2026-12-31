@@ -19,6 +19,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { subscribePortalDataChanges } from "../../../../../lib/authenticated-fetch";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "shivanya-auth";
@@ -35,7 +36,7 @@ import {
   type CategorySlug,
 } from "../../../../../components/portal/post/PortalPostDetail";
 import { adminFetch } from "../../../admin-utils";
-import { ContentQualityAuditButton } from "../../../../../components/admin/ContentQualityAuditButton";
+import { PreviewAuditActions, PreviewActionIcon } from "../../../../../components/admin/PreviewAuditActions";
 import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStatusBadges";
 import { RevisionHistory } from "../../../../../components/admin/RevisionHistory";
 import { PreviewOwnPosts } from "../../../../../components/admin/PreviewOwnPosts";
@@ -76,7 +77,7 @@ export default function AdminPostPreviewPage() {
   const searchParams = useSearchParams();
   const versionId = searchParams.get("version");
   const liveOnly = searchParams.get("live") === "1";
-  const back = safeDashboardReturn(searchParams.get("back"),false,"/admin");
+  const back = safeDashboardReturn(searchParams.get("back"),false,"/admin/posts");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
@@ -89,6 +90,7 @@ export default function AdminPostPreviewPage() {
   const [publishing,setPublishing] = useState(false);
   const [confirmPublish,setConfirmPublish] = useState(false);
   const [publishError,setPublishError] = useState("");
+  useEffect(()=>{if(!isAdmin)return;return subscribePortalDataChanges(()=>setRefresh(value=>value+1));},[isAdmin]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -150,8 +152,7 @@ export default function AdminPostPreviewPage() {
           const selected = versionId ? (versions as VersionPreview[]).find(version => String(version.id) === versionId) : pending;
           if (!selected?.payload) throw new Error("The selected saved version is unavailable.");
           post = {...post, ...selected.payload, id:post.id, category:post.category, slug:selected.payload.slug??post.slug} as ApiPost;
-          // Some saved import relationships contain IDs only; the public renderer needs resolved targets.
-          if (Array.isArray(post.related_posts)) post.related_posts = post.related_posts.filter(relation => Boolean(relation.post?.id));
+          // Preserve the saved document for audit; sanitize only the public renderer copy.
           if (versionId) {
             previewState = selected.is_published || selected.published_at ? "published" : "draft";
             version = selected.content_version;
@@ -166,8 +167,9 @@ export default function AdminPostPreviewPage() {
         }
         if (!controller.signal.aborted) {
           setPostInfo({id:post.id,status:previewState,pendingId,unpublished,historical:Boolean(versionId),version,workingVersion,liveVersion});
-          setPreviewItem(mapPost(post, itemType));
           setAuditDocument(post);
+          const displayPost = Array.isArray(post.related_posts)?{...post,related_posts:post.related_posts.filter(relation=>Boolean(relation.post?.id))}:post;
+          setPreviewItem(mapPost(displayPost, itemType));
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
@@ -193,7 +195,7 @@ export default function AdminPostPreviewPage() {
     return (
       <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
-          <div className="portal-post-loading">{error || "This post preview is unavailable."}<Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Dashboard</span><span className="portal-preview-back-mobile">Back</span></Link></div>
+          <div className="portal-post-loading">{error || "This post preview is unavailable."}<Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Posts"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Posts</span><span className="portal-preview-back-mobile">Back</span></Link></div>
         </div>
       </main>
     );
@@ -214,13 +216,13 @@ export default function AdminPostPreviewPage() {
     finally {setPublishing(false);}
   }
   const editKind = category === "exams" ? "exams" : category;
-  return <><PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"draft":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
+  return <><PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"edited":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
     <div className="portal-preview-actions">
-      <Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Dashboard</span><span className="portal-preview-back-mobile">Back</span></Link>
-      <Link className="portal-preview-button" href={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
-      {auditDocument&&postInfo&&<ContentQualityAuditButton key={String(postInfo.id)+":"+String(versionId??postInfo.pendingId??"live")+":"+refresh} category={category} document={auditDocument} postId={Number(postInfo.id)} editHref={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))} className="portal-preview-button"/>}
+      <Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Posts"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Posts</span><span className="portal-preview-back-mobile">Back</span></Link>
+      {auditDocument&&postInfo&&<PreviewAuditActions key={String(postInfo.id)+":"+String(versionId??postInfo.pendingId??"live")+":"+refresh} target={{kind:"post",id:Number(postInfo.id),title:String(auditDocument.title_en??""),documentScope:liveOnly?"published":"latest",editHref:previewHref("/admin/edit-post/"+editKind+"/"+encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1)),...((versionId||postInfo.pendingId||postInfo.status!=="published")?{preview:{category,document:auditDocument,version:postInfo.workingVersion??postInfo.version??"",status:postInfo.unpublished?"edited":postInfo.status}}:{})}}/>}
+      <Link className="portal-preview-button" href={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}><PreviewActionIcon name="edit"/>{versionId ? "Back to Editor" : "Edit Post"}</Link>
       {postInfo && <RevisionHistory endpoint={"/admin/content/"+postInfo.id+"/versions/"} adminPost previewHref={id=>"?"+new URLSearchParams({version:String(id),back})} onRestore={()=>{router.replace("/admin/preview/"+category+"/"+encodeURIComponent(params.slug)+"?"+new URLSearchParams({back}));setRefresh(value=>value+1);}}/>}
-      {!versionId && !liveOnly && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
+      {!versionId && !liveOnly && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}><PreviewActionIcon name="publish"/>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}
     </div>
   }/><ConfirmDialog open={confirmPublish} title="Publish post?" message="Publish this saved post to the public website?" confirmText="Publish" cancelText="Cancel" loading={publishing} onCancel={()=>setConfirmPublish(false)} onConfirm={()=>void publish()}/></>;

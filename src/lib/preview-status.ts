@@ -30,6 +30,6 @@ export type PreviewVersion = {
 
 export function latestPendingPreviewVersion<T extends PreviewVersion>(versions: T[]): T | undefined {
   const published = Math.max(0, ...versions.filter(version => version.is_published).map(version => version.version_number));
-  return versions.filter(version => !version.is_published && version.version_number > published)
+  return versions.filter(version => !version.is_published && !version.published_at && version.version_number > published)
     .sort((a,b) => b.version_number - a.version_number)[0];
 }

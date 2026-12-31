@@ -1,5 +1,6 @@
 "use client";
 
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
 import { useEffect, useState } from "react";
 import { Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
@@ -21,8 +22,9 @@ type Report = {total:number|null;next_offset:number|null;available:boolean;resul
 export function VisitorActivityProfile({visitor,period,cutoff}:{visitor:string;period:StatisticsPeriod;cutoff:string}) {
   const [section,setSection]=useState<Section>("website");
   const [offset,setOffset]=useState(0);
+  const [pageSize,setPageSize]=useState(15);
   const [retry,setRetry]=useState(0);
-  const query=new URLSearchParams({visitor_id:visitor,period,as_of:cutoff,section,offset:String(offset),limit:"15"}).toString();
+  const query=new URLSearchParams({visitor_id:visitor,period,as_of:cutoff,section,offset:String(offset),limit:String(pageSize)}).toString();
   const key=query+":"+retry;
   const [state,setState]=useState<{key:string;report?:Report;error?:string}|null>(null);
   useEffect(()=>{
@@ -58,7 +60,7 @@ export function VisitorActivityProfile({visitor,period,cutoff}:{visitor:string;p
     {!current?<tr><td colSpan={columns.length}><StatisticsSkeleton kind="rows" count={5}/></td></tr>:!report?.results.length&&<tr><td colSpan={columns.length} className="statistics-empty">{current.error??(report?.available===false?"Account-linked activity is unavailable for anonymous visitors.":"No recorded activity in this period.")}</td></tr>}
     </tbody></table></div>
     {current?.error&&<button type="button" className="admin-secondary-button" onClick={()=>setRetry(n=>n+1)}>Retry</button>}
-    {report&&(offset>0||report.next_offset!=null)&&<div className="statistics-breakdown-pagination"><span>{offset+1}–{offset+report.results.length} of {report.total?.toLocaleString("en-IN")}</span><button type="button" disabled={!offset} onClick={()=>setOffset(n=>Math.max(0,n-15))}>Previous</button><button type="button" disabled={report.next_offset===null} onClick={()=>setOffset(report.next_offset??offset)}>Next</button></div>}
+    {report&&<div className="admin-table-footer"><span>{report.results.length?offset+1:0}–{report.results.length?offset+report.results.length:0}{report.total==null?"":" of "+report.total} results</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,30,50,100]} onChange={size=>{setPageSize(size);setOffset(0);}}/><ManagementPaginationNav page={Math.floor(offset/pageSize)+1} pages={report.total==null?undefined:Math.max(1,Math.ceil(report.total/pageSize))} canNext={report.next_offset!=null} onPage={page=>setOffset((page-1)*pageSize)} onNext={()=>setOffset(report.next_offset??offset)}/></div></div>}
     <p className="admin-statistics-note">{report?.definition??"Activity is loaded only when this section is opened."}</p>
   </div>;
 }

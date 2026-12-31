@@ -11,18 +11,21 @@
 // Cleanup Information: Legacy admin CSS remains; identical counter now uses shared app-local AnimatedNumber. No rendered UI or CSS changes; runtime verification pending.
 
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { ManagementPageSkeleton, CommunityRowsSkeleton, ContactPaginationSkeleton, ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, Avatar, ConfirmDialog, RefreshIcon, ReportIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Avatar, ConfirmDialog, ReportIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
-import { adminFetch, formatCompactNumber } from "../admin-utils";
+import { adminFetch } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/reports/reports.css";
 
@@ -140,35 +143,35 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
     } finally { setBusyId(null); }
   }
 
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <ManagementPageSkeleton kind="reports" staff={staff}/>;
   if (!isAdmin) return null;
   return (
     <main className="admin-page admin-reports-page">
       <div className="admin-shell">
-        <header className="admin-topbar">
+        <header className="admin-topbar management-compact-header">
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Reports</h1><p>Review and manage reports submitted against posts, comments, and replies.</p></div>
           <div className="admin-top-actions admin-reports-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("open");setPage(1);}}>Open reports <AdminNotificationCount count={loadingRows ? notificationCounts.reports : reports.filter(row => row.status === "open").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
-            <button type="button" className="admin-secondary-button" onClick={() => void loadReports()} disabled={loadingRows} aria-label="Refresh reports"><RefreshIcon size={16} /><span>Refresh</span></button>
+            <Link href={staff ? "/staff" : "/admin"} aria-label="Go back" title="Go back" className="admin-secondary-button management-back-button management-icon-back"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
+            
           </div>
         </header>
         <section className="admin-post-panel admin-reports-panel">
           <div className="admin-panel-heading admin-reports-panel-heading">
-            <div><h2><ReportIcon size={18} /> Report activity</h2><p>Review report reasons, related discussions, and take action on open reports.</p></div>
+            <div><h2><ReportIcon size={18} /> Report activity <AdminNotificationCount count={loadingRows ? notificationCounts.reports : reports.filter(row => row.status === "open").length} label="pending items"/></h2><p>Review report reasons, related discussions, and take action on open reports.</p></div>
             <div className="admin-reports-totals" aria-label={`${reports.length} reports across ${postsWithReports} posts, including ${reportedComments} comments and ${reportedReplies} replies`}>
-              <div className="admin-reports-total"><strong><AnimatedNumber value={reports.length} replayKey={animationKey} /></strong><span>Total reports</span></div>
-              <div className="admin-reports-total"><strong><AnimatedNumber value={postsWithReports} replayKey={animationKey} /></strong><span>Posts reported</span></div>
-              <div className="admin-reports-total"><strong><AnimatedNumber value={reportedComments} replayKey={animationKey} /></strong><span>Comments reported</span></div>
-              <div className="admin-reports-total"><strong><AnimatedNumber value={reportedReplies} replayKey={animationKey} /></strong><span>Replies reported</span></div>
-            </div>
+              <div className="admin-reports-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={reports.length} replayKey={animationKey} /></>}</strong><span><span className="community-label-full">Total reports</span><span className="community-label-short">Total</span></span></div>
+              <div className="admin-reports-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={postsWithReports} replayKey={animationKey} /></>}</strong><span><span className="community-label-full">Posts reported</span><span className="community-label-short">Posts</span></span></div>
+              <div className="admin-reports-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={reportedComments} replayKey={animationKey} /></>}</strong><span><span className="community-label-full">Comments reported</span><span className="community-label-short">Comments</span></span></div>
+              <div className="admin-reports-total"><strong>{!staff && loadingRows ? <ManagementBone width="3ch" height="18px"/> : <><AnimatedNumber value={reportedReplies} replayKey={animationKey} /></>}</strong><span><span className="community-label-full">Replies reported</span><span className="community-label-short">Replies</span></span></div>
+            <button type="button" className="admin-secondary-button community-panel-refresh" onClick={() => void loadReports()} disabled={loadingRows} aria-label="Refresh reports"><RefreshGlyph size={16} spinning={loadingRows}/></button></div>
           </div>
           <div className="admin-filters admin-reports-filters">
-            <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search report, reason, user or post..." aria-label="Search reports" />
+            <ManagementSearch type="search" value={search} onValueChange={value=> { setSearch(value); setPage(1); }} placeholder="Search report, reason, user or post..." aria-label="Search reports" />
             <Select size="sm" fullWidth value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} aria-label="Filter status" options={[{ value: "all", label: "All statuses" }, { value: "open", label: "Open" }, { value: "reviewed", label: "Reviewed" }, { value: "dismissed", label: "Dismissed" }]} />
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter reported content type" options={[{ value: "all", label: "All types" }, { value: "posts", label: "Posts only" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <AdminLoadingSkeleton /> : filteredReports.length === 0 ? <div className="admin-empty">No reports match these filters.</div> : (
+          {loadingRows ? <CommunityRowsSkeleton kind="reports" count={visibleReports.length||pageSize} readOnly={readOnly}/> : filteredReports.length === 0 ? <div className="admin-empty">No reports match these filters.</div> : (
             <div className="admin-table-wrap admin-reports-table-wrap">
               <table className="admin-post-table admin-reports-table">
                 <thead><tr><th>ID</th><th>Reason</th><th>Reported item</th><th>Reported content</th><th>User</th><th>Status</th><th>Date</th>{!readOnly && <th>Actions</th>}</tr></thead>
@@ -186,9 +189,9 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
               </table>
             </div>
           )}
-          <div className="admin-table-footer"><span>Showing {filteredReports.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredReports.length)} of {formatCompactNumber(filteredReports.length)} reports</span>
-            <div className="admin-pagination"><select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label="Rows per page"><option value={10}>10 rows</option><option value={15}>15 rows</option><option value={25}>25 rows</option><option value={50}>50 rows</option></select><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><span>Page {page} of {pageCount}</span><button type="button" disabled={page >= pageCount} onClick={() => setPage((value) => value + 1)}>Next</button></div>
-          </div>
+          {loadingRows?<ContactPaginationSkeleton pageSize={pageSize}/>:<div className="admin-table-footer"><span>{filteredReports.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredReports.length)} of {filteredReports.length} results</span>
+            <div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,50]} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={pageCount} onPage={setPage}/></div>
+          </div>}
         </section>
       </div>
       <ConfirmDialog

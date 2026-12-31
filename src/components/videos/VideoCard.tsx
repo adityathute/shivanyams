@@ -25,6 +25,7 @@ import {
   type Video,
 } from "../portal/data/portal-data";
 import { getBaseText } from "../../i18n/dictionaries/base";
+import { FreshPostBadge } from "../portal/utils/FreshPostBadge";
 
 type VideoCardProps = {
   video: Video;
@@ -217,7 +218,7 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
             <span className="video-library-card-language" key={name}>{name}</span>
           ))}
         </div>
-        <h3 className="video-library-card-title">{title}</h3>
+        <h3 className="video-library-card-title">{title}{item ? <FreshPostBadge item={item} language={language} /> : null}</h3>
         {showKeywords && item?.tags?.length ? <VideoCardKeywords tags={item.tags} /> : null}
       </Card>
     </Link>

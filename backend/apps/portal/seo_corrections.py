@@ -2,6 +2,7 @@
 import json
 from hashlib import sha256
 
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -17,6 +18,7 @@ from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
+from .staff_management import management_page_size
 from .staff_submissions import access, permitted_target
 
 FIELDS = ("meta_title_en", "meta_title_mr", "meta_title_hi", "meta_description_en",
@@ -75,9 +77,13 @@ def apply_correction(post, correction, actor):
         raise ValidationError("The post changed after the correction was prepared. Reject and submit a fresh correction.")
     changes = validate_changes(post, correction.language, correction.changes)
     previous = google_snapshot(post)
+    previous_revision = post.updated_at
     for key, value in changes.items():
         setattr(post, key, value)
     post.save(update_fields=[*changes, "updated_at"])
+    if set(changes) == {"meta_keywords"} and post.status == Post.Status.PUBLISHED:
+        from .content_verification import carry_known_tag_revisions
+        carry_known_tag_revisions({post.pk: (previous_revision, post.updated_at)})
     correction.status = "approved"
     correction.reviewer_auth_id = actor
     correction.reviewed_at = timezone.now()
@@ -186,13 +192,28 @@ class SeoCorrectionCreate(PrivateStaffView):
 class SeoCorrectionQueue(PrivateStaffView):
     def get(self, request):
         queryset = PostSeoCorrection.objects.select_related("post")
-        if not IsPortalAdmin().has_permission(request, self):
+        admin = IsPortalAdmin().has_permission(request, self)
+        if not admin:
             staff, _, categories = access(request)
             queryset = queryset.filter(author_auth_id=staff.auth_user_id, post__category__slug__in=categories, post__category__is_active=True)
         status = request.query_params.get("status", "pending_review")
         if status not in ("pending_review", "approved", "rejected"):
             raise ValidationError("Invalid status.")
         queryset = queryset.filter(status=status).order_by("-created_at", "-pk")
+        # Both admin and staff queues opt in to pagination; keep the legacy
+        # response for callers that do not supply a page.
+        if "page" in request.query_params:
+            try:
+                requested = int(request.query_params["page"])
+            except (TypeError, ValueError):
+                raise ValidationError("Invalid page.")
+            if requested < 1:
+                raise ValidationError("Invalid page.")
+            paginator = Paginator(queryset, management_page_size(request, default=10))
+            page = paginator.page(min(requested, paginator.num_pages))
+            return Response({"total": paginator.count, "page": page.number,
+                             "page_size": paginator.per_page,
+                             "rows": [serialize(item) for item in page.object_list]})
         return Response({"total": queryset.count(), "rows": [serialize(item) for item in queryset[:100]]})
 
     @transaction.atomic

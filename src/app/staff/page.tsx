@@ -1,4 +1,6 @@
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { ResponsiveNumber } from "../../components/admin/ResponsiveNumber";
 import { postExportFilename } from "../../lib/post-export-filename";
@@ -10,7 +12,7 @@ import { useAuth } from "shivanya-auth";
 import { formatAuthorName } from "../../lib/format-author-name";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { ExportManagerButton, type ExportManagerHandle } from "../../components/admin/ExportManager";
-import { DownloadIcon, GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
+import { DownloadIcon, GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
@@ -18,8 +20,10 @@ import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificat
 import { StaffDashboardSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
+import { postMetricSortOptions } from "../../lib/post-management-sort";
+import { subscribeContentAuditUpdates } from "../../lib/admin-audit-actions";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
-import { adminFetch, formatCompactNumber } from "../admin/admin-utils";
+import { adminFetch } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 
@@ -51,6 +55,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const [search, setSearch] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  useEffect(()=>{if(filters.sort==="audit_asc"||filters.sort==="audit_desc")return subscribeContentAuditUpdates(()=>setRevision(value=>value+1));},[filters.sort]);
   const [pageSize, setPageSize] = useState(15);
   const [ready,setReady] = useState(false);
   useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),true);queueMicrotask(()=>{setScope(state.scope);setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setSubmittedSearch(state.q);setFilters({category:state.category,status:state.status,active:state.active,changed:state.changed,sort:state.sort});setReady(true);});},[]);
@@ -138,7 +143,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const switchScope = (value: string) => { if ((value !== "mine" && value !== "all") || value === scope) return; setScope(value); setPage(1); setExportError(""); };
   const activeOptions = [{value:"all",label:"Active & inactive"},{value:"active",label:"Active posts"},{value:"inactive",label:"Inactive posts"}];
   const changedOptions = [{value:"all",label:"Changed any time"},{value:"1",label:"Changed in 24 hours"},{value:"7",label:"Changed in 7 days"},{value:"30",label:"Changed in 30 days"}];
-  const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"}];
+  const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"},...postMetricSortOptions];
   const filterFields = [{key:"category",label:"Category",options:categoryOptions},{key:"status",label:"Publishing status",options:statusOptions},{key:"active",label:"Active status",options:activeOptions},{key:"changed",label:"Last changed",options:changedOptions},{key:"sort",label:"Sort by",options:sortOptions}] as const;
   const canExport = Boolean(data?.configured_permissions.includes("posts.export"));
   const canExportOthers = Boolean(data?.configured_permissions.includes("posts.export_others"));
@@ -207,10 +212,10 @@ function Workspace({ accountId }: { accountId: string }) {
       </header>
       {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <StaffDashboardSkeleton pageSize={pageSize}/> : <>
           <section className="admin-post-panel staff-workspace-posts">
-            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><div className="staff-post-scope"><Select aria-label="Post scope" fullWidth value={scope} disabled={busy} options={[{value:"mine",label:"My Posts"},{value:"all",label:"All Posts"}]} onChange={event=>switchScope(event.target.value)}/></div><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? <ResponsiveNumber value={data.published_total}/> : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? <ResponsiveNumber value={data.table_total ?? 0}/> : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => { setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
+            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><div className="staff-post-scope"><Select aria-label="Post scope" fullWidth value={scope} disabled={busy} options={[{value:"mine",label:"My Posts"},{value:"all",label:"All Posts"}]} onChange={event=>switchScope(event.target.value)}/></div><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? <ResponsiveNumber value={data.published_total}/> : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? <ResponsiveNumber value={data.table_total ?? 0}/> : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => { setRevision(value => value + 1);}}><RefreshGlyph size={16} spinning={tableLoading}/></button></div></div>
             <div className="admin-filters admin-dashboard-post-filters staff-workspace-filters">
               <form className="portal-topbar-search admin-dashboard-post-search" role="search" onSubmit={event => { event.preventDefault(); setSubmittedSearch(search.trim()); setPage(1);  }}>
-                <SearchIcon size={17} aria-hidden="true"/><input ref={postSearchInput} value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search posts or #ID..." aria-label={scope === "mine" ? "Search my posts" : "Search all permitted posts"}/>
+                <SearchIcon size={17} aria-hidden="true"/><input ref={postSearchInput} value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search title, slug or ID..." aria-label={scope === "mine" ? "Search my posts" : "Search all permitted posts"}/>
                 {search && <button type="button" className="portal-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); setSubmittedSearch(""); setPage(1); postSearchInput.current?.focus(); }}><CloseIcon size={16}/></button>}
               </form>
               <div className="admin-dashboard-desktop-filters">{filterFields.map(field => <Select key={field.key} size="sm" fullWidth aria-label={field.label} value={filters[field.key]} options={field.options} onChange={event => applyFilters({...filters,[field.key]:event.target.value})}/>)}</div>
@@ -224,7 +229,7 @@ function Workspace({ accountId }: { accountId: string }) {
             {exportError && <div className="admin-error" role="alert">{exportError}</div>}
             {tableLoading ? <PostTableSkeleton staff pageSize={pageSize} actions={4}/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label={scope === "mine" ? "My posts" : "All permitted posts"} tabIndex={0}>
-                <PostManagementTable rows={tableData.rows.map(row => {
+                <PostManagementTable sortOrder={filters.sort} onSortChange={next=>{setFilters(previous=>({...previous,sort:next}));setPage(1);}} refreshKey={revision} rows={tableData.rows.map(row => {
                   const proposal = row.row_kind === "submission";
                   return {
                     key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,
@@ -244,7 +249,7 @@ function Workspace({ accountId }: { accountId: string }) {
                   };
                 })}/>
               </div>}
-            <div className="admin-table-footer" aria-busy={tableLoading}><span>{tableLoading ? "Loading posts…" : tableData ? "Showing " + (tableData.rows.length ? (page - 1) * tableData.page_size + 1 : 0) + "–" + (tableData.rows.length ? (page - 1) * tableData.page_size + tableData.rows.length : 0) + " of " + formatCompactNumber(tableData.total) + " filtered posts · " + formatCompactNumber(tableData.table_total) + " total" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} disabled={busy} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);}}>Next</button></div></div>
+            <div className="admin-table-footer" aria-busy={tableLoading}><span>{tableLoading ? "— results" : tableData ? (tableData.rows.length ? (page-1)*tableData.page_size+1 : 0)+"–"+(tableData.rows.length ? (page-1)*tableData.page_size+tableData.rows.length : 0)+" of "+tableData.total+" results" : "0–0 of 0 results"}</span><div className="admin-pagination"><ManagementPageSize value={pageSize} options={[10,15,25,50]} disabled={busy} onChange={size=>{setPageSize(size);setPage(1);}}/><ManagementPaginationNav page={page} pages={last} disabled={busy} onPage={setPage}/></div></div>
           </section>
         </>}
     </div><ConfirmDialog open={discardTarget!==null} title="Delete private submission?" message="The published original and audit history will be preserved." confirmText="Delete" cancelText="Cancel" variant="danger" loading={busy} onCancel={()=>setDiscardTarget(null)} onConfirm={()=>{const row=discardTarget;setDiscardTarget(null);if(row)void discardSubmission(row);}}/>

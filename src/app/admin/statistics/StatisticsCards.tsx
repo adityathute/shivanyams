@@ -1,4 +1,7 @@
 "use client";
+import { ManagementLocalTable } from "@/components/admin/ManagementPagination";
+import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
 
 import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -7,9 +10,9 @@ import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftIcon, RefreshIcon, Select, StocksIcon } from "shivanya-ui";
+import { ArrowLeftIcon, Select, StocksIcon } from "shivanya-ui";
 import { fetchStatisticsV2, isStatisticsV2, isTimestamp, type StatisticsV2, type StatisticsPeriod, type StatisticsMetric } from "./statistics-api";
-import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
+import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, statisticsExplorerHref, parseExplorerSource, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
 import { TrafficStatistics } from "./TrafficStatistics";
 import { VisitorBehaviour } from "./VisitorBehaviour";
 import { AudienceStatistics } from "./AudienceStatistics";
@@ -67,6 +70,10 @@ function MetricGrid({ cards, label }: { cards: Card[]; label: string }) {
   </StatisticsCardGrid>;
 }
 
+function MetricGridSkeleton({cards,label}:{cards:Card[];label:string}){
+  return <StatisticsCardGrid className="statistics-metric-grid admin-post-skeleton" label={label}>{cards.map(card=><article key={card.label} className={"statistics-metric statistics-metric-"+card.type}><div className="statistics-metric-body"><span className="statistics-card-label">{card.label}</span><strong className="statistics-card-value"><ManagementBone width="65px" height="24px"/></strong><ManagementBone width="90%"/><ManagementBone width="55%"/></div></article>)}</StatisticsCardGrid>;
+}
+
 function comparison(metric: StatisticsMetric | undefined, period: StatisticsPeriod) {
   if (!metric) return "Waiting for statistics";
   if (metric.snapshot) return "Current snapshot · all time";
@@ -83,6 +90,8 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const params = useSearchParams();
   const period = parsePeriod(params.get("period"));
   const section = parseSection(params.get("section"));
+  const isExplorer = section === "explorer";
+  const explorerSource = parseExplorerSource(params.get("source"));
   const cacheKey = "shivanyams:admin-statistics:v3:" + accountId;
   const [cache, setCache] = useState(() => readCache(cacheKey));
   const [lastPeriod, setLastPeriod] = useState<StatisticsPeriod | undefined>(undefined);
@@ -95,7 +104,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const lastRequest = useRef(0);
 
   useEffect(() => {
-    if (period !== "24h") return;
+    if (isExplorer || period !== "24h") return;
     const refreshVisible = () => {
       if (document.visibilityState !== "visible" || pending.current || Date.now() - lastRequest.current < 60000) return;
       setIntent(current => ({ sequence: current.sequence + 1, foreground: false }));
@@ -110,11 +119,12 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       window.removeEventListener("focus", refreshVisible);
       document.removeEventListener("visibilitychange", refreshVisible);
     };
-  }, [period]);
+  }, [period, isExplorer]);
   useEffect(() => {
     try { sessionStorage.setItem(cacheKey, JSON.stringify(cache)); } catch { /* Optional aggregate cache. */ }
   }, [cache, cacheKey]);
   useEffect(() => {
+    if (isExplorer) return;
     const controller = new AbortController();
     const request = { period, refreshKey, intent };
     const foreground = statisticsRequestIsForeground(lastStarted.current, request);
@@ -146,7 +156,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       finishProgress?.();
       if (pending.current === controller) pending.current = null;
     };
-  }, [period, refreshKey, intent]);
+  }, [period, refreshKey, intent, isExplorer]);
 
   const selected = cache[period];
   const fallback = lastPeriod && cache[lastPeriod] ? lastPeriod : PERIOD_OPTIONS.find(option => cache[option.value])?.value;
@@ -158,7 +168,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const loading = !selected && !failed;
   // Never open a record using a different period than the displayed card.
   const href = (key: RecordKey, visitorScope?: VisitorScope) => selected ? recordHref(key, period, selected.end, visitorScope) : undefined;
-  const explorerHref = (source: "website" | "post" | "visitors") => selected ? "/admin/statistics?" + new URLSearchParams({ section: "explorer", period, source, as_of: selected.end }).toString() : undefined;
+  const explorerHref = (source: "website" | "post" | "visitors") => selected ? statisticsExplorerHref(source, period, selected.end) : undefined;
   const mainCards: Card[] = [
     { label: "Total Website Views", value: metrics?.website_views.value, note: "Public website tracking events", type: "website", href: explorerHref("website") },
     { label: "Unique Visitors", value: metrics?.website_visitors.value, note: "Resolved browser and account identities", type: "website", href: explorerHref("visitors") },
@@ -176,28 +186,28 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const recordCards = RECORD_METRICS.map(cardFor);
 
   return <div className="statistics-dashboard">
-    <header className="admin-topbar statistics-header">
+    <header className="admin-topbar management-compact-header statistics-header">
       <div>
         <span className="admin-eyebrow">SHIVANYAMS CONTENT MANAGEMENT</span>
         <h1><StocksIcon size={24} /> Statistics</h1>
         <p>Website performance, audience and content activity.</p>
       </div>
       <div className="statistics-controls">
-        <Link href="/admin" className="admin-secondary-button management-back-button" aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"><ArrowLeftIcon size={16}/> Back</Link>
-        <Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(statisticsHref(section, parsePeriod(event.target.value)), { scroll: false })} />
-        <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshIcon size={16} /></button>
+        <Link href="/admin" className="admin-secondary-button management-back-button management-icon-back" aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"><ArrowLeftIcon size={16}/><span>Back</span></Link>
+        {!isExplorer && <><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(statisticsHref(section, parsePeriod(event.target.value)), { scroll: false })} />
+        <button type="button" className="admin-refresh-button statistics-refresh management-icon-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshGlyph size={16} spinning={refreshing}/></button></>}
       </div>
     </header>
     <nav className="statistics-nav" aria-label="Statistics sections">
-      {STATISTICS_SECTIONS.map(item => <Link key={item.value} href={statisticsHref(item.value, period)} scroll={false} aria-current={section === item.value ? "page" : undefined}>{item.label}</Link>)}
+      {STATISTICS_SECTIONS.map(item => <Link key={item.value} href={item.value==="explorer"?statisticsExplorerHref(explorerSource,period,isExplorer?params.get("as_of")??undefined:undefined):statisticsHref(item.value, period)} scroll={false} aria-current={section === item.value ? "page" : undefined}>{item.label}</Link>)}
     </nav>
-    <div className="statistics-period-status" role="status">
+    {!isExplorer && <><div className="statistics-period-status" role="status">
       <span>{displayedPeriod && displayedPeriod !== period ? "Showing " + periodLabel(displayedPeriod) + " until the selected period is available. Record links are temporarily disabled." : periodLabel(period) + (period === "24h" ? " · Auto-refresh every 60 seconds while visible" : " · Manual refresh") + " · current snapshots are labelled separately."}</span>
       <small>{refreshing ? "Updating…" : entry ? "Updated " + new Date(entry.end).toLocaleString("en-IN", { timeZone: dashboard?.timezone }) : ""}</small>
     </div>
-    {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setIntent(current => ({ sequence: current.sequence + 1, foreground: true }))}>Retry</button></div>}
-    <div className="statistics-stack" aria-busy={loading || refreshState === "foreground"}>
-      {loading && section !== "explorer" ? <StatisticsSkeleton count={section==="overview"?12:6}/> : <>
+    {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setIntent(current => ({ sequence: current.sequence + 1, foreground: true }))}>Retry</button></div>}</>}
+    <div className="statistics-stack" aria-busy={!isExplorer && (loading || refreshState === "foreground")}>
+      {loading && section !== "explorer" ? (section==="overview"?<div role="status" aria-label="Loading statistics" className="statistics-stack"><h2>Main Statistics</h2><MetricGridSkeleton cards={mainCards} label="Main statistics"/><h2>Additional Statistics</h2><MetricGridSkeleton cards={extraCards} label="Additional statistics"/></div>:<StatisticsSkeleton count={6}/>) : <>
       {section === "overview" && <>
         <h2>Main Statistics</h2>
         <MetricGrid label="Main statistics" cards={mainCards} />
@@ -205,7 +215,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
         <MetricGrid label="Additional statistics" cards={extraCards} />
         <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
       </>}
-      {section === "explorer" && <AnalyticsExplorer key={period + ":" + (params.get("source") ?? "") + ":" + (params.get("as_of") ?? "")} initialPeriod={period} initialSource={params.get("source") === "post" ? "post" : params.get("source") === "visitors" ? "visitors" : "website"} initialCutoff={params.get("as_of") ?? ""} />}
+      {section === "explorer" && <AnalyticsExplorer key={period + ":" + (params.get("source") ?? "") + ":" + (params.get("as_of") ?? "")} initialPeriod={period} initialSource={explorerSource} initialCutoff={params.get("as_of") ?? ""} onNavigate={(source,nextPeriod,cutoff)=>router.push(statisticsExplorerHref(source,parsePeriod(nextPeriod),cutoff),{scroll:false})} />}
       {section === "traffic" && <TrafficStatistics key={"traffic-" + displayedPeriod} dashboard={dashboard} scope={selected?{period,cutoff:selected.end}:undefined} />}
       {section === "behaviour" && <><VisitorBehaviour dashboard={dashboard} /><MeasuredBehaviour data={dashboard?.advanced} /></>}
       {section === "retention" && <RetentionStatistics data={dashboard?.advanced} />}
@@ -231,15 +241,15 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
             {label:"Checks performed",value:dashboard.quality_report.checks.length,note:"Read-only reconciliation",type:"users"},
           ]}/>
           <section className="statistics-record-panel" aria-label="Data consistency checks">
-            <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Consistency check results">
+            <ManagementLocalTable rows={dashboard.quality_report.checks}>{visible=><div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Consistency check results">
               <table className="statistics-table statistics-quality-table">
                 <thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Reported</th><th scope="col">Status</th></tr></thead>
-                <tbody>{dashboard.quality_report.checks.map(check=><tr key={check.code}>
+                <tbody>{visible.map(check=><tr key={check.code}>
                   <td>{check.label}</td><td>{check.expected.toLocaleString("en-IN")}</td><td>{check.actual.toLocaleString("en-IN")}</td>
                   <td><span className={"statistics-quality-status statistics-quality-"+check.status}>{check.status==="match"?"Matched":"Review"}</span></td>
                 </tr>)}</tbody>
               </table>
-            </div>
+            </div>}</ManagementLocalTable>
           </section>
           <p className="admin-statistics-note">{dashboard.quality_report.definition}</p>
           <h2>Recorded Traffic Coverage</h2>

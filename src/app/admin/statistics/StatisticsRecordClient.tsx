@@ -1,14 +1,18 @@
 "use client";
+import { ManagementPageSize, ManagementPaginationNav } from "@/components/admin/ManagementPagination";
+import { ManagementSearch } from "@/components/admin/ManagementSearch";
+import { RefreshGlyph } from "@/components/admin/RefreshGlyph";
+import { ManagementBone } from "@/components/admin/ManagementPageSkeleton";
+import { StatisticsRecordPageSkeleton, RecordMobileSkeleton } from "./StatisticsRecordPageSkeleton";
 
 import { VisitorActivityProfile } from "./VisitorActivityProfile";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import { StatisticsDetailDialog, type DetailField, type DetailSection } from "../../../components/admin/StatisticsDetailDialog";
-import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, Select } from "shivanya-ui";
 import { StatisticsAccess } from "./StatisticsAccess";
 import { fetchAuthAccountRecords, fetchStatisticRecords, isTimestamp, type AuthAccountRecords, type StatisticsRecords, type StatisticsPeriod, type StatisticsRow } from "./statistics-api";
 import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope, type NestedRecordScope, RECORD_METRICS, isRecordKey } from "./statistics-navigation";
@@ -47,7 +51,7 @@ function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDism
       visitor_id: visitor, ...(postTraffic && nested.post_id ? {post_id:nested.post_id} : {}), ...(!postTraffic && nested.path ? {path:nested.path} : {}),
     })});
   }
-  if (metric === "website_views" && typeof row.path === "string" && cutoff) links.push({label:"All views of this path", href:recordHref("website_views",period,cutoff,visitorScope === "active" ? "active" : undefined,{path:row.path})});
+  if (metric === "website_views" && typeof row.path === "string" && cutoff) links.push({label:"All views of this path", href:recordHref("website_views",period,cutoff,visitorScope,{path:row.path})});
   if (postId && cutoff) {
     for (const [key,label] of [["post_views","Post views"],["post_visitors","Post visitors"],["questions","Questions"],["comments","Comments"],["likes","Likes"],["dislikes","Dislikes"],["shares","Shares"],["saved","Saved posts"],["reports","Reports"]] as const) {
       if (metric !== key || !nested.post_id) links.push({label,href:recordHref(key,period,cutoff,undefined,{post_id:postId})});
@@ -145,14 +149,14 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   const activeFilterCount = Object.keys(request.filters).filter(key=>key!=="sort" && request.filters[key]).length;
   return <div className="statistics-stack">
     <div className="statistics-record-summary">
-      <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : <ResponsiveNumber value={total}/>}</strong></div>
-      <div><small>Total in this scope</small><strong>{!loading && (detail?.scope_total ?? accounts?.scope_total) != null ? <ResponsiveNumber value={detail?.scope_total ?? accounts?.scope_total}/> : "—"}</strong></div>
-      <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
-      <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
+      <div><small>Matching records</small><strong>{loading ? <ManagementBone width="3ch" height="24px"/> : total == null ? result ? "N/A" : "—" : <ResponsiveNumber value={total}/>}</strong></div>
+      <div><small>Total in this scope</small><strong>{loading ? <ManagementBone width="3ch" height="24px"/> : (detail?.scope_total ?? accounts?.scope_total) != null ? <ResponsiveNumber value={detail?.scope_total ?? accounts?.scope_total}/> : "—"}</strong></div>
+      <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? (metric==="website_views"?" · anonymous views":" · anonymous visitors") : visitorScope === "registered" ? " · registered views" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
+      <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshGlyph size={16} spinning={loading}/></button>
     </div>
     {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Selected scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+statisticsLabel(value,key)).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
     {<form className="statistics-record-filters" onSubmit={apply}>
-      <label className="statistics-search-field"><span>Search records</span><input type="search" maxLength={200} value={draft.q ?? ""} onChange={event=>setValue("q",event.target.value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} /></label>
+      <ManagementSearch className="statistics-search-field" label="Search records" type="search" maxLength={200} value={draft.q ?? ""} onValueChange={value=>setValue("q",value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} />
       {filterControls.map(filter=>filter.options ? <Select key={filter.key} size="sm" label={filter.label} value={draft[filter.key]??""} options={[{value:"",label:"All"},...filter.options]} onChange={event=>setValue(filter.key,event.target.value)} /> : <label key={filter.key}><span>{filter.label}</span><input type="text" maxLength={100} value={draft[filter.key]??""} onChange={event=>setValue(filter.key,event.target.value)} placeholder="All channels"/></label>)}
       <Select size="sm" label="Sort by" value={draft.sort??sorting[0].value} options={sorting} onChange={event=>setValue("sort",event.target.value)} />
       <div className="statistics-filter-actions"><button type="submit" className="admin-primary-button" disabled={loading}>Apply</button><button type="button" className="admin-secondary-button" disabled={loading} onClick={reset}>Reset</button></div>
@@ -185,17 +189,13 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
             <dl>{preview.slice(1).map(column=><div key={column.label}><dt>{column.label}</dt><dd>{displayCell(row,column)}</dd></div>)}</dl>
           </article>;
         })}
-        {loading ? <StatisticsSkeleton kind="rows" count={Math.min(request.limit,10)}/> : !rows.length && <p className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
+        {loading ? <RecordMobileSkeleton columns={columns} count={Math.min(request.limit,6)}/> : !rows.length && <p className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
       </div>
       <div className="admin-table-footer statistics-pagination">
-        <span>{loading ? "Loading page…" : auth ? total == null ? "Accounts unavailable" : total.toLocaleString("en-IN") + " total accounts" : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : "Showing " + (request.offset + 1).toLocaleString("en-IN") + "–" + (request.offset + rows.length).toLocaleString("en-IN") + " of " + total.toLocaleString("en-IN")}</span>
+        <span>{loading?"— results":total==null?"Results unavailable":(rows.length?((auth?(request.page-1)*request.limit:request.offset)+1):0)+"–"+(rows.length?Math.min(total,(auth?(request.page-1)*request.limit:request.offset)+rows.length):0)+" of "+total+" results"}</span>
         <div className="admin-pagination">
-          <select aria-label="Rows per page" value={request.limit} disabled={loading} onChange={event=>changeRequest({offset:0,page:1,limit:Number(event.target.value)})}>
-            {(auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]).map(value=><option key={value} value={value}>{value} rows</option>)}
-          </select>
-          <button type="button" disabled={loading || !previous} onClick={() => move(-1)}>Previous</button>
-          <span>{"Page " + (auth?request.page:Math.floor(request.offset/request.limit)+1) + " of " + (total == null ? "—" : Math.max(1,Math.ceil(total/request.limit)))}</span>
-          <button type="button" disabled={loading || !next} onClick={() => move(1)}>Next</button>
+          <ManagementPageSize value={request.limit} options={auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]} disabled={loading} onChange={limit=>changeRequest({offset:0,page:1,limit})}/>
+          <ManagementPaginationNav page={auth?request.page:Math.floor(request.offset/request.limit)+1} pages={total==null?undefined:Math.max(1,Math.ceil(total/request.limit))} disabled={loading} canPrevious={previous} canNext={next} onPage={page=>changeRequest({page:auth?page:request.page,offset:auth?request.offset:(page-1)*request.limit})} onPrevious={()=>move(-1)} onNext={()=>move(1)}/>
         </div>
       </div>
     </section>
@@ -211,25 +211,25 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const raw = params.get("as_of");
   const cutoff = isTimestamp(raw) ? raw : undefined;
   const requestedScope = params.get("visitor_scope");
-  const visitorScope = (metric === "website_visitors" && requestedScope === "anonymous") || (["website_visitors","website_views"].includes(metric) && requestedScope === "active") ? requestedScope : undefined;
+  const visitorScope = (metric === "website_visitors" && (requestedScope === "anonymous" || requestedScope === "active")) || (metric === "website_views" && (requestedScope === "active" || requestedScope === "anonymous" || requestedScope === "registered")) ? requestedScope : undefined;
   const nested = readNestedScope(metric, params);
-  const title = nested.answered ? (nested.answered==="yes"?"Answered Questions":"Unanswered Questions") : nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
-  return <div className="statistics-dashboard">
-    <div className="statistics-record-nav">
-      <Link className="statistics-back management-back-button" href={statisticsHref(params.get("from")==="engagement"?"engagement":params.get("from")==="traffic"?"traffic":"details", period)}><ArrowLeftIcon size={16} aria-hidden="true"/><span>Back to Statistics</span></Link>
+  const title = nested.answered ? (nested.answered==="yes"?"Answered Questions":"Unanswered Questions") : nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "registered" ? "Registered Website Views" : visitorScope === "anonymous" ? (metric === "website_views" ? "Anonymous Website Views" : "Anonymous Visitors") : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
+  return <div className="statistics-dashboard statistics-record-workspace">
+    <header className="admin-topbar statistics-header management-compact-header">
+      <div><span className="admin-eyebrow">DETAILED RECORDS</span><h1>{title}</h1><p>Administrator-only statistics records.</p></div>
+      <div className="statistics-controls statistics-record-controls">
+      <Link className="admin-secondary-button management-back-button management-icon-back" aria-label="Back to Statistics" title="Back to Statistics" href={statisticsHref(params.get("from")==="engagement"?"engagement":params.get("from")==="traffic"?"traffic":"details", period)}><ArrowLeftIcon size={16} aria-hidden="true"/><span>Back to Statistics</span></Link>
       <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"},{value:"auth-registrations",label:"New registrations"}]} onChange={event=>{
         const next = event.target.value;
         if (isRecordKey(next)) router.push(recordHref(next,period,cutoff));
       }} />
-    </div>
-    <header className="admin-topbar statistics-header">
-      <div><span className="admin-eyebrow">DETAILED RECORDS</span><h1>{title}</h1><p>Administrator-only statistics records.</p></div>
-      {metric !== "auth-accounts" && <div className="statistics-controls"><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value), undefined, visitorScope,nested))} /></div>}
+      {metric !== "auth-accounts" && <Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value), undefined, visitorScope,nested))} />}
+      </div>
     </header>
     <RecordTable key={accountId + ":" + metric + ":" + period + ":" + (cutoff ?? "") + ":" + (visitorScope ?? "")+":"+JSON.stringify(nested)} metric={metric} period={period} initialCutoff={cutoff} visitorScope={visitorScope} nested={nested} />
   </div>;
 }
 
 export function StatisticsRecordClient({ metric }: { metric: RecordKey }) {
-  return <StatisticsAccess>{accountId => <RecordWorkspace metric={metric} accountId={accountId} />}</StatisticsAccess>;
+  return <StatisticsAccess loadingFallback={<StatisticsRecordPageSkeleton metric={metric}/>}>{accountId => <RecordWorkspace metric={metric} accountId={accountId} />}</StatisticsAccess>;
 }

@@ -71,3 +71,6 @@ htmlcov/
 /plugin-mcp/.venv/
 /plugin-mcp/**/__pycache__/
 /plugin-mcp/**/*.pyc
+
+# Local pinned MCP Python environment
+/plugin-mcp/.venv-pinned/
